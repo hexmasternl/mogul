@@ -248,6 +248,18 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
+        public void TooDifficult_ReadsAsAComplaintAboutTheSlope_AndCountsUnderPistes()
+        {
+            Assert.AreEqual("Wiese is too difficult for me.", ThoughtKinds.Sentence(ThoughtKind.TooDifficult, 0, "Wiese"));
+            Assert.AreEqual("Wiese is too difficult", ThoughtKinds.Summary(ThoughtKind.TooDifficult, "Wiese"));
+            Assert.IsTrue(ReviewTopics.TryTopicOf(ThoughtKind.TooDifficult, out var topic));
+            Assert.AreEqual(ReviewTopic.Pistes, topic);
+            var tuning = VisitorTuning.CreateDefault();
+            Assert.AreEqual(8f, tuning.TooDifficultMood);
+            Assert.AreEqual(0.5f, tuning.TooDifficultPace);
+        }
+
+        [Test]
         public void AnIntermediate_FinishingARedRun_RaisesMood_AndAnEasyOneLowersIt()
         {
             var network = VisitorTestWorld.Loop(PisteColour.Red, VisitorTestWorld.Hotel(1, 1000f, 200f));

@@ -1,0 +1,10 @@
+Triangles of Detachable_Quad_BaseTerminal against the detachable-terminal budget (look-and-feel §5)
+  LOD0  Detachable_Quad_BaseTerminal_LOD0           8,518
+  LOD0  Detachable_Quad_BaseTerminal_Sign_LOD0          4
+  LOD0  Detachable_Quad_BaseTerminal_SnowCap_LOD0    1,580
+  LOD0  Detachable_Quad_Bullwheel_LOD0              1,024
+  LOD1  Detachable_Quad_BaseTerminal_LOD1           1,082
+  LOD1  Detachable_Quad_BaseTerminal_SnowCap_LOD1      232
+  LOD1  Detachable_Quad_Bullwheel_LOD1                104
+LOD0 total 11,126 / 18,000  within budget (62 %)
+LOD1 total 1,418 / 5,400  within budget (26 %)

@@ -1,10 +1,13 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Mogul.Editor.Buildings;
 using Mogul.Editor.Import;
 using Mogul.Editor.Lifts;
+using Mogul.Presentation.Lifts;
 using Mogul.Presentation.Lifts.Detachable;
 using Mogul.Simulation.Lifts.Detachable;
+using Mogul.Simulation.Snow;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -12,9 +15,11 @@ using UnityEngine;
 namespace Mogul.Tests.Content
 {
     /// <summary>
-    /// The detachable chairlift exports and <see cref="DetachableLiftModelInfo"/> (detachable task 4.7): every part and
+    /// The detachable chairlift exports and <see cref="DetachableLiftModelInfo"/> (detachable task 4.7,
+    /// game-art-detail-detachable-lifts 5.1): every part and
     /// pose per type, bullwheel = gauge, rail on the cable line at attach/detach, head sheaves at ±gauge/2, sitting
-    /// points, cover submesh, triangle caps per part and LOD from the models spec, allowed materials, LFS.
+    /// points, cover submesh, triangle caps per part and LOD (design D8), detail, roof and cover materials, both UV sets
+    /// and the AO colour, nothing lit, rung spacing, Heavy snow only at Heavy, LFS.
     /// </summary>
     public sealed class DetachableLiftKitTests
     {
@@ -145,22 +150,46 @@ namespace Mogul.Tests.Content
             }
         }
 
+        /// <summary>Every mesh of a part at a LOD: the body plus, on terminals, the snow cap and the sign.</summary>
+        private static Mesh[] Meshes(string kit, string part, int lod) =>
+            AssetDatabase.LoadAllAssetsAtPath(DetachableLiftPrefabBuilder.ModelPath(kit, part)).OfType<Mesh>()
+                .Where(m => m.name.EndsWith($"_LOD{lod}")).ToArray();
+
+        private static int Tris(string kit, string part, int lod) => Meshes(kit, part, lod).Sum(Tris);
+
+        private static readonly string[] Terminals = { "BaseTerminal", "TopTerminal" };
+
+        private static IEnumerable<(string Kit, string Part)> AllParts =>
+            DetachableLiftPrefabBuilder.Types.SelectMany(t => DetachableLiftPrefabBuilder.TypeParts.Select(p => (t.Kit, p)))
+                .Concat(DetachableLiftPrefabBuilder.SharedParts.Select(p => ((string)null, p)));
+
         [Test]
         public void TriangleCaps_PerPartAndLod()
         {
-            var open = new Dictionary<string, int> { ["Quad"] = 320, ["Six"] = 400, ["Eight"] = 480 };
-            var covered = new Dictionary<string, int> { ["Quad"] = 440, ["Six"] = 560, ["Eight"] = 680 };
+            // game-art-detail-detachable-lifts design D8 (look-and-feel §5): terminal 18,000 with its wheel, snow and
+            // sign; 25 m tower 1,800 with head and foundation; chairs by seats, open and covered; LOD1 30 %.
+            var open = new Dictionary<string, int> { ["Quad"] = 600, ["Six"] = 700, ["Eight"] = 800 };
+            var covered = new Dictionary<string, int> { ["Quad"] = 800, ["Six"] = 900, ["Eight"] = 1000 };
             foreach (var (typeId, kit) in DetachableLiftPrefabBuilder.Types)
             {
-                var wheel = Tris(Load(kit, "Bullwheel"));
-                foreach (var terminal in new[] { "BaseTerminal", "TopTerminal" })
+                var wheel0 = Tris(kit, "Bullwheel", 0);
+                var wheel1 = Tris(kit, "Bullwheel", 1);
+                foreach (var terminal in Terminals)
                 {
-                    Assert.LessOrEqual(Tris(Load(kit, terminal)) + wheel, 10000, $"{kit} {terminal}");
+                    var lod0 = Tris(kit, terminal, 0) + wheel0;
+                    Assert.LessOrEqual(lod0, 18000, $"{kit} {terminal} with its wheel, snow and sign");
+                    Assert.LessOrEqual(Tris(kit, terminal, 1) + wheel1, 0.3f * lod0, $"{kit} {terminal} LOD1");
                 }
 
-                var tower25 = Tris(Info.TowerFoundation[0]) + (25 - DetachableLiftModelInfo.HeadOffset) * Tris(Info.TowerMastSegment[0])
-                              + Tris(Load(kit, "TowerHead_Support"));
-                Assert.LessOrEqual(tower25, 1200, $"{kit} 25 m tower");
+                foreach (var head in new[] { "TowerHead_Support", "TowerHead_Compression" })
+                {
+                    var segments = 25 - DetachableLiftModelInfo.HeadOffset;
+                    var tower25 = Tris(Info.TowerFoundation[0]) + segments * Tris(Info.TowerMastSegment[0]) + Tris(Load(kit, head));
+                    var tower25Lod1 = Tris(Info.TowerFoundation[1]) + segments * Tris(Info.TowerMastSegment[1]) + Tris(Load(kit, head, 1));
+                    Assert.LessOrEqual(tower25, 1800, $"{kit} 25 m tower ({head})");
+                    Assert.LessOrEqual(tower25Lod1, 0.3f * tower25, $"{kit} 25 m tower ({head}) LOD1");
+                }
+
                 var k = Info.Get(typeId);
                 for (var p = 0; p < DetachableLiftModelInfo.PoseCount; p++)
                 {
@@ -179,29 +208,117 @@ namespace Mogul.Tests.Content
         }
 
         [Test]
-        public void Models_UseOnlyPaletteRoofAndCoverMaterials_AtScaleOne()
+        public void Models_UseOnlyTheDetailRoofAndCoverMaterials_AtScaleOne()
         {
-            var allowed = new[] { ModelImport.PaletteMaterialName, "MogulRoofSlate", ModelImport.CoverMaterialName };
-            var parts = DetachableLiftPrefabBuilder.Types.SelectMany(t => DetachableLiftPrefabBuilder.TypeParts.Select(p => (t.Kit, p)))
-                .Concat(DetachableLiftPrefabBuilder.SharedParts.Select(p => ((string)null, p)));
-            foreach (var (kit, part) in parts)
+            var allowed = new[] { ModelImport.DetailMaterialPath, ModelImport.ChairCoverMaterialPath }
+                .Concat(((BuildingSnowLevel[])System.Enum.GetValues(typeof(BuildingSnowLevel))).Select(BuildingContent.RoofDetailMaterialPath)).ToArray();
+            foreach (var (kit, part) in AllParts)
             {
                 var path = DetachableLiftPrefabBuilder.ModelPath(kit, part);
                 Assert.AreEqual(1f, ((ModelImporter)AssetImporter.GetAtPath(path)).globalScale, path);
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                foreach (var r in model.GetComponentsInChildren<MeshRenderer>())
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true))
                 {
                     foreach (var m in r.sharedMaterials)
                     {
-                        CollectionAssert.Contains(allowed, m.name, $"{r.name}");
+                        CollectionAssert.Contains(allowed, AssetDatabase.GetAssetPath(m), $"{r.name}: {m?.name}");
                     }
                 }
             }
 
-            var cover = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.CoverMaterialPath);
+            var roof = AssetDatabase.LoadAssetAtPath<Material>(BuildingContent.RoofDetailMaterialPath(BuildingSnowLevel.Moderate));
+            foreach (var (_, kit) in DetachableLiftPrefabBuilder.Types)
+            {
+                foreach (var terminal in Terminals)
+                {
+                    var model = AssetDatabase.LoadAssetAtPath<GameObject>(DetachableLiftPrefabBuilder.ModelPath(kit, terminal));
+                    Assert.IsTrue(model.GetComponentsInChildren<Renderer>().Any(r => r.sharedMaterials.Contains(roof)), $"{kit} {terminal}: the roofs collect snow");
+                }
+            }
+
+            var cover = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.ChairCoverMaterialPath);
             Assert.AreSame(cover, Info.Cover);
+            Assert.AreEqual(ModelImport.DetailMaterialPath, AssetDatabase.GetAssetPath(Info.Palette), "towers and chairs draw with the palette detail material");
+            Assert.IsTrue(Info.Palette.enableInstancing, "chairs are drawn instanced");
             Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, cover.renderQueue, "transparent queue");
             Assert.IsFalse(cover.GetShaderPassEnabled("ShadowCaster"), "covers cast no shadows");
+            Assert.Less(cover.GetColor("_BaseColor").maxColorComponent, 0.5f, "smoked, not orange (design D6)");
+        }
+
+        [Test]
+        public void EveryMesh_KeepsBothUvSetsTheAoColour_AndNothingIsLit()
+        {
+            foreach (var (kit, part) in AllParts)
+            {
+                foreach (var mesh in Meshes(kit, part, 0).Concat(Meshes(kit, part, 1)))
+                {
+                    Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), $"{mesh.name}: Detail UV");
+                    Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), $"{mesh.name}: AO colour");
+                    var night = new List<Vector2>();
+                    mesh.GetUVs(2, night);
+                    Assert.IsTrue(night.All(n => n.x == 0f), $"{mesh.name}: no lit window or lamp (seed 0)");
+                }
+            }
+
+            foreach (var (_, kit) in DetachableLiftPrefabBuilder.Types)
+            {
+                foreach (var part in Terminals.Concat(DetachableLiftPrefabBuilder.ChairParts))
+                {
+                    Assert.IsTrue(Load(kit, part).colors32.Any(c => c.r < 250), $"{kit} {part}: the AO is baked");
+                }
+
+                foreach (var terminal in Terminals)
+                {
+                    var sign = Meshes(kit, terminal, 0).Single(m => m.name.Contains(TowLiftPrefabBuilder.SignMarker));
+                    var glyphs = sign.uv.Select(LiftSignGlyphs.GlyphAt).Distinct().OrderBy(g => g).ToArray();
+                    CollectionAssert.AreEqual(new[] { LiftSignGlyphs.TensSlot, LiftSignGlyphs.OnesSlot }.OrderBy(g => g), glyphs, $"{kit} {terminal}: the lift sign's digits");
+                }
+            }
+        }
+
+        [Test]
+        public void MastSegment_RungsAreAThirdOfAMetreApart()
+        {
+            var mast = Info.TowerMastSegment[0];
+            Assert.AreEqual(1f, mast.bounds.size.y, 0.01f, "a 1 m piece, stacked unscaled from 6 to 25 m");
+            // The rung quads end at x = ±0.2 (the ladder rails' centre lines), in front of the mast face (-Z).
+            var rungs = mast.vertices.Where(v => Mathf.Abs(Mathf.Abs(v.x) - 0.2f) < 0.005f && v.z < -0.45f)
+                .Select(v => Mathf.Round(v.y * 100f) / 100f).Distinct().OrderBy(y => y).ToArray();
+            Assert.AreEqual(6, rungs.Length, "three rungs");
+            Assert.AreEqual(1f / 3f, rungs[2] - rungs[0], 0.03f, "rung spacing");
+        }
+
+        [Test]
+        public void Terminals_ShowTheHeavySnowDecorationOnlyAtHeavy()
+        {
+            foreach (var (_, kit) in DetachableLiftPrefabBuilder.Types)
+            {
+                foreach (var terminal in Terminals)
+                {
+                    var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(DetachableLiftPrefabBuilder.PrefabPath(kit, terminal));
+                    var instance = Object.Instantiate(prefab);
+                    try
+                    {
+                        var view = instance.GetComponent<LiftStationSnowView>();
+                        Assert.IsNotNull(view, terminal);
+                        Assert.AreEqual(2, view.HeavyCaps.Length, $"{kit} {terminal}: a cap per LOD");
+                        Assert.IsTrue(view.HeavyCaps.All(c => !c.activeSelf), $"{kit} {terminal}: no cap at Moderate");
+                        view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
+                        Assert.IsTrue(view.HeavyCaps.All(c => c.activeSelf), $"{kit} {terminal}: the cap at Heavy");
+                        view.SetSnowLevelOverride(BuildingSnowLevel.Light);
+                        Assert.IsTrue(view.HeavyCaps.All(c => !c.activeSelf), $"{kit} {terminal}: no cap at Light");
+                    }
+                    finally
+                    {
+                        Object.DestroyImmediate(instance);
+                    }
+                }
+            }
+
+            foreach (var (kit, part) in AllParts.Where(p => !Terminals.Contains(p.Part)))
+            {
+                Assert.IsFalse(Meshes(kit, part, 0).Any(m => m.name.Contains(TowLiftPrefabBuilder.SnowCapMarker)), $"{part}: no snow on towers and chairs");
+            }
         }
 
         [Test]

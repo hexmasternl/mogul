@@ -31,7 +31,7 @@ namespace Mogul.Tests
     public sealed class DetachableLiftSandboxReview : MogulUiFixture
     {
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Dev/DetachableLiftSandbox.unity";
-        public const int EightTriangleCap = 160000;
+        public const int EightTriangleCap = 260000;     // game-art-detail-detachable-lifts design D10 (look-and-feel §5)
         public const float ChairBudgetMs = 2f;
         private const int Frames = 120;
 
@@ -274,6 +274,7 @@ namespace Mogul.Tests
             report.AppendLine($"  sandbox Eight ({eight.Lift.Line.HorizontalLength:0} m) covered at full detail: {mapEight.Terminals + mapEight.Towers + mapEight.Cable + mapEight.Chairs:N0} triangles");
             report.AppendLine($"  chairs placed (Burst job) and submitted: {submitMs:0.000} ms; camera render with minus without chairs: {renderMs:0.000} ms");
             report.AppendLine($"  chair rendering total: {chairMs:0.000} ms (budget {ChairBudgetMs} ms); {drawCalls} instanced draw calls, {triangles:N0} chair and cover triangles");
+            report.AppendLine($"  camera render of the view with chairs (frame proxy): {renderWith.Elapsed.TotalMilliseconds / Frames:0.000} ms");
             File.WriteAllText(Path.Combine(ArtFolder, "sandbox_profile.txt"), report.ToString());
             Debug.Log("[DetachableSandbox] " + report);
             Assert.LessOrEqual(eightTotal, EightTriangleCap, report.ToString());

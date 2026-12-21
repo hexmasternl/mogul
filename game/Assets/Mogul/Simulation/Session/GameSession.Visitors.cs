@@ -234,7 +234,7 @@ namespace Mogul.Simulation.Session
         }
 
         /// <summary>The live <see cref="IVisitorWorld"/> over a session.</summary>
-        private sealed class SessionVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld, ISeasonPassWorld
+        private sealed class SessionVisitorWorld : IVisitorWorld, ILessonWorld, IAmenityWorld, ISeasonPassWorld, IClinicWorld
         {
             private readonly List<VisitorAmenity> _amenities = new List<VisitorAmenity>();
             private int _amenityCount = -1;
@@ -270,6 +270,9 @@ namespace Mogul.Simulation.Session
             private long _signature = long.MinValue;
 
             public SessionVisitorWorld(GameSession session) => _s = session;
+
+            /// <summary>The built medical centres at their drop-off strips (game-play-ski-patrol-rescue).</summary>
+            public IReadOnlyList<VisitorClinic> MedicalCentres => _s.Rescue.Clinics;
 
             public ResortNetwork Network
             {

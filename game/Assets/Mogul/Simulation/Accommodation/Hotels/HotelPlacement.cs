@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Buildings;
 using Mogul.Simulation.Terrain;
 using Mogul.Simulation.Terrain.Generation;
 using Unity.Mathematics;
@@ -10,19 +13,40 @@ namespace Mogul.Simulation.Accommodation.Hotels
         None,
         OutsideMap,
         OutsideValley,
+
+        /// <summary>A module overlaps a standing building's footprint (hotel-placement "No overlap with other buildings").</summary>
+        SpaceTaken,
         TooSteep,
         TooUneven,
+
+        /// <summary>The footprint overlaps a built slope (a game's check only, after the terrain rules).</summary>
+        OnSlope,
+
+        /// <summary>Part of the footprint lies outside the revealed play area (a game's check only, after the terrain rules).</summary>
+        OutsidePlayArea,
     }
 
     public readonly struct HotelPlacementResult
     {
-        public HotelPlacementResult(HotelPlacementIssue issue, float floorAltitude, float minGroundAltitude, float2[] outline)
+        public HotelPlacementResult(HotelPlacementIssue issue, float floorAltitude, float minGroundAltitude, float2[] outline,
+            BuildingFootprint[] footprint = null, int[] trees = null)
         {
             Issue = issue;
             FloorAltitude = floorAltitude;
             MinGroundAltitude = minGroundAltitude;
             Outline = outline ?? System.Array.Empty<float2>();
+            Footprint = footprint ?? System.Array.Empty<BuildingFootprint>();
+            Trees = trees ?? System.Array.Empty<int>();
         }
+
+        /// <summary>One rectangle per module (<see cref="HotelFootprint"/>); empty from the terrain-only check.</summary>
+        public BuildingFootprint[] Footprint { get; }
+
+        /// <summary>Indices (ascending) of the standing trees under the footprint; building removes them. Empty from the terrain-only check.</summary>
+        public int[] Trees { get; }
+
+        public HotelPlacementResult WithIssue(HotelPlacementIssue issue) =>
+            new HotelPlacementResult(issue, FloorAltitude, MinGroundAltitude, Outline, Footprint, Trees);
 
         public bool IsValid => Issue == HotelPlacementIssue.None;
 
@@ -55,8 +79,29 @@ namespace Mogul.Simulation.Accommodation.Hotels
         public static HotelPlacementResult Evaluate(HeightField field, IMapRegions regions, in HotelLayout layout, float2 position, float yawDegrees) =>
             Evaluate(field, regions, HotelGeometry.Build(layout), position, yawDegrees);
 
+        /// <summary>
+        /// The check in a game (hotel-placement "No overlap with other buildings"): the terrain and region check, with
+        /// "space taken" when any module overlaps <paramref name="built"/>, after the map and the valley and before too
+        /// steep and too uneven; plus the standing trees under the modules. Changes nothing.
+        /// </summary>
+        public static HotelPlacementResult Evaluate(HeightField field, IMapRegions regions, in HotelLayout layout, float2 position, float yawDegrees,
+            IReadOnlyList<BuildingFootprint> built, TreeGridIndex trees, ICollection<int> removedTrees = null)
+        {
+            var geometry = HotelGeometry.Build(layout);
+            var footprint = HotelFootprint.For(geometry, position, yawDegrees);
+            var result = Evaluate(field, regions, geometry, position, yawDegrees, footprint, built);
+            return result.Issue == HotelPlacementIssue.OutsideMap
+                ? result
+                : new HotelPlacementResult(result.Issue, result.FloorAltitude, result.MinGroundAltitude, result.Outline, footprint,
+                    HotelFootprint.TreesInside(footprint, trees, removedTrees));
+        }
+
         /// <summary>The same check for geometry already built from the layout (the preview keeps it between frames).</summary>
-        public static HotelPlacementResult Evaluate(HeightField field, IMapRegions regions, HotelLayoutGeometry geometry, float2 position, float yawDegrees)
+        public static HotelPlacementResult Evaluate(HeightField field, IMapRegions regions, HotelLayoutGeometry geometry, float2 position, float yawDegrees) =>
+            Evaluate(field, regions, geometry, position, yawDegrees, null, null);
+
+        private static HotelPlacementResult Evaluate(HeightField field, IMapRegions regions, HotelLayoutGeometry geometry, float2 position, float yawDegrees,
+            BuildingFootprint[] footprint, IReadOnlyList<BuildingFootprint> built)
         {
             math.sincos(math.radians(yawDegrees), out var sin, out var cos);
             var outline = new float2[geometry.Outline.Length];
@@ -71,7 +116,7 @@ namespace Mogul.Simulation.Accommodation.Hotels
             {
                 if (p.x < 0f || p.y < 0f || p.x > maxX || p.y > maxZ)
                 {
-                    return new HotelPlacementResult(HotelPlacementIssue.OutsideMap, 0f, 0f, outline);
+                    return new HotelPlacementResult(HotelPlacementIssue.OutsideMap, 0f, 0f, outline, footprint);
                 }
             }
 
@@ -118,10 +163,11 @@ namespace Mogul.Simulation.Accommodation.Hotels
             }
 
             var issue = outsideValley ? HotelPlacementIssue.OutsideValley
+                : footprint != null && HotelFootprint.OverlapsAny(footprint, built) ? HotelPlacementIssue.SpaceTaken
                 : steep ? HotelPlacementIssue.TooSteep
                 : max - min > MaxReliefM ? HotelPlacementIssue.TooUneven
                 : HotelPlacementIssue.None;
-            return new HotelPlacementResult(issue, max, min, outline);
+            return new HotelPlacementResult(issue, max, min, outline, footprint);
 
             float2 World(float2 local) => position + new float2(local.x * cos + local.y * sin, -local.x * sin + local.y * cos);
         }
@@ -133,6 +179,11 @@ namespace Mogul.Simulation.Accommodation.Hotels
         /// </summary>
         private static bool OutlineLeavesValley(IMapRegions regions, float2[] outline)
         {
+            if (regions == null)
+            {
+                return false; // no regions (test maps): everything counts as valley, as for lodging
+            }
+
             for (var i = 0; i < outline.Length; i++)
             {
                 var a = outline[i];

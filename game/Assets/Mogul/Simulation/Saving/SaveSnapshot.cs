@@ -99,7 +99,7 @@ namespace Mogul.Simulation.Saving
         /// <summary>When each structure was built (format 8; older saves: none, shown as "Before records").</summary>
         public List<BuildDateSnapshot> BuildDates = new List<BuildDateSnapshot>();
 
-        /// <summary>Hotels (format 8; there is no hotel build tool yet).</summary>
+        /// <summary>Hotels (format 8; layout and rotation from format 47).</summary>
         public List<HotelSnapshot> Hotels = new List<HotelSnapshot>();
 
         /// <summary>Restaurants, bars and dancings (format 8; there is no venue build tool yet).</summary>
@@ -131,6 +131,9 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>Slope grooming, groomer kinds and the night run (format 32, game-play-piste-grooming; older saves: null, migrated on restore).</summary>
         public GroomingSnapshot Grooming;
+
+        /// <summary>The ski patrol, its rescues and the medical centres' day (format 46, game-play-ski-patrol-rescue; older saves: null, no patrol).</summary>
+        public RescueSnapshot Rescue;
 
         /// <summary>Loans, debt state and collateral (format 34, game-play-bank-loans; older saves: null, migrated on restore).</summary>
         public BankSnapshot Bank;
@@ -637,6 +640,19 @@ namespace Mogul.Simulation.Saving
 
         /// <summary>The entrance on the map (format 10; null: no position).</summary>
         public Vec2 Position;
+
+        /// <summary>Straight or Angled (format 47; null in an older save: the layout is derived from the rooms).</summary>
+        public string Shape;
+
+        /// <summary>Sections on the left and the right wing (format 47).</summary>
+        public int LeftSections;
+        public int RightSections;
+
+        /// <summary>Rotation around the entrance block, clockwise from above (format 47; 0 in an older save).</summary>
+        public float YawDegrees;
+
+        /// <summary>The ground floor's altitude (format 47; 0 in an older save: the presenter places it again).</summary>
+        public float FloorAltitude;
     }
 
     public sealed class VenueSnapshot

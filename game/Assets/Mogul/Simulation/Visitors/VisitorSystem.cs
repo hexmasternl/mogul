@@ -166,6 +166,7 @@ namespace Mogul.Simulation.Visitors
             CheckOpening(world, before);
             FireFixedTimes(world, before, now);
             UpdateGroups(world, now);
+            StepTreatments(world, now); // before moving: a hand-over this step is treated from now on (game-play-ski-patrol-rescue)
             StepVenues(world, now);
             Move(world, now, motionSeconds);
             StepRentals(world, before, now);
@@ -228,6 +229,7 @@ namespace Mogul.Simulation.Visitors
                         break;
                     default:
                         QueueStats.OpenLifts();
+                        OpenInjuryDay(); // today's injury counts start at lift opening (visitor-injuries "Injury statistics")
                         CountWaitsFromOpening(); // waiting before opening does not count (lift-queues, visitor-mood)
                         break;
                 }
@@ -287,6 +289,9 @@ namespace Mogul.Simulation.Visitors
             LastGeneratedDay = -1;
             _generatorRandom = new Unity.Mathematics.Random(DefaultGeneratorSeed);
             _agentRandom = new Unity.Mathematics.Random(DefaultAgentSeed);
+            _injuryRandom = new Unity.Mathematics.Random(DefaultInjurySeed);
+            MinorInjuriesToday = 0;
+            ModerateInjuriesToday = 0;
             _network = ResortNetwork.Empty;
             _previousNetwork = null;
         }

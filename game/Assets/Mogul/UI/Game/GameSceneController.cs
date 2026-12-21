@@ -314,7 +314,8 @@ namespace Mogul.UI.Game
             PerformanceOverlay.IsVisible = CameraDebug.IsOpen;
             CameraDebug.OpenChanged += open => PerformanceOverlay.IsVisible = open;
             SnowDebug = SnowDebugPanel.Attach(stack);
-            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night(), () => _game?.SpawnTestVisitors());
+            HudDebug = HudDebugPanel.Attach(stack, Session, () => Time.timeSinceLevelLoadAsDouble, () => _game?.ResortValue.Night(), () => _game?.SpawnTestVisitors(),
+                () => _game?.InjureRandomSkier());
 #endif
         }
 
@@ -470,7 +471,11 @@ namespace Mogul.UI.Game
 
                 return building.Design.Kind == Mogul.Simulation.Services.ServiceBuildingKind.MaintenanceGarage
                     ? new Mogul.UI.Details.GarageDetailsContent(() => _game, id, Details.Confirm)
-                    : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
+                    : building.Design.Kind == Mogul.Simulation.Services.ServiceBuildingKind.RescueStation
+                        ? new Mogul.UI.Details.RescueStationDetailsContent(() => _game, id, Details.Confirm)
+                        : building.Design.Kind == Mogul.Simulation.Services.ServiceBuildingKind.MedicalCentre
+                            ? new Mogul.UI.Details.MedicalCentreDetailsContent(() => _game, id)
+                            : new Mogul.UI.Details.ServiceBuildingDetailsContent(() => _game, id);
             });
             Details.Register(Mogul.Simulation.Viewing.SelectionKind.Slope, id =>
                 _game?.SlopeNetwork.FindSlope(id) != null ? new Mogul.UI.Details.SlopeDetailsContent(() => _game, id) : null); // slope-details

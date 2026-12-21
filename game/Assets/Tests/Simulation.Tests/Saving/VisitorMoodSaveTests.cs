@@ -39,6 +39,19 @@ namespace Mogul.Tests.Saving
         }
 
         [Test]
+        public void ATooDifficultThought_RoundTrips()
+        {
+            var session = SaveTestWorld.RichWithSkiSchool(out _, out _);
+            var group = VisitorSaveTests.AddVisitors(session);
+            var v = session.Visitors.Registry.Find(group.Members[0]);
+            v.Thoughts.Add(new Thought(400, ThoughtKind.TooDifficult, ThoughtSubjectKind.Slope, 2, 0, false));
+            var before = v.Thoughts.Items.ToList();
+
+            var back = RoundTrip(session).Visitors.Registry.Find(v.Id);
+            CollectionAssert.AreEqual(before, back.Thoughts.Items.ToList(), "saved by name (game-play-visitor-stuck-routing 6.1)");
+        }
+
+        [Test]
         public void TheFeed_IsRebuiltFromLoadedThoughts()
         {
             var session = SaveTestWorld.RichWithSkiSchool(out _, out _);

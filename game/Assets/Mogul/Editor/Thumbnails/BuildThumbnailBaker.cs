@@ -74,7 +74,34 @@ namespace Mogul.Editor.Thumbnails
         /// </summary>
         public static void RenderMissing() => Render(true);
 
-        private static void Render(bool missingOnly)
+        /// <summary>
+        /// Re-renders only the hotel build pictures (game-art-detail-hotels 3.2), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderHotels</c>.
+        /// </summary>
+        public static void RenderHotels() => Render(false, id => id.StartsWith("hotel."));
+
+        /// <summary>
+        /// Re-renders only the detachable lift build pictures (game-art-detail-detachable-lifts 4.3), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderDetachableLifts</c>.
+        /// </summary>
+        public static void RenderDetachableLifts() =>
+            Render(false, id => System.Linq.Enumerable.Any(Mogul.Simulation.Lifts.Detachable.DetachableLiftCatalogue.All, d => d.Id == id));
+
+        /// <summary>
+        /// Re-renders only the gondola build pictures (game-art-detail-gondolas 4.2), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderGondolas</c>.
+        /// </summary>
+        public static void RenderGondolas() =>
+            Render(false, id => id == GondolaLiftCatalogue.Gondola8Id || id == GondolaLiftCatalogue.Gondola10Id);
+
+        /// <summary>
+        /// Re-renders only the cable car build pictures (game-art-detail-cable-cars 6.2), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderCableCars</c>.
+        /// </summary>
+        public static void RenderCableCars() =>
+            Render(false, id => System.Linq.Enumerable.Any(CableCarCatalogue.All, c => c.Id == id));
+
+        private static void Render(bool missingOnly, System.Func<string, bool> only = null)
         {
             var async = ShaderUtil.allowAsyncCompilation;
             ShaderUtil.allowAsyncCompilation = false; // a variant still compiling would render with the wrong material
@@ -94,7 +121,7 @@ namespace Mogul.Editor.Thumbnails
                     var element = elements[i];
                     EditorUtility.DisplayProgressBar("Render build thumbnails", element.Name, i / (float)elements.Count);
                     var path = ThumbnailFolder + FileNameOf(element.Id);
-                    if (missingOnly && File.Exists(path))
+                    if ((missingOnly && File.Exists(path)) || (only != null && !only(element.Id)))
                     {
                         continue;
                     }
@@ -180,6 +207,40 @@ namespace Mogul.Editor.Thumbnails
                     wheel.transform.SetParent(model.transform, false);
                 }
 
+                var detachableInfo = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Lifts.Detachable.DetachableLiftModelInfo>(
+                    Prefabs + "Lifts/Detachable/DetachableLiftModelInfo.asset");
+                var detachableKit = detachableInfo != null && detachableInfo.Kits != null
+                    && System.Linq.Enumerable.Any(detachableInfo.Kits, k => k.TypeId == id) ? detachableInfo.Get(id) : null;
+                if (detachableKit != null && detachableKit.Bullwheel != null)
+                {
+                    // The detachable bullwheel is its own part too (game-art-detail-detachable-lifts 4.3).
+                    var wheel = (GameObject)PrefabUtility.InstantiatePrefab(detachableKit.Bullwheel);
+                    wheel.transform.SetParent(model.transform, false);
+                }
+
+                var gondolaInfo = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Lifts.Gondola.GondolaLiftModelInfo>(
+                    Prefabs + "Lifts/Gondola/GondolaLiftModelInfo.asset");
+                var gondolaKit = gondolaInfo != null && gondolaInfo.Kits != null ? gondolaInfo.Get(id) : null;
+                if (gondolaKit != null && gondolaKit.Bullwheel != null)
+                {
+                    // The gondola bullwheel is its own part too, at the station's origin (game-art-detail-gondolas 4.2).
+                    var wheel = (GameObject)PrefabUtility.InstantiatePrefab(gondolaKit.Bullwheel);
+                    wheel.transform.SetParent(model.transform, false);
+                }
+
+                if (gondolaKit != null)
+                {
+                    AddGondolaCabin(model, gondolaInfo, gondolaKit, id);
+                }
+
+                var cableCarInfo = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Lifts.CableCar.CableCarModelInfo>(
+                    Prefabs + "Lifts/CableCar/CableCarModelInfo.asset");
+                var cableCarKit = cableCarInfo != null && cableCarInfo.Kits != null ? cableCarInfo.Get(id) : null;
+                if (cableCarKit != null)
+                {
+                    AddCableCarParts(model, cableCarInfo, cableCarKit);
+                }
+
                 SceneManager.MoveGameObjectToScene(model, scene);
                 PrepareModel(model);
                 var bounds = BoundsOf(model);
@@ -231,6 +292,81 @@ namespace Mogul.Editor.Thumbnails
             }
         }
 
+        /// <summary>
+        /// The cable car base station's own parts, placed as CableCarView places them (game-art-detail-cable-cars 6.2):
+        /// the bullwheel at its pivot and the type's cabin, doors closed, on the first track leaving the portal, so the
+        /// 80, 100 and 150 pictures tell apart by the cabin's size.
+        /// </summary>
+        private static void AddCableCarParts(GameObject model, Mogul.Presentation.Lifts.CableCar.CableCarModelInfo info,
+            Mogul.Presentation.Lifts.CableCar.CableCarModelInfo.Kit kit)
+        {
+            if (info.Bullwheel != null)
+            {
+                var wheel = (GameObject)PrefabUtility.InstantiatePrefab(info.Bullwheel);
+                wheel.transform.SetParent(model.transform, false);
+                wheel.transform.SetLocalPositionAndRotation(kit.Base.BullwheelPivot, Quaternion.identity);
+            }
+
+            if (kit.CabinDoorsClosed != null && kit.Base.StopPoints.Length > 0)
+            {
+                var cabin = (GameObject)PrefabUtility.InstantiatePrefab(kit.CabinDoorsClosed);
+                cabin.transform.SetParent(model.transform, false);
+                // Half out of the portal (the line's front at BaseAhead), as if leaving: docked inside, the smaller
+                // cabins hide behind the portal wall.
+                var stop = kit.Base.StopPoints[0];
+                cabin.transform.SetLocalPositionAndRotation(new Vector3(stop.x, stop.y, Mogul.Presentation.Lifts.CableCar.CableCarModelInfo.BaseAhead),
+                    Quaternion.identity);
+            }
+        }
+
+        /// <summary>
+        /// One closed cabin leaving the base station's open gable on the cable, so the Gondola 8 and 10 pictures tell
+        /// apart (game-art-detail-gondolas design review): red for the Gondola 8, blue for the Gondola 10, the colour
+        /// set as <see cref="Mogul.Presentation.Lifts.Gondola.GondolaCabinDrawer"/> does (palette offset on the body).
+        /// </summary>
+        private static void AddGondolaCabin(GameObject model, Mogul.Presentation.Lifts.Gondola.GondolaLiftModelInfo info,
+            Mogul.Presentation.Lifts.Gondola.GondolaLiftModelInfo.Kit kit, string id)
+        {
+            var mesh = kit.CabinClosed != null && kit.CabinClosed.Length > 0 ? kit.CabinClosed[0] : null;
+            if (mesh == null || info.Palette == null)
+            {
+                return;
+            }
+
+            // The hall runs from the bullwheel at the origin along the station's long axis to its open gable.
+            var hall = BoundsOf(model);
+            var alongX = hall.size.x > hall.size.z;
+            var far = alongX
+                ? (Mathf.Abs(hall.max.x) > Mathf.Abs(hall.min.x) ? hall.max.x : hall.min.x)
+                : (Mathf.Abs(hall.max.z) > Mathf.Abs(hall.min.z) ? hall.max.z : hall.min.z);
+            var along = far + Mathf.Sign(far) * 2.5f;
+            var side = GondolaLiftCatalogue.Get(id).Gauge * 0.5f;
+            var position = alongX
+                ? new Vector3(along, GondolaLiftCatalogue.StationCableHeight, side)
+                : new Vector3(side, GondolaLiftCatalogue.StationCableHeight, along);
+
+            var cabin = new GameObject("Thumbnail Cabin");
+            cabin.transform.SetParent(model.transform, false);
+            cabin.transform.localPosition = position;
+            cabin.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = cabin.AddComponent<MeshRenderer>();
+            var materials = new Material[mesh.subMeshCount];
+            for (var i = 0; i < materials.Length; i++)
+            {
+                materials[i] = i == kit.RoofSubmesh ? info.Roof : i == kit.WindowSubmesh ? info.Glass : info.Palette;
+            }
+
+            renderer.sharedMaterials = materials;
+            var colour = id == GondolaLiftCatalogue.Gondola10Id ? 1 : 0; // Blue : Red
+            if (info.ColourOffsets != null && info.ColourOffsets.Length > colour && kit.BodySubmesh < materials.Length)
+            {
+                var offset = info.ColourOffsets[colour];
+                var block = new MaterialPropertyBlock();
+                block.SetVector("_BaseMap_ST", new Vector4(1f, 1f, offset.x, offset.y));
+                renderer.SetPropertyBlock(block, kit.BodySubmesh);
+            }
+        }
+
         // --- models -----------------------------------------------------------------------------------------------
 
         /// <summary>A new instance of the model of <paramref name="id"/>, or null when no prefab has it.</summary>
@@ -251,6 +387,21 @@ namespace Mogul.Editor.Thumbnails
                 }
 
                 return instance;
+            }
+
+            if (Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.TryGet(id, out var hotel))
+            {
+                // A hotel has no prefab: it is assembled from the kit set, in its smallest layout (game-play-hotel-build-tool D7).
+                var kit = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Buildings.Hotels.HotelKitSet>(Buildings.HotelContent.KitSetPath);
+                if (kit == null)
+                {
+                    return null;
+                }
+
+                var go = new GameObject(id);
+                go.AddComponent<Mogul.Presentation.Buildings.Hotels.HotelView>().Configure(kit,
+                    new Mogul.Simulation.Accommodation.Hotels.HotelLayout(hotel, Mogul.Simulation.Accommodation.Hotels.HotelShape.Straight));
+                return go;
             }
 
             var lotType = ParkingLotTypes.Find(id);

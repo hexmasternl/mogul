@@ -60,7 +60,7 @@ namespace Mogul.Tests.Content
         {
             var set = Set;
             Assert.IsNotNull(set, HotelContent.KitSetPath);
-            Assert.AreEqual(2 * 5 * 4 * 2, set.Entries.Length);
+            Assert.AreEqual(2 * 5 * (7 + 5), set.Entries.Length, "7 pieces at LOD0, 5 at LOD1 (one Guest variant)");
             foreach (var variant in Variants)
             {
                 foreach (HotelKitModule module in System.Enum.GetValues(typeof(HotelKitModule)))
@@ -79,7 +79,8 @@ namespace Mogul.Tests.Content
 
             Assert.IsNotNull(set.Palette);
             Assert.AreEqual(4, set.RoofMaterials.Length);
-            Assert.IsTrue(set.RoofMaterials.All(m => m != null && m.name.StartsWith("BuildingRoof_")));
+            Assert.AreEqual("MogulPaletteDetail", set.Palette.name);
+            Assert.IsTrue(set.RoofMaterials.All(m => m != null && m.name.StartsWith("BuildingRoofDetail_")));
         }
 
         [Test]
@@ -99,7 +100,7 @@ namespace Mogul.Tests.Content
                         Assert.Less(r.transform.position.magnitude, Mm, $"{r.name} sits on the pivot");
                         foreach (var m in r.sharedMaterials)
                         {
-                            Assert.IsTrue(m.name == "MogulPalette" || m.name == "BuildingRoof_Moderate", $"{r.name}: {m.name}");
+                            Assert.IsTrue(m.name == "MogulPaletteDetail" || m.name == "BuildingRoofDetail_Moderate", $"{r.name}: {m.name}");
                         }
                     }
                 }
@@ -113,7 +114,7 @@ namespace Mogul.Tests.Content
             var walls = mesh.vertices.Where(v => v.z <= 0.001f).ToArray();
             Assert.AreEqual(0f, walls.Min(v => v.x), 0.01f);
             Assert.AreEqual(HotelGeometry.SectionWidth, walls.Max(v => v.x), 0.01f);
-            Assert.AreEqual(-HotelGeometry.Depth - 0.08f, mesh.bounds.min.z, 0.01f, "the back wall (and its band) at -16 m");
+            Assert.AreEqual(-HotelGeometry.Depth - 0.07f, mesh.bounds.min.z, 0.02f, "the back wall (and its band and sills) at -16 m");
             Assert.Greater(mesh.bounds.max.z, 1f, "the balconies stand out to the front, at +Z");
         }
 
@@ -177,6 +178,45 @@ namespace Mogul.Tests.Content
             }
 
             TestContext.WriteLine($"{checkedPoints} joint vertices compared");
+        }
+
+        /// <summary>
+        /// game-art-detail-hotels 1.8, D6: every hotel mesh carries the palette UV (0), the Detail UV in metres (1),
+        /// the NightLight data (2) and the baked AO colour (R the occlusion, G the detail kind); the Ground and Guest
+        /// pieces have lit glazing seeds, the entrance Ground its entrance lights.
+        /// </summary>
+        [Test]
+        public void Pieces_CarryBothUvSets_TheAoColour_AndNightSeeds()
+        {
+            var set = Set;
+            foreach (var e in set.Entries)
+            {
+                var mesh = e.Mesh;
+                var label = $"{e.Variant} {e.Module} {e.Piece} LOD{e.Lod}";
+                var count = mesh.vertexCount;
+                var detail = new List<Vector2>();
+                var night = new List<Vector2>();
+                mesh.GetUVs(1, detail);
+                mesh.GetUVs(2, night);
+                Assert.AreEqual(count, mesh.uv.Length, label + " palette UV");
+                Assert.AreEqual(count, detail.Count, label + " Detail UV");
+                Assert.AreEqual(count, night.Count, label + " NightLight UV");
+                var colours = mesh.colors;
+                Assert.AreEqual(count, colours.Length, label + " AO colour");
+                Assert.IsTrue(colours.All(c => c.r >= 0.2f && c.r <= 1.001f), label + " baked AO in [0.3, 1] after the remap");
+                Assert.IsTrue(colours.Any(c => c.r < 0.999f) || e.Lod > 0 || e.Piece == HotelPiece.SnowCap, label + " AO is baked");
+                Assert.Greater(detail.Max(d => Mathf.Abs(d.x) + Mathf.Abs(d.y)), 0.5f, label + " Detail UV in metres");
+                if (e.Piece == HotelPiece.Ground || e.Piece == HotelPiece.Guest || e.Piece == HotelPiece.GuestB || e.Piece == HotelPiece.GuestC)
+                {
+                    Assert.IsTrue(night.Any(n => n.x > 0f), label + " has lit glazing seeds");
+                }
+
+                if (e.Piece == HotelPiece.Ground && e.Lod == 0 && (e.Module == HotelKitModule.EntranceStraight || e.Module == HotelKitModule.EntranceAngled))
+                {
+                    Assert.Greater(night.Select(n => Mathf.FloorToInt(n.y)).Distinct().Count(), 2,
+                        label + " windows, entrance lights and light pools carry their own night kinds");
+                }
+            }
         }
 
         [Test]

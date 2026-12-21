@@ -81,6 +81,15 @@ namespace Mogul.Simulation.Visitors
 
         /// <summary>Riding a shuttle bus: hidden inside it until the stop where they get off.</summary>
         OnBus,
+
+        /// <summary>Lying moderately injured at the injury point, waiting for the ski patrol (game-play-ski-patrol-rescue).</summary>
+        Injured,
+
+        /// <summary>On a patroller's rescue sled, taken down to a medical centre or the station.</summary>
+        Carried,
+
+        /// <summary>Being treated inside a medical centre: not drawn.</summary>
+        InTreatment,
     }
 
     public static class VisitorSkills

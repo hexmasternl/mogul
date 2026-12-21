@@ -48,10 +48,38 @@ namespace Mogul.UI.Build.Apartment
             }
         }
 
+        /// <summary>The reason for a hotel placement (hotel-build-tool "Hotel validity feedback").</summary>
+        public static string Format(Mogul.Simulation.Accommodation.Hotels.HotelPlacementIssue issue)
+        {
+            switch (issue)
+            {
+                case Mogul.Simulation.Accommodation.Hotels.HotelPlacementIssue.None: return "Good spot for the hotel.";
+                case Mogul.Simulation.Accommodation.Hotels.HotelPlacementIssue.TooSteep: return TooSteep;
+                case Mogul.Simulation.Accommodation.Hotels.HotelPlacementIssue.TooUneven: return TooUneven;
+                case Mogul.Simulation.Accommodation.Hotels.HotelPlacementIssue.OutsideMap: return OutsideMap;
+                case Mogul.Simulation.Accommodation.Hotels.HotelPlacementIssue.OutsideValley: return OutsideValley;
+                case Mogul.Simulation.Accommodation.Hotels.HotelPlacementIssue.SpaceTaken: return SpaceTaken;
+                case Mogul.Simulation.Accommodation.Hotels.HotelPlacementIssue.OnSlope: return OnSlope;
+                default: return OutsidePlayArea;
+            }
+        }
+
         /// <summary>The step bar's figures line: the design's name, and how many trees placing removes.</summary>
         public static string Figures(in AccommodationDesign design, int treesRemoved) =>
             treesRemoved <= 0
                 ? ApartmentDesignPicker.NameOf(design)
                 : $"{ApartmentDesignPicker.NameOf(design)} · {treesRemoved} {(treesRemoved == 1 ? "tree" : "trees")} removed";
+
+        /// <summary>
+        /// The step bar's figures line for a hotel being placed: its name, the layout's rooms and guests, and the trees
+        /// placing removes (hotel-build-tool "Editing the layout during placement").
+        /// </summary>
+        public static string HotelFigures(in AccommodationDesign design, in Mogul.Simulation.Accommodation.Hotels.HotelLayout layout, int treesRemoved)
+        {
+            var rooms = Mogul.Simulation.Accommodation.Hotels.HotelCapacity.Rooms(layout);
+            var guests = Mogul.Simulation.Accommodation.Hotels.HotelCapacity.Guests(layout);
+            var text = $"{ApartmentDesignPicker.NameOf(design)} · {rooms} rooms · {guests} guests";
+            return treesRemoved <= 0 ? text : $"{text} · {treesRemoved} {(treesRemoved == 1 ? "tree" : "trees")} removed";
+        }
     }
 }

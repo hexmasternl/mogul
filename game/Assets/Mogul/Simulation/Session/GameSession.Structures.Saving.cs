@@ -17,7 +17,11 @@ namespace Mogul.Simulation.Session
 
             foreach (var h in Hotels.All)
             {
-                s.Hotels.Add(new HotelSnapshot { Id = h.Id, DesignId = h.DesignId, Rooms = h.Rooms, Position = Pos(h.Position) });
+                s.Hotels.Add(new HotelSnapshot
+                {
+                    Id = h.Id, DesignId = h.DesignId, Rooms = h.Rooms, Position = Pos(h.Position), Shape = h.Shape.ToString(),
+                    LeftSections = h.LeftSections, RightSections = h.RightSections, YawDegrees = h.YawDegrees, FloorAltitude = h.FloorAltitude,
+                });
             }
 
             foreach (var v in Venues.All)
@@ -47,13 +51,30 @@ namespace Mogul.Simulation.Session
         /// Restores hotels and venues, then replaces the build dates the restore's add calls recorded with the saved ones
         /// (none in an older save: "Before records"), then the options. Unknown kinds, designs and options are skipped.
         /// </summary>
+        /// <summary>
+        /// A saved hotel's layout (game-play-hotel-build-tool design D6): its shape and sections, or for a record from before
+        /// format 47 (no shape) or with sections out of range, the Straight layout derived from its rooms.
+        /// </summary>
+        private static Mogul.Simulation.Accommodation.Hotels.HotelLayout RestoredLayout(HotelSnapshot h)
+        {
+            var max = Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.Get(h.DesignId).MaxSectionsPerWing;
+            if (!string.IsNullOrEmpty(h.Shape) && Enum.TryParse<Mogul.Simulation.Accommodation.Hotels.HotelShape>(h.Shape, out var shape)
+                && h.LeftSections >= 0 && h.LeftSections <= max && h.RightSections >= 0 && h.RightSections <= max)
+            {
+                return new Mogul.Simulation.Accommodation.Hotels.HotelLayout(h.DesignId, shape, h.LeftSections, h.RightSections);
+            }
+
+            return Mogul.Simulation.Accommodation.Hotels.HotelLayouts.Derive(h.DesignId, h.Rooms);
+        }
+
         private void RestoreStructures(SaveSnapshot s)
         {
             foreach (var h in s.Hotels ?? new System.Collections.Generic.List<HotelSnapshot>())
             {
                 if (Mogul.Simulation.Accommodation.Hotels.HotelCatalogue.TryGet(h.DesignId, out _))
                 {
-                    Hotels.Restore(h.Id, h.DesignId, h.Rooms).Position = Pos(h.Position);
+                    var hotel = Hotels.Restore(h.Id, RestoredLayout(h), h.Rooms, Pos(h.Position), h.YawDegrees, h.FloorAltitude);
+                    HotelBuilt?.Invoke(hotel); // the views draw it (no build date, no trees cleared)
                 }
             }
 

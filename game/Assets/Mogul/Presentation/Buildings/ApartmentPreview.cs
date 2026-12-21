@@ -36,10 +36,16 @@ namespace Mogul.Presentation.Buildings
         /// <summary>The chalet, guesthouse or hostel model; null for an apartment preview.</summary>
         public Lodging.LodgingModelView LodgingView { get; private set; }
 
-        /// <summary>The model shown, whichever catalogue it comes from.</summary>
-        public Transform Model => View != null ? View.transform : LodgingView != null ? LodgingView.transform : null;
+        /// <summary>The hotel model; null for an apartment or lodging preview (game-play-hotel-build-tool design D5).</summary>
+        public Hotels.HotelView HotelView { get; private set; }
 
-        public string DesignId => View != null ? View.DesignId : LodgingView != null ? LodgingView.DesignId : null;
+        /// <summary>The model shown, whichever catalogue it comes from.</summary>
+        public Transform Model => View != null ? View.transform : LodgingView != null ? LodgingView.transform : HotelView != null ? HotelView.transform : null;
+
+        public string DesignId => View != null ? View.DesignId : LodgingView != null ? LodgingView.DesignId : HotelView != null ? HotelView.Layout.DesignId : null;
+
+        /// <summary>The hotel issue of the last hotel result shown.</summary>
+        public Simulation.Accommodation.Hotels.HotelPlacementIssue HotelIssue { get; private set; }
 
         public bool IsValid { get; private set; } = true;
 
@@ -89,6 +95,67 @@ namespace Mogul.Presentation.Buildings
             preview.LodgingView.name = designId;
             preview.LodgingView.MarkAsPreview();
             return preview.Finish();
+        }
+
+        /// <summary>
+        /// The preview of a hotel (game-play-hotel-build-tool design D5): a <see cref="Hotels.HotelView"/> assembled from
+        /// <paramref name="kit"/> in <paramref name="layout"/>, placed with its floor and plinth from each hotel check and
+        /// re-assembled on a layout change. Without a kit (edit-mode tests) it has no meshes.
+        /// </summary>
+        public static ApartmentPreview CreateHotel(Transform parent, Hotels.HotelKitSet kit, in Simulation.Accommodation.Hotels.HotelLayout layout,
+            Material marker)
+        {
+            var preview = NewPreview(parent, "Hotel preview", marker);
+            var go = new GameObject(layout.DesignId);
+            go.transform.SetParent(preview.transform, false);
+            preview.HotelView = go.AddComponent<Hotels.HotelView>();
+            preview.HotelView.Configure(kit, layout);
+            return preview.Finish();
+        }
+
+        /// <summary>A new hotel layout (shape or sections): the model is assembled again; the next <see cref="ShowHotel"/> places it.</summary>
+        public void SetHotelLayout(in Simulation.Accommodation.Hotels.HotelLayout layout)
+        {
+            if (HotelView != null && !HotelView.Layout.Equals(layout))
+            {
+                HotelView.SetLayout(layout);
+                _renderers = GetComponentsInChildren<Renderer>(true);
+            }
+        }
+
+        /// <summary>
+        /// Shows a hotel check at its entrance <paramref name="position"/> and <paramref name="yawDegrees"/>: the hotel on its
+        /// floor and plinth (hidden outside the map), the invalid tint, and the tree rings when valid.
+        /// </summary>
+        public void ShowHotel(in Simulation.Accommodation.Hotels.HotelPlacementResult result, float2 position, float yawDegrees, HeightField field,
+            Simulation.Terrain.Generation.IMapRegions regions, TreeGridIndex trees)
+        {
+            Centre = position;
+            YawDegrees = yawDegrees;
+            IsValid = result.IsValid;
+            HotelIssue = result.Issue;
+            if (result.Issue == Simulation.Accommodation.Hotels.HotelPlacementIssue.OutsideMap)
+            {
+                HotelView.gameObject.SetActive(false);
+            }
+            else
+            {
+                HotelView.gameObject.SetActive(true);
+                if (field != null)
+                {
+                    HotelView.Place(field, regions, position, yawDegrees); // floor at the highest ground, plinth below
+                }
+
+                _renderers = GetComponentsInChildren<Renderer>(true);
+                foreach (var renderer in _renderers)
+                {
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+
+            gameObject.SetActive(true);
+            ApplyTint(!result.IsValid);
+            MarkTrees(result.IsValid ? result.Trees : null, field, trees);
         }
 
         private static ApartmentPreview NewPreview(Transform parent, string name, Material marker)

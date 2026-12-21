@@ -1,0 +1,15 @@
+Triangles of Review_150_BaseStation against the cablecar-station budget (look-and-feel §5)
+  LOD0  Review_150_BaseStation_0_LOD0              16,260
+  LOD0  Review_150_BaseStation_1_LOD0                   4
+  LOD0  Review_150_BaseStation_2_SnowCap_LOD0       3,872
+  LOD0  Review_150_BaseStation_3_LOD0                 936
+  LOD0  Review_150_BaseStation_4_LOD0               2,464
+  LOD0  Review_150_BaseStation_5_LOD0                 928
+  LOD1  Review_150_BaseStation_10_LOD1                294
+  LOD1  Review_150_BaseStation_11_LOD1                 32
+  LOD1  Review_150_BaseStation_6_LOD1               1,706
+  LOD1  Review_150_BaseStation_7_LOD1                   4
+  LOD1  Review_150_BaseStation_8_SnowCap_LOD1         320
+  LOD1  Review_150_BaseStation_9_LOD1                  88
+LOD0 total 24,464 / 24,000  OVER BUDGET by 464 (1.9 %)
+LOD1 total 2,444 / 7,200  within budget (34 %)

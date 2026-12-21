@@ -24,10 +24,12 @@ namespace Mogul.UI.Game
         public const string MoneyDownName = "hud-debug-money-down";
         public const string AdvanceNightName = "hud-debug-advance-night";
         public const string SpawnVisitorsName = "hud-debug-spawn-visitors";
+        public const string InjureVisitorName = "hud-debug-injure-visitor";
+        public const string InjureVisitorText = "Injure a visitor";
         public const string PreviewText = "Preview data";
 
-        /// <summary>How much one nudge changes the balance (Taler).</summary>
-        public const long Nudge = 5_000;
+        /// <summary>How much one nudge changes the balance (Taler): large enough to afford a lift or a hotel in a few taps.</summary>
+        public const long Nudge = 500_000;
 
         private static readonly (string Title, string Message)[] InfoSamples =
         {
@@ -52,7 +54,7 @@ namespace Mogul.UI.Game
         private readonly VisualElement _panel;
         private int _raised;
 
-        private HudDebugPanel(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight, Action spawnVisitors)
+        private HudDebugPanel(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight, Action spawnVisitors, Action injureVisitor)
         {
             _session = session;
             _gameTime = gameTime;
@@ -98,6 +100,13 @@ namespace Mogul.UI.Game
                 var visitors = Row();
                 SpawnVisitors = Action(SpawnVisitorsName, "Spawn visitors", spawnVisitors);
                 visitors.Add(SpawnVisitors);
+                if (injureVisitor != null)
+                {
+                    // A moderate injury for a random skier where they are, with the alarm (game-play-ski-patrol-rescue 5.2).
+                    InjureVisitor = Action(InjureVisitorName, InjureVisitorText, injureVisitor);
+                    visitors.Add(InjureVisitor);
+                }
+
                 body.Add(visitors);
             }
 
@@ -126,6 +135,9 @@ namespace Mogul.UI.Game
         /// <summary>The visitor spawn command; null when the panel was attached without one.</summary>
         public Button SpawnVisitors { get; }
 
+        /// <summary>"Injure a visitor"; null when the panel was attached without it.</summary>
+        public Button InjureVisitor { get; }
+
         /// <summary>Always shown in development builds: the HUD's figures are placeholders.</summary>
         public Label Preview { get; }
 
@@ -138,9 +150,10 @@ namespace Mogul.UI.Game
         /// <summary>Adds the controls to the HUD's debug stack (bottom right, inside its safe area).</summary>
         /// <param name="advanceNight">Runs one night of the running game (resort value and reputation); no button when null.</param>
         /// <param name="spawnVisitors">Spawns test visitors in the running game; no button when null.</param>
+        /// <param name="injureVisitor">Injures a skiing visitor in the running game (needs spawnVisitors' row); no button when null.</param>
         public static HudDebugPanel Attach(VisualElement host, HudSession session, Func<double> gameTime, Action advanceNight = null,
-            Action spawnVisitors = null) =>
-            new HudDebugPanel(host, session, gameTime, advanceNight, spawnVisitors);
+            Action spawnVisitors = null, Action injureVisitor = null) =>
+            new HudDebugPanel(host, session, gameTime, advanceNight, spawnVisitors, injureVisitor);
 
         private void Raise(NotificationSeverity severity, (string Title, string Message)[] samples)
         {

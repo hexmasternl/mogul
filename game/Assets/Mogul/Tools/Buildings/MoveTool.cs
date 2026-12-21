@@ -279,6 +279,8 @@ namespace Mogul.Tools.Buildings
                     return ServiceIssueText.Format(s.Issue);
                 case SkiSchoolPlacementResult k:
                     return SkiSchoolIssueText.Format(k.Issue, SkiSchoolItemKind.SkiSchool);
+                case Mogul.Simulation.Accommodation.Hotels.HotelPlacementResult h:
+                    return ApartmentIssueText.Format(h.Issue);
                 case SkiGardenPlacementResult g:
                     return SkiSchoolIssueText.Format(g.Issue, SkiSchoolItemKind.SkiGarden);
                 default:

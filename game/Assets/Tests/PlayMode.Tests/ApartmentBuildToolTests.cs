@@ -122,7 +122,7 @@ namespace Mogul.Tests
             yield return NewGame();
             yield return StartTool();
             var cards = Tool.Picker.AllCards.ToList();
-            Assert.AreEqual(17, cards.Count, "8 apartments, 3 chalets, 3 guesthouses, 3 hostels");
+            Assert.AreEqual(23, cards.Count, "8 apartments, 3 chalets, 3 guesthouses, 3 hostels, 6 hotels");
             for (var i = 0; i < 8; i++)
             {
                 var design = ApartmentCatalogue.All[i];

@@ -38,6 +38,9 @@ namespace Mogul.Tests.Economy
         {
             var b = BalanceCatalogue.Shipped;
             Assert.AreEqual(190L, b.Staff.InstructorWagePerDayTaler);
+            Assert.AreEqual(200L, b.Rescue.PatrollerWagePerDayTaler);
+            Assert.AreEqual(400L, b.Rescue.ModerateTreatmentFeeTaler);
+            Assert.AreEqual(80L, b.Rescue.MinorTreatmentFeeTaler);
             Assert.AreEqual(1_500L, InspectionTable.Fee(LiftKind.ButtonLift));
             Assert.AreEqual(2_500L, InspectionTable.Fee(LiftKind.TBar));
             Assert.AreEqual(5_000L, InspectionTable.Fee(LiftKind.FixedGripChair));

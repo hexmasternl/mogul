@@ -75,6 +75,9 @@ namespace Mogul.Simulation.Visitors
         NoToilet,
         LockerHandy,
         PassQueueGaveUp,
+
+        /// <summary>A visitor had to ski a slope above their skill (game-play-visitor-stuck-routing design §6).</summary>
+        TooDifficult,
     }
 
     /// <summary>The kind of place a thought concerns; <see cref="Thought.SubjectId"/> is that place's id (or key for a stuck place).</summary>
@@ -145,6 +148,7 @@ namespace Mogul.Simulation.Visitors
             ThoughtKind.NoToilet => "No toilet anywhere near.",
             ThoughtKind.LockerHandy => "Handy to leave my bag in a locker.",
             ThoughtKind.PassQueueGaveUp => "Gave up queueing for a lift pass.",
+            ThoughtKind.TooDifficult => place + " is too difficult for me.",
             _ => place,
         };
 
@@ -168,6 +172,7 @@ namespace Mogul.Simulation.Visitors
             ThoughtKind.NoToilet => "No toilet anywhere near",
             ThoughtKind.LockerHandy => "Handy to leave a bag in a locker",
             ThoughtKind.PassQueueGaveUp => "Gave up queueing for a lift pass",
+            ThoughtKind.TooDifficult => place + " is too difficult",
             _ => place,
         };
     }

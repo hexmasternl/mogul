@@ -278,6 +278,54 @@
     margin-left: var(--space-2);
 }
 
+/* Hotel layout row (game-play-hotel-build-tool 4.4): a second row above the buttons with the Shape control and − / +
+   per wing; it wraps rather than crowd the bar at 1280 × 720. */
+
+.step-bar__layout {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 0;
+}
+
+/* Each group carries its own space-2 above, so wrapped lines keep space-2 between their tap targets. */
+.step-bar__layout-group {
+    flex-direction: row;
+    align-items: center;
+    margin-left: var(--space-4);
+    margin-top: var(--space-2);
+}
+
+.step-bar__layout-title {
+    margin-right: var(--space-2);
+    -unity-font-style: bold;
+}
+
+.step-bar__layout-button {
+    min-width: var(--size-hit-target);
+    min-height: var(--size-hit-target);
+    margin: 0;
+}
+
+/* The Shape control is the shared segmented choice (mogul-base: .segmented / .segment / .segment--selected: brand fill,
+   on-brand text, an ink focus ring on the selected segment); here the segments sit space-2 apart in the row, and the
+   chosen shape is also bold so it never reads by colour alone. */
+.step-bar__layout .segment {
+    margin: 0 0 0 var(--space-2);
+}
+
+.step-bar__layout-shape--selected {
+    -unity-font-style: bold;
+}
+
+.step-bar__layout-count {
+    min-width: var(--size-hit-target);
+    margin: 0 var(--space-2);
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+
 /* Build cards (game-ui-build-cards design §1–§3, §7; spec build-cards): one fixed 200 × 280 card in every build picker,
    with the name header, a square picture with the facts overlay, and the price row. */
 

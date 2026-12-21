@@ -147,6 +147,11 @@ namespace Mogul.Simulation.Grooming
             {
                 _slopes.Remove(id);
             }
+
+            if (gone.Count > 0)
+            {
+                DropFromReport(ids);
+            }
         }
     }
 }

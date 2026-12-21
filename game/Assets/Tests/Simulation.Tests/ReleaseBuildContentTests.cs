@@ -40,6 +40,11 @@ namespace Mogul.Tests
         [Category("Slow")]
         public void ThePerformanceSamplerIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds("PerformanceSampler");
 
+        /// <summary>The "Injure a visitor" control (game-play-ski-patrol-rescue task 5.2) is development-only too.</summary>
+        [Test]
+        [Category("Slow")]
+        public void TheInjureAVisitorControlIsOnlyInDevelopmentBuilds() => AssertOnlyInDevelopmentBuilds("InjureVisitorName");
+
         private static void AssertOnlyInDevelopmentBuilds(string type)
         {
             // The defines (DEVELOPMENT_BUILD or not) do not depend on the scripting backend; compile with Mono when

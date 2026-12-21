@@ -34,6 +34,8 @@ namespace Mogul.Tests
 
             public System.Collections.Generic.IReadOnlyList<SourceSlope> Slopes => _slopes;
 
+            public PisteColour RunColourBelow(int slopeId, float runDistance) => _slopes.Find(s => s.Id == slopeId)?.Colour ?? PisteColour.Green;
+
             public SlopeSource Zone(int id, float x, float z)
             {
                 _zones.Add(new SourceZone(id, new float2(x, z), 30f));

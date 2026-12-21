@@ -13,7 +13,7 @@ namespace Mogul.UI.Details
     /// there with their activity (lift jobs and groomer driving), the
     /// wage per mechanic per day, the number of lifts needing a repair or service and Manage mechanics, which opens the
     /// Staff panel where mechanics are hired and dismissed (game-play-mechanic-pool design §4). At night a groomer
-    /// without a driver shows "No driver".
+    /// without a driver shows "No driver". After the groomers, the Last grooming run section (grooming-run-report).
     /// </summary>
     public sealed class GarageDetailsContent : IDetailsContent
     {
@@ -50,6 +50,7 @@ namespace Mogul.UI.Details
             DetailsRows.Section(Root, "Groomers");
             _groomerList = new VisualElement { name = "garage-groomers" };
             Root.Add(_groomerList);
+            GroomingReport = new GroomingReportBlock(Root, session);
             DetailsRows.Section(Root, "Vehicles");
             Vehicles = new VehicleListBlock(Root, "garage-vehicles");
         }
@@ -80,6 +81,9 @@ namespace Mogul.UI.Details
 
         /// <summary>The vehicles based at the garage (its snowmobiles).</summary>
         public VehicleListBlock Vehicles { get; }
+
+        /// <summary>The Last grooming run section: the whole resort's last run report, the same in every garage.</summary>
+        public GroomingReportBlock GroomingReport { get; }
 
         /// <summary>The activity label of each listed mechanic, by mechanic id.</summary>
         public Label ActivityOf(int mechanicId) => _rows.Find(r => r.Id == mechanicId).Activity;
@@ -119,6 +123,7 @@ namespace Mogul.UI.Details
             Facts.Refresh(session);
             Vehicles.Refresh(Garage);
             RefreshGroomers(session);
+            GroomingReport.Refresh(session);
         }
 
         /// <summary>

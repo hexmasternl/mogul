@@ -215,6 +215,11 @@
     "liftFeeShare": 0.05,
     "minimumLiftFeeTaler": 5000
   },
+  "rescue": {
+    "patrollerWagePerDayTaler": 200,
+    "moderateTreatmentFeeTaler": 400,
+    "minorTreatmentFeeTaler": 80
+  },
   "snow": {
     "meltCmPerDegreeHour": 0.15,
     "settleFractionPerHour": 0.0005

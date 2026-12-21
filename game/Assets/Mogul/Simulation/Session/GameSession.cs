@@ -410,6 +410,7 @@ namespace Mogul.Simulation.Session
             Grooming.Step(before, Calendar.GameSeconds);
             ResortValue.Step(before, Calendar.GameSeconds);
             StepStatistics(before, Calendar.GameSeconds); // closes the day entry after the night's reputation update
+            Rescue.Step(before, Calendar.GameSeconds); // before the visitors: an alarm in their step is claimed at its time (game-play-ski-patrol-rescue)
             StepVisitors(before, Calendar.GameSeconds);
             SampleStatistics(before, Calendar.GameSeconds); // visitors present and lift minutes, after the visitors moved
             StepLiftWorks(before, Calendar.GameSeconds);

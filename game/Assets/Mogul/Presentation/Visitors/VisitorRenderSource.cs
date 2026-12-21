@@ -132,6 +132,16 @@ namespace Mogul.Presentation.Visitors
                     continue;
                 }
 
+                if (v.State is VisitorState.Injured or VisitorState.Carried)
+                {
+                    if (TryCasualty(v, session, alpha, out var casualty))
+                    {
+                        Add(casualty);
+                    }
+
+                    continue;
+                }
+
                 if (!v.IsOutside)
                 {
                     continue;
@@ -227,6 +237,51 @@ namespace Mogul.Presentation.Visitors
                 HeightScale = look.Look.HeightScale,
                 Character = look.Character,
                 Clip = Clip(pose, v.Sport),
+                Colours = look.Look.PackedColours,
+                Turn = 0f,
+                Mirror = false,
+            };
+            return true;
+        }
+
+        /// <summary>
+        /// The pose of an injured skier (game-play-ski-patrol-rescue task 4.2). The figure library has no lying clip and
+        /// the instance has no roll, so a casualty sits: down in the snow where they fell, or on the patroller's sled.
+        /// </summary>
+        public const string CasualtyPose = "Rest_Sit";
+
+        /// <summary>How far below the ground the sitting clip's origin goes for a skier down in the snow, metres.</summary>
+        public const float SitInSnowDepth = 0.4f;
+
+        /// <summary>An injured skier: sitting in the snow where they fell, or on the sled of the patroller bringing them in.</summary>
+        private bool TryCasualty(Visitor v, GameSession session, float alpha, out VisitorRenderInstance item)
+        {
+            item = default;
+            Vector3 position;
+            float yaw;
+            if (v.State == VisitorState.Carried)
+            {
+                if (!Mogul.Presentation.Rescue.PatrollerPresenter.TryPatientPlace(session, v.Id, alpha, out position, out yaw))
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                var ground = session.Field != null ? session.Field.AltitudeAt(v.Position.x, v.Position.y) : 0f;
+                position = new Vector3(v.Position.x, BaseMapLoader.WorldY(ground) - SitInSnowDepth, v.Position.y);
+                _yaw.TryGetValue(v.Id, out yaw);
+            }
+
+            var look = Look(v);
+            item = new VisitorRenderInstance
+            {
+                Id = v.Id,
+                Position = position,
+                Yaw = yaw,
+                HeightScale = look.Look.HeightScale,
+                Character = look.Character,
+                Clip = Clip(CasualtyPose, v.Sport),
                 Colours = look.Look.PackedColours,
                 Turn = 0f,
                 Mirror = false,

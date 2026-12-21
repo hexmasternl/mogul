@@ -16,13 +16,13 @@ namespace Mogul.Tests
 {
     /// <summary>
     /// The cable car view (game-play-cable-car task 6.1): the plinth meets steep ground with no gap, the ropes pass over
-    /// every saddle, a 3,500 m line with three towers stays within 45,000 triangles at full detail, and the cabins follow
+    /// every saddle, a 3,500 m line with three towers stays within 80,000 triangles at full detail, and the cabins follow
     /// the simulation with doors, swing and riders.
     /// </summary>
     public sealed class CableCarViewTests
     {
         public const string InfoPath = "Assets/Mogul/Content/Prefabs/Lifts/CableCar/CableCarModelInfo.asset";
-        public const int TriangleCap = 45000;
+        public const int TriangleCap = 80000;   // the 3,500 m line at full detail (game-art-detail-cable-cars 1.2)
 
         private static readonly float2 Base = new float2(1000f, 200f);
 
@@ -88,6 +88,89 @@ namespace Mogul.Tests
 
             Assert.Greater(below, 0, "part of the deck stands above the ground, skirted down to it");
             Assert.Greater(view.PlinthMesh.triangles.Length / 3, 0);
+        }
+
+        /// <summary>game-art-detail-cable-cars 5.3: the generated plinth carries UV1 in metres, the stone kind and the foot
+        /// weathering, so its texture has the same scale on a 4 m and a 20 m plinth.</summary>
+        [Test]
+        public void Plinth_HasTheSameTextureScale_OnA4mAndA20mPlinth_WithTheStoneKindAndFootWeathering()
+        {
+            var outline = new[] { new Vector3(0f, 0f, 0f), new Vector3(16f, 0f, 0f), new Vector3(16f, 0f, 24f), new Vector3(0f, 0f, 24f) };
+            var scales = new float[2];
+            var heights = new[] { 4f, 20f };
+            for (var h = 0; h < heights.Length; h++)
+            {
+                var deck = 1000f;
+                var ground = deck - heights[h];
+                var mesh = CableCarView.PlinthGeometry(outline, deck, (x, z) => ground);
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), "Detail UV");
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), "AO colour");
+                var v = mesh.vertices;
+                var uv1 = new System.Collections.Generic.List<Vector2>();
+                mesh.GetUVs(1, uv1);
+                var c = mesh.colors32;
+                // Texture scale: Detail UV units per metre, down the wall and along it.
+                var down = (uv1[0].y - uv1[2].y) / (v[0].y - v[2].y);
+                var acrossUv = uv1[3].x - uv1[0].x;
+                var across = Vector3.Distance(new Vector3(v[3].x, 0f, v[3].z), new Vector3(v[0].x, 0f, v[0].z));
+                Assert.AreEqual(1f, acrossUv / across, 1e-4f, $"{heights[h]} m plinth: 1 Detail UV unit per metre along");
+                scales[h] = down;
+                Assert.IsTrue(c.All(col => col.g == CableCarView.PlinthKind), "the stone detail kind on every vertex");
+                Assert.AreEqual(255, c[0].r, 1, "full light at the deck edge");
+                Assert.AreEqual(255, c[1].r, 1, "full light from 0.6 m above the ground");
+                Assert.Less(c[2].r, (int)(CableCarView.PlinthFootAo * 255f), "the foot is weathered darker (buried below the ground)");
+                var atGround = Mathf.Lerp(c[2].r, c[1].r, (ground - v[2].y) / (v[1].y - v[2].y)) / 255f;
+                Assert.AreEqual(CableCarView.PlinthFootAo, atGround, 0.02f, "84 % at the ground");
+            }
+
+            Assert.AreEqual(scales[0], scales[1], 1e-4f, "same texture scale on a 4 m and a 20 m plinth");
+            Assert.AreEqual(1f, scales[0], 1e-4f, "1 Detail UV unit per metre down the wall");
+        }
+
+        /// <summary>game-art-detail-cable-cars 5.2: the merged towers keep the Detail UV and the AO colour on one detail
+        /// material per LOD; the stations carry only the detail materials and the cabin glass, and their Heavy caps show
+        /// only at Heavy.</summary>
+        [Test]
+        public void MergedTowersKeepTheDetailChannels_StationsUseTheDetailMaterials_AndShowTheHeavyCapOnlyAtHeavy()
+        {
+            var path = Path(CableCarCatalogue.CableCar100Id, 2400f, 800f, 1600f);
+            var view = CableCarView.CreatePreview(_root.transform, Info, path, Ground(2400f));
+            Assert.AreEqual(CableCarModelInfo.LodCount, view.TowerMeshes.Length);
+            foreach (var mesh in view.TowerMeshes)
+            {
+                Assert.AreEqual(1, mesh.subMeshCount, $"{mesh.name}: one draw per LOD");
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), $"{mesh.name}: Detail UV kept");
+                Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), $"{mesh.name}: AO colour kept");
+                Assert.IsTrue(mesh.colors32.Any(c => c.r < 250), $"{mesh.name}: the baked AO survives the merge");
+            }
+
+            foreach (var r in view.GetComponentsInChildren<MeshRenderer>(true).Where(r => r.name.StartsWith("Towers_") || r.name == "Plinth"))
+            {
+                Assert.AreEqual(Info.Palette, r.sharedMaterial, $"{r.name}: the palette detail material");
+            }
+
+            Assert.AreEqual("Mogul/PaletteDetail", Info.Palette.shader.name, "the palette detail material");
+            var allowedRoofs = new[] { "Mogul/SnowLitDetail" };
+            foreach (var station in new[] { view.BaseStation, view.TopStation })
+            {
+                var materials = station.GetComponentsInChildren<MeshRenderer>(true).Where(r => !r.transform.IsChildOf(station.transform.Find("Bullwheel")))
+                    .SelectMany(r => r.sharedMaterials).Distinct().ToArray();
+                foreach (var m in materials)
+                {
+                    Assert.IsTrue(m == Info.Palette || m.shader.name == "Mogul/PaletteDetail" || allowedRoofs.Any(s => m.shader.name.StartsWith(s)),
+                        $"{station.name}: {m.name} ({m.shader.name}) is a detail material");
+                }
+
+                var snow = station.GetComponent<Mogul.Presentation.Lifts.LiftStationSnowView>();
+                Assert.IsNotNull(snow, $"{station.name}: the snow switch");
+                Assert.IsNotEmpty(snow.HeavyCaps);
+                foreach (var level in (Mogul.Simulation.Snow.BuildingSnowLevel[])Enum.GetValues(typeof(Mogul.Simulation.Snow.BuildingSnowLevel)))
+                {
+                    snow.SetSnowLevelOverride(level);
+                    var heavy = level == Mogul.Simulation.Snow.BuildingSnowLevel.Heavy;
+                    Assert.IsTrue(snow.HeavyCaps.All(c => c.activeSelf == heavy), $"{station.name}: Heavy cap at {level} = {heavy}");
+                }
+            }
         }
 
         [Test]

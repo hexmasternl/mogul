@@ -53,6 +53,18 @@ MonoBehaviour:
     Texture: {fileID: 2800000, guid: 76efb1c9076ff854e827381c49059204, type: 3}
   - Id: hostel.small
     Texture: {fileID: 2800000, guid: bc8d41748ed6d6841a4d167c7d2e897e, type: 3}
+  - Id: hotel.large.luxurious
+    Texture: {fileID: 2800000, guid: 6bc5539375ebfab42be97dd4c4cd2895, type: 3}
+  - Id: hotel.large.regular
+    Texture: {fileID: 2800000, guid: 8646ae2915ba1984aa337fd55c46649a, type: 3}
+  - Id: hotel.medium.luxurious
+    Texture: {fileID: 2800000, guid: 80dd49f5f4a2e014982417840f6505df, type: 3}
+  - Id: hotel.medium.regular
+    Texture: {fileID: 2800000, guid: cc2aaa94fde2b4f4a9c0ef61601944d9, type: 3}
+  - Id: hotel.small.luxurious
+    Texture: {fileID: 2800000, guid: ebb0b8e5f8dd4c940bbdf5803b82c0c6, type: 3}
+  - Id: hotel.small.regular
+    Texture: {fileID: 2800000, guid: 2f0401f17a2cac946bfdcabb4444e426, type: 3}
   - Id: lift.cablecar.100
     Texture: {fileID: 2800000, guid: a15532d35cbcc004c8c1cde96a83151a, type: 3}
   - Id: lift.cablecar.150

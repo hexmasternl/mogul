@@ -41,7 +41,7 @@ namespace Mogul.Simulation.Session
             }
         }
 
-        /// <summary>The hotels in this game (no hotel build tool yet: <see cref="AddHotel"/>).</summary>
+        /// <summary>The hotels in this game, built with <see cref="Mogul.Simulation.Accommodation.Hotels.BuildHotelCommand"/>.</summary>
         public HotelRegistry Hotels { get; } = new HotelRegistry();
 
         /// <summary>The restaurants, bars and dancings in this game (no venue build tool yet: <see cref="AddVenue"/>).</summary>
@@ -80,12 +80,13 @@ namespace Mogul.Simulation.Session
 
         /// <summary>
         /// Adds a hotel of <paramref name="designId"/> with <paramref name="rooms"/> rooms and records its build date.
-        /// No placement or price yet: the hotel build tool (a later change) will check and charge before calling it.
+        /// No check and no price (profilers and tests): the hotel gets the Straight layout derived from its rooms (design D2).
         /// </summary>
         public BuiltHotel AddHotel(string designId, int rooms, Unity.Mathematics.float2? position = null)
         {
             var hotel = Hotels.Add(designId, rooms);
             hotel.Position = position;
+            Hotels.RebuildFootprints();
             RecordBuilt(StructureKind.Hotel, hotel.Id);
             HotelBuilt?.Invoke(hotel);
             return hotel;
@@ -178,7 +179,8 @@ namespace Mogul.Simulation.Session
                     return apartment == null ? 0 : BuildingRunningCost(apartment.DesignId, prices) + OptionsRunningCost(structure);
                 case StructureKind.Hotel:
                     var hotel = Hotels.Find(structure.Id);
-                    return hotel == null ? 0 : BuildingRunningCost(hotel.DesignId, prices) + OptionsRunningCost(structure);
+                    return hotel == null ? 0
+                        : BuildingRunningCost(hotel.DesignId, prices) * HotelPricing.Factor(hotel.Design, hotel.Rooms) + OptionsRunningCost(structure);
                 case StructureKind.Lodging:
                     var lodging = Lodging.Find(structure.Id);
                     return lodging == null ? 0 : BuildingRunningCost(lodging.DesignId, prices) + OptionsRunningCost(structure);

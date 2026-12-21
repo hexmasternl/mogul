@@ -1,0 +1,15 @@
+Triangles of Review_100_TopStation against the cablecar-station budget (look-and-feel §5)
+  LOD0  Review_100_TopStation_0_LOD0               15,844
+  LOD0  Review_100_TopStation_1_LOD0                    4
+  LOD0  Review_100_TopStation_2_SnowCap_LOD0        1,888
+  LOD0  Review_100_TopStation_3_LOD0                  936
+  LOD0  Review_100_TopStation_4_LOD0                2,104
+  LOD0  Review_100_TopStation_5_LOD0                  464
+  LOD1  Review_100_TopStation_10_LOD1                 290
+  LOD1  Review_100_TopStation_11_LOD1                  16
+  LOD1  Review_100_TopStation_6_LOD1                1,350
+  LOD1  Review_100_TopStation_7_LOD1                    4
+  LOD1  Review_100_TopStation_8_SnowCap_LOD1           84
+  LOD1  Review_100_TopStation_9_LOD1                   88
+LOD0 total 21,240 / 24,000  within budget (88 %)
+LOD1 total 1,832 / 7,200  within budget (25 %)

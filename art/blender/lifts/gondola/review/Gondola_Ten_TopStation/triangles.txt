@@ -1,0 +1,10 @@
+Triangles of Gondola_Ten_TopStation against the gondola-station budget (look-and-feel §5)
+  LOD0  Gondola_Ten_Bullwheel_LOD0                  1,024
+  LOD0  Gondola_Ten_TopStation_LOD0                11,592
+  LOD0  Gondola_Ten_TopStation_Sign_LOD0                4
+  LOD0  Gondola_Ten_TopStation_SnowCap_LOD0         4,108
+  LOD1  Gondola_Ten_Bullwheel_LOD1                    104
+  LOD1  Gondola_Ten_TopStation_LOD1                 1,310
+  LOD1  Gondola_Ten_TopStation_SnowCap_LOD1           456
+LOD0 total 16,728 / 24,000  within budget (70 %)
+LOD1 total 1,870 / 7,200  within budget (26 %)

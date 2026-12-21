@@ -224,6 +224,7 @@ namespace Mogul.Simulation.Session
             s.Grooming = Grooming.Capture(); // format 32 (game-play-piste-grooming)
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
+            s.Rescue = Rescue.Capture(); // format 46 (game-play-ski-patrol-rescue)
             Inspections.CaptureInto(s);
             s.Finance = FinanceSaving.Capture(Finance, RunningCosts);
             s.Statistics = StatisticsSaving.Capture(Statistics); // format 38 (game-play-statistics-panel)
@@ -416,6 +417,7 @@ namespace Mogul.Simulation.Session
             Research.InventReached();
 
             Maintenance.RestoreFrom(snapshot);
+            Rescue.RestoreFrom(snapshot.Rescue); // format 46; older saves: no patrollers, rescues or patients
             Inspections.RestoreFrom(snapshot);
             RestoreLiftWorks(snapshot);
             RestoreEmptyingLifts(snapshot.EmptyingLifts); // format 41; older saves: none emptying

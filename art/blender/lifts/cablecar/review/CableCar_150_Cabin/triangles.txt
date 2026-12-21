@@ -1,0 +1,11 @@
+Triangles of Review_150_Cabin against the cablecar-cabin budget (look-and-feel §5)
+  LOD0  Review_150_Cabin_0_LOD0                     2,464
+  LOD0  Review_150_Cabin_1_LOD0                       928
+  LOD0  Review_150_Cabin_2_LOD0                     2,464
+  LOD0  Review_150_Cabin_3_LOD0                       928
+  LOD1  Review_150_Cabin_4_LOD1                       294
+  LOD1  Review_150_Cabin_5_LOD1                        32
+  LOD1  Review_150_Cabin_6_LOD1                       294
+  LOD1  Review_150_Cabin_7_LOD1                        32
+LOD0 total 6,784 / 3,500  OVER BUDGET by 3,284 (93.8 %)
+LOD1 total 652 / 1,050  within budget (62 %)

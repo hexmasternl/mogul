@@ -15,18 +15,25 @@ namespace Mogul.Presentation.Buildings.Hotels
         EndCapRight,
     }
 
-    /// <summary>The pieces stacked per module: ground floor, one guest floor, roof and the Heavy snow cap.</summary>
+    /// <summary>
+    /// The pieces stacked per module (game-art-detail-hotels D3, D5): ground floor, one guest floor in three variants
+    /// (Guest = A plain, GuestB chairs and a table, GuestC a ski bag and towel or a lounger; LOD0 only, LOD1 uses
+    /// Guest), roof, the Heavy roof cap and the Heavy snow banks at the foot of the walls. Values are serialized.
+    /// </summary>
     public enum HotelPiece
     {
-        Ground,
-        Guest,
-        Roof,
-        SnowCap,
+        Ground = 0,
+        Guest = 1,
+        Roof = 2,
+        SnowCap = 3,
+        GuestB = 4,
+        GuestC = 5,
+        SnowBank = 6,
     }
 
     /// <summary>
-    /// The hotel kit meshes (design §3, task 5.5): variant × module × piece × LOD (0, 1), each with the flag of which
-    /// of its submeshes use the roof material, plus the shared palette and the four building roof materials.
+    /// The hotel kit meshes (design §3, task 5.5; game-art-detail-hotels): variant × module × piece × LOD (0, 1), each with the flag of which
+    /// of its submeshes use the roof material, plus the shared detail palette material and the four detail roof materials.
     /// </summary>
     [CreateAssetMenu(menuName = "Mogul/Hotel kit set", fileName = "HotelKitSet")]
     public sealed class HotelKitSet : ScriptableObject
@@ -75,6 +82,18 @@ namespace Mogul.Presentation.Buildings.Hotels
             set => _roofMaterials = value;
         }
 
+        /// <summary>The Guest variants A, B, C (design D3).</summary>
+        public static readonly HotelPiece[] GuestVariants = { HotelPiece.Guest, HotelPiece.GuestB, HotelPiece.GuestC };
+
+        /// <summary>The pieces exported at a LOD: every piece at LOD0, one Guest variant at LOD1.</summary>
+        public static HotelPiece[] PiecesAt(int lod) => lod == 0
+            ? new[] { HotelPiece.Ground, HotelPiece.Guest, HotelPiece.GuestB, HotelPiece.GuestC, HotelPiece.Roof, HotelPiece.SnowCap, HotelPiece.SnowBank }
+            : new[] { HotelPiece.Ground, HotelPiece.Guest, HotelPiece.Roof, HotelPiece.SnowCap, HotelPiece.SnowBank };
+
+        /// <summary>The piece a request maps to: Guest variants B and C fall back to Guest above LOD0 (props are LOD0 only).</summary>
+        public static HotelPiece Resolve(HotelPiece piece, int lod) =>
+            lod > 0 && (piece == HotelPiece.GuestB || piece == HotelPiece.GuestC) ? HotelPiece.Guest : piece;
+
         public static int Key(HotelVariant variant, HotelKitModule module, HotelPiece piece, int lod) =>
             (((int)variant * 8 + (int)module) * 8 + (int)piece) * 4 + lod;
 
@@ -89,7 +108,7 @@ namespace Mogul.Presentation.Buildings.Hotels
                 }
             }
 
-            return _index.TryGetValue(Key(variant, module, piece, lod), out entry) && entry.Mesh != null;
+            return _index.TryGetValue(Key(variant, module, Resolve(piece, lod), lod), out entry) && entry.Mesh != null;
         }
 
         public Entry Get(HotelVariant variant, HotelKitModule module, HotelPiece piece, int lod) =>

@@ -3,6 +3,7 @@ using Mogul.Presentation.Buildings;
 using Mogul.Presentation.Session;
 using Mogul.Simulation.Accommodation;
 using Mogul.Simulation.Accommodation.Apartments;
+using Mogul.Simulation.Accommodation.Hotels;
 using Mogul.Simulation.Accommodation.Lodging;
 using Mogul.Simulation.Session;
 using Mogul.UI.Build;
@@ -21,7 +22,8 @@ namespace Mogul.Tools.Buildings
     }
 
     /// <summary>
-    /// The accommodation build tool (game-play-build-appartments, spec apartment-build-tool; lodging since
+    /// The accommodation build tool (game-play-build-appartments, spec apartment-build-tool; hotels since
+    /// game-play-hotel-build-tool, in ApartmentBuildTool.Hotel.cs; lodging since
     /// game-play-chalets-guesthouses-hostels design §3): choose one of the 8 apartment or 9 lodging designs,
     /// move and rotate a preview over the terrain while the spot is checked, and place it or cancel. It is the
     /// build menu's Accommodation tool. The preview never touches the session; only <see cref="Place"/> builds, through
@@ -46,6 +48,7 @@ namespace Mogul.Tools.Buildings
         [SerializeField] private VisualTreeAsset _stepBarAsset;
         [SerializeField] private ApartmentPrefabSet _prefabs;
         [SerializeField] private Mogul.Presentation.Buildings.Lodging.LodgingPrefabSet _lodgingPrefabs;
+        [SerializeField] private Mogul.Presentation.Buildings.Hotels.HotelKitSet _hotelKit;
         [Tooltip("Unlit colour material for the rings on trees the build removes.")]
         [SerializeField] private Material _marker;
         [SerializeField] private SimulationRunner _runner;
@@ -122,6 +125,13 @@ namespace Mogul.Tools.Buildings
             set => _lodgingPrefabs = value;
         }
 
+        /// <summary>The hotel kit the hotel preview is assembled from (game-play-hotel-build-tool design D5).</summary>
+        public Mogul.Presentation.Buildings.Hotels.HotelKitSet HotelKit
+        {
+            get => _hotelKit;
+            set => _hotelKit = value;
+        }
+
         public Material Marker
         {
             get => _marker;
@@ -169,6 +179,7 @@ namespace Mogul.Tools.Buildings
         private void OnDestroy()
         {
             BuildToolRegistry.Ready -= Register;
+            StopListeningForInventions();
             DisposePreview();
             if (IsActive)
             {
@@ -200,12 +211,14 @@ namespace Mogul.Tools.Buildings
             }
 
             DisposePreview();
+            StopListeningForInventions();
             Picker?.Root.RemoveFromHierarchy();
             StepBar?.Root.RemoveFromHierarchy();
             Picker = null;
             StepBar = null;
             RotateLeftButton = null;
             RotateRightButton = null;
+            ClearLayoutControls();
             State = ApartmentToolState.Idle;
             ResetPointer();
             Ended?.Invoke();
@@ -221,21 +234,56 @@ namespace Mogul.Tools.Buildings
             Picker.Cancelled += End;
             Picker.OpenResearchRequested += OpenResearch;
             var session = Session;
+            ApplyLocks();
             if (session != null)
             {
-                foreach (var design in AccommodationDesign.All)
-                {
-                    var project = session.Research.LockingProject(design.Id);
-                    if (project != null)
-                    {
-                        Picker.SetLocked(design, project.Name); // the Luxurious apartments need research (game-research-tree)
-                    }
-                }
+                StopListeningForInventions();
+                _research = session.Research;
+                _research.InventedProject += OnInvented;
             }
 
             Mogul.UI.Build.BuildCardBalance.Watch(Picker.Root, session?.Ledger, Picker.ApplyBalance);
             _layer?.Add(Picker.Root);
             Picker.Focus();
+        }
+
+        private Mogul.Simulation.Research.ResearchSystem _research;
+
+        /// <summary>
+        /// Locks the cards whose research is not invented (the Luxurious apartments, the hotels: game-research-tree) and
+        /// clears the others' locks, so an invention while the choice is open unlocks its cards in place.
+        /// </summary>
+        private void ApplyLocks()
+        {
+            var session = Session;
+            if (session == null || Picker == null)
+            {
+                return;
+            }
+
+            foreach (var design in AccommodationDesign.All)
+            {
+                var project = session.Research.LockingProject(design.Id);
+                if (project != null)
+                {
+                    Picker.SetLocked(design, project.Name);
+                }
+                else
+                {
+                    Picker.SetUnlocked(design);
+                }
+            }
+        }
+
+        private void OnInvented(Mogul.Simulation.Research.ResearchProject project) => ApplyLocks();
+
+        private void StopListeningForInventions()
+        {
+            if (_research != null)
+            {
+                _research.InventedProject -= OnInvented;
+                _research = null;
+            }
         }
 
         /// <summary>Open Research on a locked card: the tool ends (as Cancel) and the Research panel opens.</summary>
@@ -268,9 +316,21 @@ namespace Mogul.Tools.Buildings
             buttons.Insert(0, RotateLeftButton);
             _layer?.Add(StepBar.Root);
 
-            Preview = design.IsApartment
-                ? ApartmentPreview.Create(transform, _prefabs, design.Id, _marker)
-                : ApartmentPreview.CreateLodging(transform, _lodgingPrefabs, design.Id, _marker);
+            if (design.IsHotel)
+            {
+                // The smallest layout first: Straight, no sections (hotel-build-tool "Hotel preview starts small").
+                Layout = design.SmallestHotelLayout;
+                HotelCheck = default;
+                Preview = ApartmentPreview.CreateHotel(transform, _hotelKit, Layout, _marker);
+                AddLayoutControls();
+            }
+            else
+            {
+                Preview = design.IsApartment
+                    ? ApartmentPreview.Create(transform, _prefabs, design.Id, _marker)
+                    : ApartmentPreview.CreateLodging(transform, _lodgingPrefabs, design.Id, _marker);
+            }
+
             State = ApartmentToolState.Place;
             Checks = 0;
             _checkedCentre = new float2(float.NaN, float.NaN);
@@ -341,7 +401,7 @@ namespace Mogul.Tools.Buildings
                 Recheck(); // build exactly what is shown
             }
 
-            if (!Check.IsValid)
+            if (!SpotIsValid)
             {
                 return;
             }
@@ -349,6 +409,23 @@ namespace Mogul.Tools.Buildings
             if (Quote == null || !Session.CanAfford(Quote).IsOk)
             {
                 Show(); // the balance changed since the preview: show why Place is disabled
+                return;
+            }
+
+            if (Design.IsHotel)
+            {
+                // The layout, entrance and rotation as previewed (hotel-build-tool "Placing builds the hotel").
+                var hotel = new BuildHotelCommand(Layout, Centre, YawDegrees, Quote).Execute(Session);
+                LastHotelResult = hotel;
+                if (!hotel.Built)
+                {
+                    HotelCheck = hotel.Placement;
+                    Show();
+                    return;
+                }
+
+                BuiltHotel = hotel.Hotel;
+                End();
                 return;
             }
 
@@ -379,6 +456,7 @@ namespace Mogul.Tools.Buildings
             StepBar = null;
             RotateLeftButton = null;
             RotateRightButton = null;
+            ClearLayoutControls();
             ShowPicker();
             ResetPointer();
         }
@@ -405,11 +483,23 @@ namespace Mogul.Tools.Buildings
             }
         }
 
-        private bool IsChecked => math.all(_checkedCentre == Centre) && _checkedYaw == YawDegrees;
+        private bool IsChecked => math.all(_checkedCentre == Centre) && _checkedYaw == YawDegrees && (!Design.IsHotel || _checkedLayout.Equals(Layout));
+
+        /// <summary>Whether the checked spot is valid, for the chosen design's own check (accommodation or hotel).</summary>
+        public bool SpotIsValid => Design.IsHotel ? HotelCheck.IsValid : Check.IsValid;
 
         private void Recheck()
         {
-            Check = Session.CheckAccommodation(Design, Centre, YawDegrees);
+            if (Design.IsHotel)
+            {
+                HotelCheck = Session.CheckHotel(Layout, Centre, YawDegrees);
+                _checkedLayout = Layout;
+            }
+            else
+            {
+                Check = Session.CheckAccommodation(Design, Centre, YawDegrees);
+            }
+
             _checkedCentre = Centre;
             _checkedYaw = YawDegrees;
             Checks++;
@@ -419,6 +509,12 @@ namespace Mogul.Tools.Buildings
         private void Show()
         {
             var session = Session;
+            if (Design.IsHotel)
+            {
+                ShowHotel(session);
+                return;
+            }
+
             Preview.Show(Check, Centre, YawDegrees, session.Field, session.Trees);
             StepBar.SetStep(ApartmentIssueText.StepTitleFor(Design), true);
             StepBar.SetFigures(ApartmentIssueText.Figures(Design, Check.IsValid ? Check.Trees.Length : 0));

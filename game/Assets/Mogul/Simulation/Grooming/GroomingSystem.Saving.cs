@@ -5,7 +5,7 @@ using Unity.Mathematics;
 
 namespace Mogul.Simulation.Grooming
 {
-    /// <summary>Saving and loading grooming (format 32, design §8; drivers and shortfall flags from game-play-mechanic-pool; night results and shared lanes from format 42, game-play-grooming-order; defaults in older saves).</summary>
+    /// <summary>Saving and loading grooming (format 32, design §8; drivers and shortfall flags from game-play-mechanic-pool; night results and shared lanes from format 42, game-play-grooming-order; the run report, candidate order and notified pairs from format 45, game-ui-grooming-run-report; defaults in older saves).</summary>
     public sealed partial class GroomingSystem
     {
         private const string WinchKindId = "winch";
@@ -64,7 +64,23 @@ namespace Mogul.Simulation.Grooming
                     });
                 }
 
+                run.Candidates = _pendingReport == null ? null : new List<int>(_pendingReport);
                 s.Run = run;
+            }
+
+            var report = LastRunReport;
+            if (report != null)
+            {
+                s.LastRunReport = new List<GroomingRunReportEntrySnapshot>(report.Entries.Count);
+                foreach (var e in report.Entries)
+                {
+                    s.LastRunReport.Add(new GroomingRunReportEntrySnapshot { SlopeId = e.SlopeId, Result = e.Result.ToString() });
+                }
+            }
+
+            foreach (var (slopeId, reason) in NotifiedFailures())
+            {
+                s.NotifiedFailures.Add(new NotifiedFailureSnapshot { SlopeId = slopeId, Reason = reason.ToString() });
             }
 
             return s;
@@ -81,6 +97,9 @@ namespace Mogul.Simulation.Grooming
             _kinds.Clear();
             CurrentRun = null;
             _drivers.Clear();
+            _pendingReport = null;
+            _lastRunReport = null;
+            _notifiedFailures.Clear();
             GroomersLastNight = s?.GroomersLastNight ?? 0;
             DriversLastNight = s?.DriversLastNight ?? 0;
             var today = GameCalendar.DayIndexAt(_session.Calendar.GameSeconds);
@@ -145,6 +164,27 @@ namespace Mogul.Simulation.Grooming
                 }
 
                 CurrentRun = run;
+                _pendingReport = s.Run.Candidates == null ? null : new List<int>(s.Run.Candidates);
+            }
+
+            if (s?.LastRunReport != null)
+            {
+                var entries = new List<GroomingRunReportEntry>(s.LastRunReport.Count);
+                foreach (var e in s.LastRunReport)
+                {
+                    entries.Add(new GroomingRunReportEntry(e.SlopeId, ParseNightResult(e.Result, false)));
+                }
+
+                _lastRunReport = new GroomingRunReport(entries);
+            }
+
+            foreach (var n in s?.NotifiedFailures ?? new List<NotifiedFailureSnapshot>())
+            {
+                var reason = ParseNightResult(n.Reason, false);
+                if (IsNotifiable(reason))
+                {
+                    _notifiedFailures.Add((n.SlopeId, reason));
+                }
             }
         }
 

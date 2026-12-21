@@ -110,6 +110,11 @@ namespace Mogul.Presentation.Demolition
         /// <summary>Puts a moved building's view at its new spot: turned about its old centre, then shifted (design §8).</summary>
         private void OnMoved(StructureMove move)
         {
+            if (move.Structure.Kind == StructureKind.Hotel)
+            {
+                return; // the hotel presenter places the hotel again, with the plinth for its new ground
+            }
+
             if (move.Structure.Kind == StructureKind.ParkingLot)
             {
                 var lot = LotView(move.Structure.Id);
@@ -148,7 +153,7 @@ namespace Mogul.Presentation.Demolition
             view.transform.position += new Vector3(move.To.Centre.x - move.From.Centre.x, move.FloorTo - move.FloorFrom, move.To.Centre.y - move.From.Centre.y);
         }
 
-        /// <summary>The view of a building, parking lot or ski garden; null when it has none (hotels and venues have no view yet).</summary>
+        /// <summary>The view of a building, parking lot or ski garden; null when it has none.</summary>
         public static GameObject ViewOf(StructureRef structure)
         {
             switch (structure.Kind)

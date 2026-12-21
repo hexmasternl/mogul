@@ -381,7 +381,8 @@ namespace Mogul.Simulation.Visitors
                 v.SalesPhase = 0;
                 v.ToiletPhase = 0;
                 v.LockerRoom = -1;
-                if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation)
+                HealOvernight(v);
+                if (v.State != VisitorState.Expected && v.State != VisitorState.InAccommodation && !KeepOutAtNight(v))
                 {
                     SendHome(world, v);
                 }
@@ -445,7 +446,13 @@ namespace Mogul.Simulation.Visitors
                             }
 
                             v.Edge = -1;
-                            v.Node = NearestNode(v.Position);
+                            var skier = v.State == VisitorState.Skiing;
+                            if (skier && SkiOnFromHere(v))
+                            {
+                                break; // their slope is gone: they ski on along a slope under them (stuck-routing design §4)
+                            }
+
+                            v.Node = skier ? NearestWayOn(v) : NearestNode(v.Position);
                             v.State = VisitorState.Walking;
                             v.WalkPurpose = ToNearest; // put down, not chosen: a lift base compares its neighbours on arrival
                             v.WalkTarget = v.Node >= 0 ? _network.Nodes[v.Node].Position : v.Position;
@@ -542,6 +549,78 @@ namespace Mogul.Simulation.Visitors
             }
 
             return -1;
+        }
+
+        /// <summary>
+        /// A visitor set down mid-slope (game-play-visitor-stuck-routing design §4) skis on along an open slope whose strip
+        /// holds them, from the nearest point of its run: one whose current colour below that point is within their
+        /// skill, the nearest first; when every slope under them is above it, the easiest of those (design §6). True when they do.
+        /// </summary>
+        private bool SkiOnFromHere(Visitor v)
+        {
+            NetworkEdge best = null;
+            var bestAlong = 0f;
+            var bestDistance = float.MaxValue;
+            var bestColour = int.MaxValue;
+            foreach (var e in _network.Edges)
+            {
+                if (e.Kind != NetworkEdgeKind.Slope || e.StartAlong >= 0f || !_network.Slopes.TryGetValue(e.RefId, out var slope)
+                    || _network.Nodes[e.From].RefId != slope.StartZoneId || IsSlopeClosed(e.RefId))
+                {
+                    continue; // a slope's own edge only, from its start zone
+                }
+
+                var (along, distance) = Nearest(slope, v.Position);
+                if (distance > slope.HalfWidth || along < slope.OfficialStart || along >= slope.OfficialEnd)
+                {
+                    continue;
+                }
+
+                // Within skill counts as the easiest colour; above it the lower colour wins, then the nearer strip.
+                var below = (int)_network.RunColourBelow(slope.Id, along);
+                var colour = below <= (int)VisitorSkills.Hardest(v.Skill) ? -1 : below;
+                if (colour > bestColour || (colour == bestColour && distance >= bestDistance))
+                {
+                    continue;
+                }
+
+                best = e;
+                bestAlong = along;
+                bestDistance = distance;
+                bestColour = colour;
+            }
+
+            if (best == null)
+            {
+                return false;
+            }
+
+            StartRun(v, best);
+            v.Along = bestAlong;
+            return true;
+        }
+
+        /// <summary>The nearest zone or lift base with a way on at the visitor's skill; else the nearest node (design §4).</summary>
+        private int NearestWayOn(Visitor v)
+        {
+            var best = -1;
+            var bestD = float.MaxValue;
+            foreach (var n in _network.Nodes)
+            {
+                if (n.Kind is not (NetworkNodeKind.Zone or NetworkNodeKind.LiftBase) || !_network.CanGetDown(n.Index, v.Skill))
+                {
+                    continue;
+                }
+
+                var d = math.distancesq(v.Position, n.Position);
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = n.Index;
+                }
+            }
+
+            return best >= 0 ? best : NearestNode(v.Position);
         }
 
         private int NearestNode(float2 p)
@@ -653,6 +732,12 @@ namespace Mogul.Simulation.Visitors
                     }
 
                     v.Position = v.WalkTarget;
+                    if (v.WalkPurpose == Glide && _network.Edge(v.Edge) is { Kind: NetworkEdgeKind.Slope } onto && onto.From == v.Node)
+                    {
+                        StartRun(v, onto); // glided over from an overlapping zone: the run starts here
+                        break;
+                    }
+
                     v.Edge = -1;
                     if (v.WalkPurpose == ToHome)
                     {
@@ -691,6 +776,10 @@ namespace Mogul.Simulation.Visitors
                     {
                         ArriveAtVenue(world, v, t);
                     }
+                    else if (v.WalkPurpose == ToClinic)
+                    {
+                        Admit(v, v.ClinicId, v.Position, t); // a minor walk-in (medical-treatment "Treatment time")
+                    }
                     else if (v.Node >= 0 && _network.Nodes[v.Node].Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot
                              && v.Node == HomeNode(v))
                     {
@@ -728,8 +817,26 @@ namespace Mogul.Simulation.Visitors
                     }
 
                     var alongBefore = v.Along;
-                    v.Along += Tuning.SkiSpeed(PaceOf(v)) * dt;
-                    if (TryMountainStop(world, v, slope, alongBefore, t))
+                    var speed = Tuning.SkiSpeed(PaceOf(v));
+                    if (!VisitorSkills.CanSki(v.Skill, e.Colour))
+                    {
+                        // Above their skill: on down slowly, and say so once (game-play-visitor-stuck-routing design §6).
+                        speed *= Tuning.TooDifficultPace;
+                        ComplainTooDifficult(v, e.RefId, t);
+                    }
+
+                    if (v.Injury == InjurySeverity.Minor)
+                    {
+                        speed *= InjuryTuning.MinorPace; // the rest of the run at half speed (visitor-injuries "Minor injury")
+                    }
+
+                    v.Along += speed * dt;
+                    if (v.PendingInjury != InjurySeverity.None && v.Along >= v.InjuryAt && ReachInjury(v, slope, e.RefId, t))
+                    {
+                        break; // a moderate injury: they lie here
+                    }
+
+                    if (v.Injury == InjurySeverity.None && TryMountainStop(world, v, slope, alongBefore, t))
                     {
                         break; // a lunch stop or a party (game-play-food-drink-catalogue-expansion design §4, §6)
                     }
@@ -741,6 +848,12 @@ namespace Mogul.Simulation.Visitors
                         v.Edge = -1;
                         v.Node = e.To;
                         v.Position = slope.OfficialEndPoint;
+                        if (v.Injury == InjurySeverity.Minor)
+                        {
+                            LeaveSlopeInjured(world, v, t);
+                            break;
+                        }
+
                         Decide(world, v, t);
                     }
                     else
@@ -793,7 +906,11 @@ namespace Mogul.Simulation.Visitors
 
                 if (v.Route.Count == 0 && !PlanHome(v))
                 {
-                    NoWay(v, t);
+                    if (!SkiTooDifficult(v, node))
+                    {
+                        NoWay(v, t);
+                    }
+
                     return;
                 }
 
@@ -896,7 +1013,77 @@ namespace Mogul.Simulation.Visitors
                 return;
             }
 
+            if (SkiTooDifficult(v, node))
+            {
+                return;
+            }
+
             NoWay(v, t);
+        }
+
+        /// <summary>
+        /// The last resort before getting stuck (game-play-visitor-stuck-routing design §6): with no slope within skill, no
+        /// lift and no way home, the visitor skis the easiest open slope from here, at once. True when they do.
+        /// </summary>
+        private bool SkiTooDifficult(Visitor v, NetworkNode node)
+        {
+            var choice = TooDifficultSlope(v, node);
+            if (choice < 0)
+            {
+                return false;
+            }
+
+            Travel(v, _network.Edges[choice]);
+            Way(v);
+            return true;
+        }
+
+        /// <summary>
+        /// From a zone: the open slope above the visitor's skill whose end has a way on at its colour, the lowest colour
+        /// first, else the lowest-coloured open slope. From a lift exit: the glide into a zone that has such a slope.
+        /// </summary>
+        private int TooDifficultSlope(Visitor v, NetworkNode node)
+        {
+            if (node.Kind == NetworkNodeKind.LiftExit)
+            {
+                foreach (var ei in node.Out)
+                {
+                    var e = _network.Edges[ei];
+                    if (e.Kind == NetworkEdgeKind.Connect && _network.Nodes[e.To].Kind == NetworkNodeKind.Zone && TooDifficultSlope(v, _network.Nodes[e.To]) >= 0)
+                    {
+                        return ei;
+                    }
+                }
+
+                return -1;
+            }
+
+            if (node.Kind != NetworkNodeKind.Zone)
+            {
+                return -1;
+            }
+
+            var best = -1;
+            var bestColour = int.MaxValue;
+            var bestWayOn = false;
+            foreach (var ei in node.Out)
+            {
+                var e = _network.Edges[ei];
+                if (e.Kind != NetworkEdgeKind.Slope || IsSlopeClosed(e.RefId) || VisitorSkills.CanSki(v.Skill, e.Colour))
+                {
+                    continue;
+                }
+
+                var wayOn = _network.EasiestWayDown[e.To] <= (int)e.Colour;
+                if ((wayOn && !bestWayOn) || (wayOn == bestWayOn && (int)e.Colour < bestColour))
+                {
+                    best = ei;
+                    bestColour = (int)e.Colour;
+                    bestWayOn = wayOn;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>From a building or lot: the nearest allowed lift base or zone with a slope at the visitor's level.</summary>
@@ -1049,7 +1236,7 @@ namespace Mogul.Simulation.Visitors
 
         private bool SlopeAllowed(Visitor v, NetworkEdge e) =>
             !IsSlopeClosed(e.RefId) &&
-            VisitorSkills.CanSki(v.Skill, e.Colour) && (_network.CanGetDown(e.To, v.Skill) || _network.EasiestWayDown[e.To] == -1);
+            VisitorSkills.CanSki(v.Skill, e.Colour) && _network.CanGetDown(e.To, v.Skill);
 
         /// <summary>
         /// At a lift exit or zone: a slope the visitor can ski (enjoyed colours weigh more), else the nearest allowed
@@ -1153,7 +1340,8 @@ namespace Mogul.Simulation.Visitors
                 foreach (var ei in _network.Nodes[u].Out)
                 {
                     var e = _network.Edges[ei];
-                    if ((e.Kind == NetworkEdgeKind.Ride && !IsDownLeg(e.RefId)) || (e.Kind == NetworkEdgeKind.Slope && !VisitorSkills.CanSki(v.Skill, e.Colour)))
+                    if ((e.Kind == NetworkEdgeKind.Ride && !IsDownLeg(e.RefId))
+                        || (e.Kind == NetworkEdgeKind.Slope && (!VisitorSkills.CanSki(v.Skill, e.Colour) || IsSlopeClosed(e.RefId))))
                     {
                         continue;
                     }
@@ -1193,11 +1381,17 @@ namespace Mogul.Simulation.Visitors
             v.Edge = e.Index;
             v.Along = 0f;
             v.Node = e.To;
-            if (e.Kind == NetworkEdgeKind.Slope)
+            if (e.Kind == NetworkEdgeKind.Slope && GlidesOnto(e, out var start))
             {
-                v.State = VisitorState.Skiing;
-                // From a junction zone the skier joins the host partway down (game-play-slope-merging design D4).
-                v.Along = e.StartAlong >= 0f ? e.StartAlong : _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
+                // A slope starting in an overlapping zone: glide to its official start point first (stuck-routing design §3).
+                v.Node = e.From;
+                v.State = VisitorState.Walking;
+                v.WalkPurpose = Glide;
+                v.WalkTarget = start;
+            }
+            else if (e.Kind == NetworkEdgeKind.Slope)
+            {
+                StartRun(v, e);
             }
             else if (e.Kind == NetworkEdgeKind.Ride)
             {
@@ -1215,6 +1409,35 @@ namespace Mogul.Simulation.Visitors
                 v.WalkPurpose = ToNode;
                 v.WalkTarget = _network.Nodes[e.To].Position;
             }
+        }
+
+        /// <summary>Starts skiing slope edge <paramref name="e"/>: from its official start, or partway down for a junction-style way on.</summary>
+        private void StartRun(Visitor v, NetworkEdge e)
+        {
+            v.State = VisitorState.Skiing;
+            v.Edge = e.Index;
+            v.Node = e.To;
+            // From a junction zone the skier joins the host partway down (game-play-slope-merging design D4).
+            v.Along = e.StartAlong >= 0f ? e.StartAlong : _network.Slopes.TryGetValue(e.RefId, out var slope) ? slope.OfficialStart : 0f;
+            RollInjury(v, e); // one injury roll per run (game-play-ski-patrol-rescue design §3)
+        }
+
+        /// <summary>
+        /// Whether slope edge <paramref name="e"/> leaves from a zone that only overlaps the slope's start zone, so the
+        /// skier glides to its official start point <paramref name="start"/> first (game-play-visitor-stuck-routing design §3).
+        /// </summary>
+        private bool GlidesOnto(NetworkEdge e, out float2 start)
+        {
+            start = default;
+            var from = _network.Nodes[e.From];
+            if (e.StartAlong >= 0f || from.Kind != NetworkNodeKind.Zone || !_network.Slopes.TryGetValue(e.RefId, out var slope)
+                || slope.StartZoneId == from.RefId)
+            {
+                return false;
+            }
+
+            start = slope.OfficialStartPoint;
+            return true;
         }
 
         /// <summary>
@@ -1403,6 +1626,12 @@ namespace Mogul.Simulation.Visitors
             }
 
             v.Node = home;
+            if (v.Injury == InjurySeverity.Moderate)
+            {
+                v.Node = -1;
+                return; // a moderate injury ends the skiing for the rest of the stay
+            }
+
             if (_world != null && SellsAtSalesPoints(_world) && WithoutPassToday(v, DayOf((long)t)))
             {
                 v.Node = -1;

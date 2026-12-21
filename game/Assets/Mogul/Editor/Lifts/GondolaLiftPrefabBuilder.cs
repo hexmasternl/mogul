@@ -12,9 +12,9 @@ using Object = UnityEngine.Object;
 namespace Mogul.Editor.Lifts
 {
     /// <summary>
-    /// Mogul ▸ Build gondola lift prefabs (game-play-gondola-lift tasks 3.1–3.2): makes sure MogulCabinGlass exists and
-    /// the kit is imported with it (and the cabin body as the palette), saves a prefab per station and bullwheel in
-    /// Content/Prefabs/Lifts/Gondola, and fills the GondolaLiftModelInfo with the tower head and cabin meshes, their
+    /// Mogul ▸ Build gondola lift prefabs (game-play-gondola-lift tasks 3.1–3.2, game-art-detail-gondolas 3.1): makes
+    /// sure MogulCabinGlass exists and the kit is imported with it (and the cabin body as the palette detail material),
+    /// saves a prefab per station (with the buildings' snow switch) and bullwheel in Content/Prefabs/Lifts/Gondola, and fills the GondolaLiftModelInfo with the tower head and cabin meshes, their
     /// submeshes, the sitting points, the parking slots and the palette offsets of the six cabin colours.
     /// </summary>
     public static class GondolaLiftPrefabBuilder
@@ -70,7 +70,7 @@ namespace Mogul.Editor.Lifts
         }
 
         /// <summary>
-        /// The cabin's submeshes from its LOD0 renderer: roof (MogulRoofSlate), windows (MogulCabinGlass) and body: of
+        /// The cabin's submeshes from its LOD0 renderer: roof (the detail roof), windows (MogulCabinGlass) and body: of
         /// the two palette submeshes, the one whose UVs all sit on the first cabin colour's swatch.
         /// </summary>
         public static (int Roof, int Window, int Body) CabinSubmeshes(string kit, int lod = 0, string part = "Cabin_DoorsClosed")
@@ -79,14 +79,14 @@ namespace Mogul.Editor.Lifts
             var renderer = model.GetComponentsInChildren<MeshRenderer>(true).First(r => r.name.EndsWith($"_LOD{lod}"));
             var materials = renderer.sharedMaterials;
             var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
-            var roof = Array.FindIndex(materials, m => m != null && m.name == ModelImport.RoofMaterials[0].Name);
+            var roof = Array.FindIndex(materials, m => m != null && RoofNames.Contains(m.name));
             var window = Array.FindIndex(materials, m => m != null && m.name == ModelImport.CabinGlassMaterialName);
             var uvs = mesh.uv;
             var red = SwatchUv(ColourSwatches[0]);
             var body = -1;
             for (var s = 0; s < materials.Length && s < mesh.subMeshCount; s++)
             {
-                if (materials[s] != null && materials[s].name == ModelImport.PaletteMaterialName
+                if (materials[s] != null && s > 0 && PaletteNames.Contains(materials[s].name)
                     && mesh.GetIndices(s).All(i => (uvs[i] - red).sqrMagnitude < 1e-6f))
                 {
                     body = s;
@@ -95,6 +95,16 @@ namespace Mogul.Editor.Lifts
 
             return (roof, window, body);
         }
+
+        /// <summary>The cabin roof's material: the Moderate detail roof (detailed kit) or the old slate roof.</summary>
+        private static readonly string[] RoofNames =
+        {
+            Path.GetFileNameWithoutExtension(Buildings.BuildingContent.RoofDetailMaterialPath(Simulation.Snow.BuildingSnowLevel.Moderate)),
+            ModelImport.RoofMaterials[0].Name,
+        };
+
+        /// <summary>The palette materials the cabin body may import as: the palette detail material or the old palette.</summary>
+        private static readonly string[] PaletteNames = { ModelImport.DetailMaterialName, ModelImport.PaletteMaterialName };
 
         [MenuItem("Mogul/Build gondola lift prefabs")]
         public static void Build()
@@ -116,6 +126,13 @@ namespace Mogul.Editor.Lifts
 
                     var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
                     instance.name = Root(kit, part);
+                    if (part != "Bullwheel")
+                    {
+                        // The buildings' snow switch (game-art-detail-gondolas 1.2): the hall roofs follow the detail
+                        // roof level, the Heavy caps (roof lip, icicles, banks, rolls) show only at Heavy.
+                        TowLiftPrefabBuilder.AddSnowSwitch(instance);
+                    }
+
                     prefabs[part] = PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath(kit, part));
                     Object.DestroyImmediate(instance);
                 }
@@ -155,10 +172,13 @@ namespace Mogul.Editor.Lifts
             info.TowerMastSegment = Enumerable.Range(0, GondolaLiftModelInfo.LodCount)
                 .Select(l => DetachableLiftPrefabBuilder.LoadMesh(null, "Tower_MastSegment_L", l)).ToArray();
             info.ColourOffsets = ColourOffsets();
-            info.Palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            // The detailed models carry the Detail UV and the AO colour (game-art-detail-gondolas 3.1): the merged
+            // towers and the instanced cabins draw with the shared palette detail material (instanced), the cabin
+            // roofs with the Moderate detail roof.
+            info.Palette = ModelImport.EnsurePaletteDetailMaterial();
             info.Cable = TowLiftPrefabBuilder.EnsureCableMaterial();
             info.Glass = glass;
-            info.Roof = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.RoofMaterialPath(ModelImport.RoofMaterials[0].Name));
+            info.Roof = AssetDatabase.LoadAssetAtPath<Material>(Buildings.BuildingContent.RoofDetailMaterialPath(Simulation.Snow.BuildingSnowLevel.Moderate));
             EditorUtility.SetDirty(info);
             AssetDatabase.SaveAssets();
             Debug.Log($"[GondolaLifts] {kits.Count} kits in {InfoPath}");

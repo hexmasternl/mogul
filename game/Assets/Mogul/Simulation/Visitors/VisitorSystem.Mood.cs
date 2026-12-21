@@ -216,11 +216,30 @@ namespace Mogul.Simulation.Visitors
             {
                 Think(v, now, ThoughtKind.GoodRun, ThoughtSubjectKind.Slope, slopeId, 0, true, Tuning.GoodRunMood);
             }
-            else
+            else if (VisitorSkills.CanSki(v.Skill, colour))
             {
-                var hard = !VisitorSkills.CanSki(v.Skill, colour);
-                Think(v, now, hard ? ThoughtKind.HardRun : ThoughtKind.EasyRun, ThoughtSubjectKind.Slope, slopeId, 0, false, -Tuning.DullRunMood);
+                Think(v, now, ThoughtKind.EasyRun, ThoughtSubjectKind.Slope, slopeId, 0, false, -Tuning.DullRunMood);
             }
+
+            // A run above their skill writes nothing more: they complained it was too difficult (stuck-routing design §6).
+        }
+
+        /// <summary>
+        /// A visitor skis slope <paramref name="slopeId"/> above their skill (game-play-visitor-stuck-routing design §6): a
+        /// "too difficult" thought and its mood drop, once per slope within the thoughts' merge window.
+        /// </summary>
+        private void ComplainTooDifficult(Visitor v, int slopeId, long now)
+        {
+            foreach (var t in v.Thoughts.Items)
+            {
+                if (t.Kind == ThoughtKind.TooDifficult && t.SubjectKind == ThoughtSubjectKind.Slope && t.SubjectId == slopeId
+                    && now - t.Time <= VisitorThoughts.MergeSeconds)
+                {
+                    return;
+                }
+            }
+
+            Think(v, now, ThoughtKind.TooDifficult, ThoughtSubjectKind.Slope, slopeId, 0, false, -Tuning.TooDifficultMood);
         }
 
         private void OnStuck(Visitor v, NetworkNode node, long now) =>

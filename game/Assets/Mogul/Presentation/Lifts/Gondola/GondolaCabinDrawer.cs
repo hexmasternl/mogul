@@ -12,6 +12,9 @@ namespace Mogul.Presentation.Lifts.Gondola
     /// plumb, swung by the lift's pendulum angle times the track's swing weight (0 on the rails). Per bucket four calls:
     /// the palette, the snow-collecting roof, the see-through windows and the body, the last with the palette offset
     /// of the lift's cabin colour, so a colour change shows on every cabin at once with the same mesh and materials.
+    /// The palette and body draws use the instanced palette detail material and the roof the detail roof
+    /// (game-art-detail-gondolas design D4): the offset moves UV0 only (<c>_BaseMap_ST</c>), so the body keeps its
+    /// Detail UV and baked AO colour in every colour.
     /// </summary>
     public sealed class GondolaCabinDrawer
     {

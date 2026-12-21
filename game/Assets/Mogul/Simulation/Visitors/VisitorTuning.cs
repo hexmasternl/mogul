@@ -173,6 +173,14 @@ namespace Mogul.Simulation.Visitors
         public float GoodRunMood = 3f;
         public float DullRunMood = 1f;
         public float StuckMood = 15f;
+
+        /// <summary>
+        /// A slope above the visitor's skill (game-play-visitor-stuck-routing design §6): the mood it costs, once, and the
+        /// share of their normal pace they ski it at.
+        /// </summary>
+        public float TooDifficultMood = 8f;
+
+        public float TooDifficultPace = 0.5f;
         public float LiftStoppedMood = 6f;
         public float VenueMood = 5f;
 

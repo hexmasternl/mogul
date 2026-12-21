@@ -31,6 +31,14 @@ namespace Mogul.Presentation.Lifts.CableCar
         /// <summary>The plinth reaches this far below the ground at every outline sample, so it never shows a gap.</summary>
         public const float PlinthBury = 0.5f;
 
+        /// <summary>The plinth's palette swatch (mogul_blender.SWATCHES "stone") and detail kind (DetailKinds.json
+        /// "strata": bedded stone with joints; the atlas has no separate rubble cell, game-art-detail-cable-cars 5.3).</summary>
+        public const int PlinthSwatch = 19, PlinthKind = 15;
+
+        /// <summary>Foot weathering (look-and-feel §8.4): the plinth's AO is this at the ground, rising to 1 at
+        /// <see cref="PlinthWeatherHeight"/> m above it.</summary>
+        public const float PlinthFootAo = 0.84f, PlinthWeatherHeight = 0.6f;
+
         /// <summary>The towers switch to LOD1 when the camera is further than this from the nearest point of the line.</summary>
         public const float TowerLod1Distance = 500f;
 
@@ -152,57 +160,101 @@ namespace Mogul.Presentation.Lifts.CableCar
             }
 
             var frame = Path.Line.Frame;
-            var deck = Path.TopGroundAltitude;
-            var vertices = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var indices = new List<int>();
-            for (var e = 0; e < outline.Length; e++)
+            var map = new Vector3[outline.Length];
+            for (var i = 0; i < outline.Length; i++)
             {
-                var a = outline[e];
-                var b = outline[(e + 1) % outline.Length];
-                var n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / PlinthStep));
-                var outward = new Vector3(b.z - a.z, 0f, -(b.x - a.x)).normalized * Orientation(outline);
-                var mapOut = frame.Right * outward.x + frame.Forward * outward.z;
-                var normal = new Vector3(mapOut.x, 0f, mapOut.y);
-                var first = vertices.Count;
-                for (var i = 0; i <= n; i++)
-                {
-                    var local = Vector3.Lerp(a, b, i / (float)n);
-                    var map = Path.Line.Top + frame.Right * local.x + frame.Forward * local.z;
-                    var g = ground(map.x, map.y);
-                    vertices.Add(new Vector3(map.x, deck, map.y));
-                    vertices.Add(new Vector3(map.x, Mathf.Min(deck, g) - PlinthBury, map.y));
-                    normals.Add(normal);
-                    normals.Add(normal);
-                    uv.Add(new Vector2(0.5f, 0.5f));
-                    uv.Add(new Vector2(0.5f, 0.5f));
-                    if (i > 0)
-                    {
-                        var k = first + 2 * i;
-                        // Wound so the face points outward (a front face's cross product points at the viewer).
-                        var front = Vector3.Dot(Vector3.Cross(vertices[k] - vertices[k - 2], vertices[k - 1] - vertices[k - 2]), normal) >= 0f;
-                        indices.Add(k - 2);
-                        indices.Add(front ? k : k - 1);
-                        indices.Add(front ? k - 1 : k);
-                        indices.Add(k - 1);
-                        indices.Add(front ? k : k + 1);
-                        indices.Add(front ? k + 1 : k);
-                    }
-                }
+                var m = Path.Line.Top + frame.Right * outline[i].x + frame.Forward * outline[i].z;
+                map[i] = new Vector3(m.x, 0f, m.y);
             }
 
-            PlinthMesh = new Mesh { name = "Plinth" };
-            PlinthMesh.SetVertices(vertices);
-            PlinthMesh.SetNormals(normals);
-            PlinthMesh.SetUVs(0, uv);
-            PlinthMesh.SetTriangles(indices, 0);
-            PlinthMesh.RecalculateBounds();
+            PlinthMesh = PlinthGeometry(map, Path.TopGroundAltitude, ground);
             var go = new GameObject("Plinth");
             go.transform.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = PlinthMesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = _info.Palette;
+        }
+
+        /// <summary>
+        /// The plinth wall down from the deck outline (map x/z, in order either way round) at altitude
+        /// <paramref name="deck"/>: per outline sample (every <see cref="PlinthStep"/> m) the deck edge, a row
+        /// <see cref="PlinthWeatherHeight"/> m above the ground there and the foot <see cref="PlinthBury"/> m below
+        /// it. It carries the detail channels of the foundation's finish step (game-art-detail-cable-cars 5.3): UV0 on
+        /// the stone swatch, UV1 <c>Detail</c> in metres (distance along the outline, altitude), so the texture keeps its
+        /// scale on a 4 m and a 20 m plinth, and the vertex colour with the AO (foot weathering from the ground height
+        /// sampled at each outline point) in R and the stone detail kind in G.
+        /// </summary>
+        public static Mesh PlinthGeometry(Vector3[] outline, float deck, Func<float, float, float> ground)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uv0 = new List<Vector2>();
+            var uv1 = new List<Vector2>();
+            var colours = new List<Color32>();
+            var indices = new List<int>();
+            var swatch = Infrastructure.RoadGeometry.SwatchUv(PlinthSwatch);
+            var orientation = Orientation(outline);
+            var along = 0f;
+            for (var e = 0; e < outline.Length; e++)
+            {
+                var a = outline[e];
+                var b = outline[(e + 1) % outline.Length];
+                var length = Vector3.Distance(a, b);
+                var n = Mathf.Max(1, Mathf.CeilToInt(length / PlinthStep));
+                var normal = new Vector3(b.z - a.z, 0f, -(b.x - a.x)).normalized * orientation;
+                var first = vertices.Count;
+                for (var i = 0; i <= n; i++)
+                {
+                    var p = Vector3.Lerp(a, b, i / (float)n);
+                    var g = ground(p.x, p.z);
+                    var foot = Mathf.Min(deck, g) - PlinthBury;
+                    var rows = new[] { deck, Mathf.Clamp(g + PlinthWeatherHeight, foot, deck), foot };
+                    var s = along + length * i / n;
+                    foreach (var y in rows)
+                    {
+                        vertices.Add(new Vector3(p.x, y, p.z));
+                        normals.Add(normal);
+                        uv0.Add(swatch);
+                        uv1.Add(new Vector2(s, y));
+                        var ao = Mathf.Clamp(PlinthFootAo + (1f - PlinthFootAo) * (y - g) / PlinthWeatherHeight, 0.7f, 1f);
+                        colours.Add(Infrastructure.RoadGeometry.Finish(ao, PlinthKind));
+                    }
+
+                    if (i == 0)
+                    {
+                        continue;
+                    }
+
+                    var k = first + 3 * i;
+                    for (var r = 0; r < 2; r++)
+                    {
+                        Triangle(indices, vertices, normal, k - 3 + r, k + r, k - 3 + r + 1);
+                        Triangle(indices, vertices, normal, k - 3 + r + 1, k + r, k + r + 1);
+                    }
+                }
+
+                along += length;
+            }
+
+            var mesh = new Mesh { name = "Plinth" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uv0);
+            mesh.SetUVs(1, uv1);
+            mesh.SetColors(colours);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>Adds a triangle wound so it faces along <paramref name="normal"/> (a front face's cross product
+        /// points at the viewer).</summary>
+        private static void Triangle(List<int> indices, List<Vector3> v, Vector3 normal, int a, int b, int c)
+        {
+            var front = Vector3.Dot(Vector3.Cross(v[b] - v[a], v[c] - v[a]), normal) >= 0f;
+            indices.Add(a);
+            indices.Add(front ? b : c);
+            indices.Add(front ? c : b);
         }
 
         /// <summary>+1 when the outline runs one way round, -1 the other, so the walls face outward either way.</summary>
@@ -223,9 +275,9 @@ namespace Mogul.Presentation.Lifts.CableCar
         public IEnumerable<(Vector3 Bottom, Vector3 Top)> PlinthSamples()
         {
             var v = PlinthMesh.vertices;
-            for (var i = 0; i + 1 < v.Length; i += 2)
+            for (var i = 0; i + 2 < v.Length; i += 3)
             {
-                yield return (v[i + 1], v[i]);
+                yield return (v[i + 2], v[i]);
             }
         }
 
@@ -528,6 +580,11 @@ namespace Mogul.Presentation.Lifts.CableCar
             mesh.vertices = v;
             mesh.normals = cube.normals;
             mesh.uv = cube.uv;
+            // The palette detail material reads the Detail UV and the AO colour: full light, plain kind.
+            mesh.uv2 = new Vector2[v.Length];
+            var white = new Color32[v.Length];
+            Array.Fill(white, Infrastructure.RoadGeometry.Finish(1f, 0));
+            mesh.colors32 = white;
             mesh.triangles = cube.triangles;
             mesh.RecalculateBounds();
             if (Application.isPlaying)

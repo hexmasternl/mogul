@@ -169,8 +169,10 @@ namespace Mogul.Tests.Visitors
         [Test]
         public void AGreenSlopeEndingAtTheMidStation_LeadsIntoItsQueuesBothWays()
         {
+            // Slope 1 bends round the mid-station zone: a zone on its run would give a way on along it
+            // (game-play-visitor-stuck-routing design §2), which a visitor takes before a lift.
             var slopes = new FakeSlopes().Zone(1, 1000f, 908f).Zone(2, 1000f, 280f).Zone(3, 1010f, 600f).Zone(4, 1300f, 800f)
-                .Slope(1, PisteColour.Green, 1, 2).Slope(3, PisteColour.Green, 4, 3);
+                .SlopeVia(1, PisteColour.Green, 1, 2, new float2(900f, 600f)).Slope(3, PisteColour.Green, 4, 3);
             var net = Build(Legs(true), slopes);
             var mid = net.Zone(3);
             var targets = new HashSet<int>();
@@ -196,20 +198,28 @@ namespace Mogul.Tests.Visitors
         }
 
         [Test]
-        public void WhileTheGondolaIsStopped_AVisitorAtTheTopIsStuck_UntilItRunsAgain()
+        public void WhileTheGondolaIsStopped_AVisitorAtTheTopSkisTheBlackSlope_InsteadOfGettingStuck()
         {
-            var running = TopOnly(PisteColour.Black);
+            // An open slope of any colour is a way on (game-play-visitor-stuck-routing design §6): no longer stuck at the top.
             var stopped = TopOnly(PisteColour.Black, false);
             var (system, world) = World(stopped);
             var v = Guest(system, world, VisitorSkill.Intermediate);
             system.DropAt(world, v.Id, stopped.Zone(1), At(11.0));
-            Run(system, world, At(11.0), At(11.0) + 360, 5);
-            Assert.AreEqual(VisitorState.Stuck, v.State, "stuck after 5 minutes");
+            Assert.AreEqual(VisitorState.Skiing, v.State, "down the black slope, the only way on");
+            Run(system, world, At(11.0), At(11.0) + 360, 5, _ => Assert.AreNotEqual(VisitorState.Stuck, v.State));
+            Assert.IsTrue(System.Linq.Enumerable.Any(v.Thoughts.Items, x => x.Kind == ThoughtKind.TooDifficult), "complaining it is too difficult");
+        }
 
-            world.Network = running;
+        [Test]
+        public void WhileTheGondolaRuns_AVisitorAtTheTopRidesDown_RatherThanSkiTheBlackSlope()
+        {
+            var running = TopOnly(PisteColour.Black);
+            var (system, world) = World(running);
+            var v = Guest(system, world, VisitorSkill.Intermediate);
+            system.DropAt(world, v.Id, running.Zone(1), At(11.0));
             var rodeDown = false;
-            Run(system, world, At(11.0) + 360, At(12.0), 5, _ => rodeDown |= v.State == VisitorState.Riding && v.LiftId == Down(false));
-            Assert.IsTrue(rodeDown, "rides down once it runs again");
+            Run(system, world, At(11.0), At(12.0), 5, _ => rodeDown |= v.State == VisitorState.Riding && v.LiftId == Down(false));
+            Assert.IsTrue(rodeDown, "rides the gondola down");
         }
 
         [Test]

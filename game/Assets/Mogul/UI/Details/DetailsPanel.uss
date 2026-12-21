@@ -144,6 +144,84 @@
     margin: var(--space-2) 0 0 0;
 }
 
+/* A link-style button inside a row (a slope name that moves the camera, grooming-run-report): `brand` text, no fill,
+   left-aligned, at least the 48 px hit target, the 3px brand focus ring of every button. */
+.details-panel__link {
+    min-height: 48px;
+    min-width: 48px;
+    margin: 0;
+    padding: 0 var(--space-2);
+    border-width: 3px; /* constant, so the focus ring only changes colour and the text never shifts */
+    border-color: initial; /* transparent: no colour literal */
+    background-color: initial; /* transparent: no colour literal */
+    color: var(--color-brand);
+    -unity-text-align: middle-left;
+    flex-shrink: 1;
+}
+
+.details-panel__link:hover,
+.details-panel__link:active {
+    background-color: var(--color-surface-300);
+}
+
+.details-panel__link:focus {
+    border-color: var(--color-brand);
+}
+
+/* A toggle button whose content below is open (a Failed result showing its reason): selected look, surface-300 fill
+   with a brand border, as the pill states. */
+.details-panel__toggle--open {
+    background-color: var(--color-surface-300);
+    border-color: var(--color-brand);
+}
+
+/* A short explanation under a row (a skipped slope's fix): caption in ink-muted, wrapping. */
+.details-panel__note {
+    margin: 0 0 var(--space-1) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+/* A piste sign in a row: an 18px swatch in the piste colour with a 2px snow outline, always followed by the
+   difficulty name (design system: piste difficulty), so colour is never the only signal. */
+.details-panel__piste-swatch {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin: 0 var(--space-1);
+    border-width: 2px;
+    border-color: var(--color-snow);
+}
+
+.details-panel__piste--green { background-color: var(--color-piste-green); }
+.details-panel__piste--blue { background-color: var(--color-piste-blue); }
+.details-panel__piste--red { background-color: var(--color-piste-red); }
+.details-panel__piste--black { background-color: var(--color-piste-black); }
+
+.details-panel__piste-name {
+    margin: 0;
+    flex-shrink: 0;
+}
+
+/* A status line: 24px icon + space-2 + text; check in valid, cross in invalid (design system: status line). */
+.details-panel__status {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.details-panel__status-icon {
+    width: 24px;
+    height: 24px;
+    margin: 0 var(--space-2) 0 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+}
+
+.details-panel__status-icon--valid { color: var(--color-valid); }
+.details-panel__status-icon--invalid { color: var(--color-invalid); }
+
 /* Section headers: `h3` in heading, space-4 above (the gap between groups). */
 .details-panel__section {
     margin: var(--space-4) 0 var(--space-1) 0;
@@ -246,4 +324,9 @@
 
 .details-panel__swatch-check--on-dark {
     color: var(--color-snow);
+}
+
+/* A row of tappable controls stacked under another (patrollers with Dismiss): space-2 between neighbouring targets. */
+.details-panel__row--spaced {
+    margin-bottom: var(--space-2);
 }

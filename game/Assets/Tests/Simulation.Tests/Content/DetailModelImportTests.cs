@@ -20,16 +20,12 @@ namespace Mogul.Tests.Content
     public sealed class DetailModelImportTests
     {
         /// <summary>
-        /// One unconverted model of each family that is still unconverted: decor building (roof slot), hotel kit,
-        /// cable car, detachable lift, gondola, visitor. Nature, amenities, services and vehicles are converted.
+        /// One unconverted model of each family that is still unconverted: decor building (roof slot),
+        /// visitor. Nature, amenities, services, vehicles, hotels, detachable lifts, gondolas and cable cars are converted.
         /// </summary>
         private static readonly string[] Samples =
         {
             ModelImport.ModelsFolder + "Buildings/MountainHut.fbx",
-            ModelImport.ModelsFolder + "Buildings/Hotels/Hotel_Luxurious_Section.fbx",
-            ModelImport.ModelsFolder + "Lifts/CableCar/CableCar_100_Cabin.fbx",
-            ModelImport.ModelsFolder + "Lifts/Detachable/Detachable_Eight_Bullwheel.fbx",
-            ModelImport.ModelsFolder + "Lifts/Gondola/Gondola_Eight_Bullwheel.fbx",
             ModelImport.ModelsFolder + "Characters/Visitors/Visitor_female_ski_01.fbx",
         };
 
@@ -101,7 +97,7 @@ namespace Mogul.Tests.Content
                 }
             }
 
-            Assert.That(checkedModels, Is.GreaterThan(100), "the existing catalogue is unconverted (110 after nature, amenities, services and vehicles converted)");
+            Assert.That(checkedModels, Is.GreaterThan(25), "the existing catalogue is unconverted (31 after nature, amenities, services, vehicles, hotels, detachable lifts, gondolas and cable cars converted)");
         }
 
         [TestCaseSource(nameof(Samples))]

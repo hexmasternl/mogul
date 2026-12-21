@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(44, SaveFormat.Current);
+            Assert.AreEqual(47, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -329,6 +329,26 @@ namespace Mogul.Tests.Saving
 
             // format 44: a lift closed by the player (game-play-close-lift)
             snapshot.ClosedLifts = new System.Collections.Generic.List<int> { session.Lifts.ChairLifts[0].Id };
+
+            // format 45: the last grooming run report and a notified first failure (game-ui-grooming-run-report)
+            snapshot.Grooming.LastRunReport = new System.Collections.Generic.List<GroomingRunReportEntrySnapshot>
+            {
+                new GroomingRunReportEntrySnapshot { SlopeId = snapshot.Grooming.Slopes[0].SlopeId, Result = "NoTimeLeft" },
+            };
+            snapshot.Grooming.NotifiedFailures.Add(new NotifiedFailureSnapshot { SlopeId = snapshot.Grooming.Slopes[0].SlopeId, Reason = "NoTimeLeft" });
+
+            // format 46: a pending rescue penalty, today's rescue statistics and injury counts (game-play-ski-patrol-rescue)
+            snapshot.Rescue = new RescueSnapshot { RescuesToday = 1, ResponseSecondsToday = 600, StatsDay = 0, NextRescueId = 2 };
+            snapshot.Rescue.Pending.Add(new PendingRescueSnapshot { Minutes = 25 });
+            snapshot.Visitors.MinorInjuriesToday = 1;
+
+            // format 47: a hotel with its layout and rotation (game-play-hotel-build-tool)
+            var savedHotel = snapshot.Hotels[0];
+            savedHotel.Shape = "Angled";
+            savedHotel.LeftSections = 1;
+            savedHotel.RightSections = 2;
+            savedHotel.Rooms = 54;
+            savedHotel.YawDegrees = 45f;
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

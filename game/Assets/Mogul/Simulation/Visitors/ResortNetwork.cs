@@ -245,6 +245,13 @@ namespace Mogul.Simulation.Visitors
         IReadOnlyList<SourceZone> Zones { get; }
 
         IReadOnlyList<SourceSlope> Slopes { get; }
+
+        /// <summary>
+        /// The current colour (moguls included) of slope <paramref name="slopeId"/>'s run from <paramref name="runDistance"/>
+        /// m along it down to its official end point: the colour visitors judge a way on along it from there by
+        /// (game-play-visitor-stuck-routing design §2).
+        /// </summary>
+        PisteColour RunColourBelow(int slopeId, float runDistance);
     }
 
     /// <summary>Reads the game's <see cref="SlopeNetwork"/> as an <see cref="ISlopeSource"/>.</summary>
@@ -258,6 +265,8 @@ namespace Mogul.Simulation.Visitors
         public SlopeNetworkSource(SlopeNetwork network, System.Func<Slope, PisteColour> colourOf = null,
             System.Func<int, PisteColour, PisteColour> currentOf = null)
         {
+            _network = network;
+            _currentOf = currentOf;
             var zones = new List<SourceZone>();
             var slopes = new List<SourceSlope>();
             if (network != null)
@@ -285,9 +294,24 @@ namespace Mogul.Simulation.Visitors
             Slopes = slopes;
         }
 
+        private readonly SlopeNetwork _network;
+        private readonly System.Func<int, PisteColour, PisteColour> _currentOf;
+
         public IReadOnlyList<SourceZone> Zones { get; }
 
         public IReadOnlyList<SourceSlope> Slopes { get; }
+
+        public PisteColour RunColourBelow(int slopeId, float runDistance)
+        {
+            var slope = _network?.FindSlope(slopeId);
+            if (slope == null)
+            {
+                return PisteColour.Green;
+            }
+
+            var below = _network.RunColourBelow(slope, math.max(0f, runDistance));
+            return _currentOf?.Invoke(slopeId, below) ?? below;
+        }
     }
 
     public sealed class NetworkNode
@@ -350,10 +374,30 @@ namespace Mogul.Simulation.Visitors
 
         public Dictionary<int, SourceZone> Zones { get; } = new Dictionary<int, SourceZone>();
 
-        /// <summary>Per node: −1 nothing to ski, a <see cref="PisteColour"/> value, or <see cref="NoWayDown"/>.</summary>
+        /// <summary>
+        /// Per node, the lowest level with a way on (game-play-visitor-stuck-routing design §1): −1 without skiing, a
+        /// <see cref="PisteColour"/> value, or <see cref="NoWayDown"/>. A lift counts only at the levels its top has a way on.
+        /// </summary>
         public int[] EasiestWayDown { get; internal set; } = Array.Empty<int>();
 
         public bool HasSkiLoop { get; internal set; }
+
+        /// <summary>The slope source the network was built from (null for an empty network).</summary>
+        internal ISlopeSource Source { get; set; }
+
+        /// <summary>
+        /// The current colour of slope <paramref name="slopeId"/> below <paramref name="along"/> m along its centre line
+        /// (game-play-visitor-stuck-routing design §4): what a skier set down there judges it by.
+        /// </summary>
+        public PisteColour RunColourBelow(int slopeId, float along)
+        {
+            if (!Slopes.TryGetValue(slopeId, out var slope))
+            {
+                return PisteColour.Green;
+            }
+
+            return Source != null ? Source.RunColourBelow(slopeId, math.max(0f, along - slope.OfficialStart)) : slope.Colour;
+        }
 
         private readonly Dictionary<(NetworkNodeKind, int), int> _byRef = new Dictionary<(NetworkNodeKind, int), int>();
         private readonly Dictionary<(NetworkPlaceKind, int), int> _places = new Dictionary<(NetworkPlaceKind, int), int>();
@@ -467,7 +511,7 @@ namespace Mogul.Simulation.Visitors
             IReadOnlyList<NetworkBusEdge> buses = null)
         {
             tuning ??= VisitorTuning.CreateDefault();
-            var net = new ResortNetwork { WalkSpeed = math.max(0.1f, tuning.WalkSpeed) };
+            var net = new ResortNetwork { WalkSpeed = math.max(0.1f, tuning.WalkSpeed), Source = slopes };
             var walkable = new List<int>();
             foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
             {
@@ -521,6 +565,8 @@ namespace Mogul.Simulation.Visitors
                     net.Edges[edge].StartAlong = startAlong;
                 }
 
+                AddWaysOnAlongRuns(net, slopes);
+
                 foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
                 {
                     foreach (var zone in slopes.Zones)
@@ -537,6 +583,8 @@ namespace Mogul.Simulation.Visitors
                         }
                     }
                 }
+
+                LinkOverlappingZones(net, lifts, slopes);
             }
 
             // A gondola station that lies in no zone: riders who get off there can board again at once, in either
@@ -615,6 +663,182 @@ namespace Mogul.Simulation.Visitors
             return net;
         }
 
+        /// <summary>A zone on another slope's run stops this far above that slope's official end point to count as on it (m).</summary>
+        private const float AboveOfficialEnd = 10f;
+
+        /// <summary>Whether two zones' circles overlap (game-play-visitor-stuck-routing design §3).</summary>
+        internal static bool Overlap(SourceZone a, SourceZone b) => math.distance(a.Centre, b.Centre) < a.Radius + b.Radius;
+
+        /// <summary>
+        /// A zone on another slope's run (game-play-visitor-stuck-routing design §2): an ordinary zone that slope S's centre
+        /// line passes through between S's official start and 10 m above its official end, where S neither starts nor
+        /// ends and S's start zone doesn't overlap it, gets a slope edge on along S from where the line leaves the zone,
+        /// judged by S's current colour below that point, like a junction zone's way on.
+        /// </summary>
+        private static void AddWaysOnAlongRuns(ResortNetwork net, ISlopeSource source)
+        {
+            foreach (var zone in source.Zones)
+            {
+                if (zone.HostSlopeId != 0)
+                {
+                    continue; // a junction keeps its own way on
+                }
+
+                var from = net.Zone(zone.Id);
+                foreach (var slope in source.Slopes)
+                {
+                    if (!net.Slopes.ContainsKey(slope.Id) || slope.StartZoneId == zone.Id || slope.EndZoneId == zone.Id
+                        || !net.Zones.TryGetValue(slope.StartZoneId, out var start) || Overlap(start, zone)
+                        || !LeavesZone(slope, zone, slope.OfficialStart, slope.OfficialEnd - AboveOfficialEnd, out var exit))
+                    {
+                        continue;
+                    }
+
+                    var to = net.Zone(slope.EndZoneId);
+                    if (from < 0 || to < 0 || from == to)
+                    {
+                        continue;
+                    }
+
+                    var startAlong = math.clamp(exit, slope.OfficialStart, slope.OfficialEnd);
+                    var colour = source.RunColourBelow(slope.Id, startAlong - slope.OfficialStart);
+                    var edge = net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, colour, math.max(0f, slope.OfficialEnd - startAlong));
+                    net.Edges[edge].StartAlong = startAlong;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Overlapping zones are one place (game-play-visitor-stuck-routing design §3): zone A gets a connection to every
+        /// lift whose entrance lies in an overlapping zone B, and a slope edge (glided to its official start first) for
+        /// every slope that starts in B. Built from B's own slopes and lifts only, so zones don't chain.
+        /// </summary>
+        private static void LinkOverlappingZones(ResortNetwork net, IReadOnlyList<NetworkLift> lifts, ISlopeSource source)
+        {
+            foreach (var a in source.Zones)
+            {
+                var from = net.Zone(a.Id);
+                foreach (var b in source.Zones)
+                {
+                    if (b.Id == a.Id || !Overlap(a, b))
+                    {
+                        continue;
+                    }
+
+                    foreach (var lift in lifts ?? Array.Empty<NetworkLift>())
+                    {
+                        var to = net.LiftBase(lift.Id);
+                        if (b.Contains(lift.Entrance) && !HasEdge(net, from, to))
+                        {
+                            net.AddEdge(NetworkEdgeKind.Connect, from, to, -1, PisteColour.Green, GlideToEntrance(net, a, lift.Entrance));
+                        }
+                    }
+
+                    foreach (var slope in source.Slopes)
+                    {
+                        var to = net.Zone(slope.EndZoneId);
+                        if (slope.StartZoneId != b.Id || !net.Slopes.ContainsKey(slope.Id) || slope.EndZoneId == a.Id || to < 0
+                            || HasSlopeEdge(net, from, slope.Id))
+                        {
+                            continue;
+                        }
+
+                        net.AddEdge(NetworkEdgeKind.Slope, from, to, slope.Id, slope.Colour, slope.Run);
+                    }
+                }
+            }
+        }
+
+        private static bool HasSlopeEdge(ResortNetwork net, int from, int slopeId)
+        {
+            foreach (var e in net.Nodes[from].Out)
+            {
+                if (net.Edges[e].Kind == NetworkEdgeKind.Slope && net.Edges[e].RefId == slopeId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="slope"/>'s centre line is inside <paramref name="zone"/> somewhere between
+        /// <paramref name="from"/> and <paramref name="to"/> m along it; <paramref name="exit"/> is where it leaves the zone after that.
+        /// </summary>
+        internal static bool LeavesZone(SourceSlope slope, SourceZone zone, float from, float to, out float exit)
+        {
+            exit = 0f;
+            var line = slope.CentreLine;
+            var r2 = zone.Radius * zone.Radius;
+            var inside = false;
+            var inFrom = 0f;
+            var inTo = 0f;
+            for (var i = 0; i + 1 < line.Count; i++)
+            {
+                var a = line[i] - zone.Centre;
+                var ab = line[i + 1] - line[i];
+                var qa = math.lengthsq(ab);
+                var qb = 2f * math.dot(a, ab);
+                var qc = math.lengthsq(a) - r2;
+                float t0, t1;
+                if (qa < 1e-8f)
+                {
+                    if (qc > 0f)
+                    {
+                        continue;
+                    }
+
+                    t0 = 0f;
+                    t1 = 1f;
+                }
+                else
+                {
+                    var disc = qb * qb - 4f * qa * qc;
+                    if (disc < 0f)
+                    {
+                        continue;
+                    }
+
+                    var root = math.sqrt(disc);
+                    t0 = math.max(0f, (-qb - root) / (2f * qa));
+                    t1 = math.min(1f, (-qb + root) / (2f * qa));
+                    if (t0 > t1)
+                    {
+                        continue;
+                    }
+                }
+
+                var d0 = slope.Distances[i];
+                var span = slope.Distances[i + 1] - d0;
+                var enter = d0 + t0 * span;
+                var leave = d0 + t1 * span;
+                if (inside && enter <= inTo + 1e-3f)
+                {
+                    inTo = leave; // the same pass through the zone goes on
+                    continue;
+                }
+
+                if (inside && inFrom <= to && inTo >= from)
+                {
+                    exit = inTo;
+                    return true;
+                }
+
+                inside = true;
+                inFrom = enter;
+                inTo = leave;
+            }
+
+            if (inside && inFrom <= to && inTo >= from)
+            {
+                exit = inTo;
+                return true;
+            }
+
+            return false;
+        }
+
         private static bool InAnyZone(ISlopeSource slopes, float2 p)
         {
             if (slopes == null)
@@ -647,21 +871,65 @@ namespace Mogul.Simulation.Visitors
         }
 
         /// <summary>
-        /// Reverse bottleneck search: a zone that connects to a lift base or walks to a place is the bottom (−1); a node
-        /// gets the smallest "hardest colour" over its slope and connection edges (simulator.md §7).
+        /// The way-on table (game-play-visitor-stuck-routing design §1): for each level (no slope, then green to black)
+        /// which nodes have a way on, and per node the lowest such level (−1 without a slope, a colour, or
+        /// <see cref="ResortNetwork.NoWayDown"/>). Places and bus stops have a way on; lift bases start with one and lose
+        /// it when their ride's exit has none at that level and they walk nowhere that has one, so a lift whose top only
+        /// leads to harder slopes is no way on, while loops on the mountain stay usable (simulator.md §7).
         /// </summary>
         private static void ComputeEasiestWayDown(ResortNetwork net)
         {
-            var value = new int[net.Nodes.Count];
-            for (var i = 0; i < value.Length; i++)
+            var n = net.Nodes.Count;
+            var value = new int[n];
+            for (var i = 0; i < n; i++)
             {
                 value[i] = ResortNetwork.NoWayDown;
-                var node = net.Nodes[i];
-                if (node.Kind == NetworkNodeKind.LiftBase || node.Kind == NetworkNodeKind.Building || node.Kind == NetworkNodeKind.ParkingLot
-                    || node.Kind == NetworkNodeKind.BusStop)
+            }
+
+            var has = new bool[n];
+            var alive = new bool[n];
+            for (var level = -1; level <= (int)PisteColour.Black; level++)
+            {
+                for (var i = 0; i < n; i++)
                 {
-                    value[i] = -1;
+                    alive[i] = net.Nodes[i].Kind == NetworkNodeKind.LiftBase;
                 }
+
+                for (var removed = true; removed;)
+                {
+                    Spread(net, level, alive, has);
+                    removed = false;
+                    foreach (var node in net.Nodes)
+                    {
+                        if (alive[node.Index] && !LeadsOn(net, node, level, has))
+                        {
+                            alive[node.Index] = false;
+                            removed = true;
+                        }
+                    }
+                }
+
+                for (var i = 0; i < n; i++)
+                {
+                    if (has[i] && value[i] == ResortNetwork.NoWayDown)
+                    {
+                        value[i] = level;
+                    }
+                }
+            }
+
+            net.EasiestWayDown = value;
+        }
+
+        /// <summary>Whether a slope edge of <paramref name="e"/>'s colour may be skied at <paramref name="level"/> (−1: none).</summary>
+        private static bool Within(NetworkEdge e, int level) => e.Kind != NetworkEdgeKind.Slope || (int)e.Colour <= level;
+
+        /// <summary>Spreads "has a way on" backwards from the places, bus stops and the lift bases still alive.</summary>
+        private static void Spread(ResortNetwork net, int level, bool[] alive, bool[] has)
+        {
+            foreach (var node in net.Nodes)
+            {
+                has[node.Index] = node.Kind is NetworkNodeKind.Building or NetworkNodeKind.ParkingLot or NetworkNodeKind.BusStop || alive[node.Index];
             }
 
             for (var changed = true; changed;)
@@ -669,7 +937,7 @@ namespace Mogul.Simulation.Visitors
                 changed = false;
                 foreach (var node in net.Nodes)
                 {
-                    if (node.Kind != NetworkNodeKind.Zone && node.Kind != NetworkNodeKind.LiftExit)
+                    if (has[node.Index] || (node.Kind != NetworkNodeKind.Zone && node.Kind != NetworkNodeKind.LiftExit))
                     {
                         continue;
                     }
@@ -677,22 +945,29 @@ namespace Mogul.Simulation.Visitors
                     foreach (var ei in node.Out)
                     {
                         var e = net.Edges[ei];
-                        if (e.Kind == NetworkEdgeKind.Ride || value[e.To] == ResortNetwork.NoWayDown)
+                        if (e.Kind != NetworkEdgeKind.Ride && Within(e, level) && has[e.To])
                         {
-                            continue;
-                        }
-
-                        var through = e.Kind == NetworkEdgeKind.Slope ? math.max((int)e.Colour, value[e.To]) : value[e.To];
-                        if (through < value[node.Index])
-                        {
-                            value[node.Index] = through;
-                            changed = true;
+                            has[node.Index] = changed = true;
+                            break;
                         }
                     }
                 }
             }
+        }
 
-            net.EasiestWayDown = value;
+        /// <summary>A lift base leads on when its ride's exit, or a node it walks or connects to, has a way on.</summary>
+        private static bool LeadsOn(ResortNetwork net, NetworkNode node, int level, bool[] has)
+        {
+            foreach (var ei in node.Out)
+            {
+                var e = net.Edges[ei];
+                if (e.To != node.Index && Within(e, level) && has[e.To])
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Some lift exit connects to a zone, and some slope's end zone connects to a lift base (design §2).</summary>

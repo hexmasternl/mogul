@@ -142,7 +142,7 @@ namespace Mogul.Tests.Content
                     {
                         var across = cabin.bounds.size.x;
                         Assert.GreaterOrEqual(type.Gauge - across, 1.5f, $"{cabin.name}: passing gap");
-                        Assert.LessOrEqual(Tris(cabin), lod == 0 ? 700 : 210, cabin.name);
+                        Assert.LessOrEqual(Tris(cabin), lod == 0 ? 1400 : 420, cabin.name);
                     }
                 }
 
@@ -203,28 +203,82 @@ namespace Mogul.Tests.Content
             foreach (var (typeId, _) in GondolaLiftPrefabBuilder.Types)
             {
                 var k = Kit(typeId);
-                var wheel = Tris(Lod(k.Bullwheel, 0));
-                Assert.LessOrEqual(Tris(Lod(k.BaseStation, 0)) + wheel, 14000, $"{typeId} base");
-                Assert.LessOrEqual(Tris(Lod(k.TopStation, 0)) + wheel, 14000, $"{typeId} top");
-                Assert.LessOrEqual(Tris(Lod(k.MidStation, 0)), 12000, $"{typeId} mid");
+                // Full detail including the Heavy snow cap and the sign (game-art-detail-gondolas design D3).
+                var wheel = LodTris(k.Bullwheel, 0);
+                Assert.LessOrEqual(LodTris(k.BaseStation, 0) + wheel, 24000, $"{typeId} base");
+                Assert.LessOrEqual(LodTris(k.TopStation, 0) + wheel, 24000, $"{typeId} top");
+                Assert.LessOrEqual(LodTris(k.MidStation, 0), 20000, $"{typeId} mid");
                 foreach (var prefab in new[] { k.BaseStation, k.TopStation, k.MidStation, k.Bullwheel })
                 {
-                    Assert.Less(Tris(Lod(prefab, 1)), Tris(Lod(prefab, 0)) * 0.35f, $"{prefab.name} LOD1");
+                    Assert.LessOrEqual(LodTris(prefab, 1), LodTris(prefab, 0) * 0.3f, $"{prefab.name} LOD1");
                 }
 
                 foreach (var head in new[] { k.HeadSupport, k.HeadCompression })
                 {
                     var tower40 = Tris(Info.TowerFoundation[0]) + (GondolaLiftCatalogue.MaxTowerHeight - GondolaLiftModelInfo.HeadOffset) * Tris(Info.TowerMastSegment[0]) + Tris(head[0]);
-                    Assert.LessOrEqual(tower40, 1600, $"{head[0].name}: 40 m tower");
+                    Assert.LessOrEqual(tower40, 2400, $"{head[0].name}: 40 m tower");
                     Assert.Less(Tris(head[1]), Tris(head[0]) * 0.35f, head[1].name);
                 }
             }
         }
 
+        /// <summary>Triangles of every renderer of a prefab at a LOD: the body, its Heavy snow cap and the sign.</summary>
+        private static int LodTris(GameObject prefab, int lod) =>
+            prefab.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name.EndsWith($"_LOD{lod}")).Sum(f => Tris(f.sharedMesh));
+
         [Test]
-        public void Models_UseOnlyPaletteRoofAndCabinGlass_AndRoofsCollectSnow()
+        public void EveryMesh_KeepsBothUvSetsTheAoColour_NothingIsLit_AndTheHeavyCapShowsOnlyAtHeavy()
         {
-            var allowed = new[] { ModelImport.PaletteMaterialName, ModelImport.RoofMaterials[0].Name, ModelImport.CabinGlassMaterialName };
+            foreach (var (_, kit) in GondolaLiftPrefabBuilder.Types)
+            {
+                foreach (var part in GondolaLiftPrefabBuilder.TypeParts)
+                {
+                    var meshes = AssetDatabase.LoadAllAssetsAtPath(GondolaLiftPrefabBuilder.ModelPath(kit, part)).OfType<Mesh>().ToArray();
+                    Assert.IsNotEmpty(meshes, $"{kit} {part}");
+                    foreach (var mesh in meshes)
+                    {
+                        Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), $"{mesh.name}: Detail UV");
+                        Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), $"{mesh.name}: AO colour");
+                        var night = new System.Collections.Generic.List<Vector2>();
+                        mesh.GetUVs(2, night);
+                        Assert.IsTrue(night.All(n => n.x == 0f), $"{mesh.name}: nothing lit at night (seed 0)");
+                    }
+
+                    if (!part.StartsWith("Cabin"))
+                    {
+                        continue;
+                    }
+
+                    Assert.IsTrue(meshes.Any(m => m.colors32.Any(c => c.r < 250)), $"{kit} {part}: the AO is baked");
+                }
+
+                foreach (var station in new[] { "BaseStation", "TopStation", "MidStation" })
+                {
+                    var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(GondolaLiftPrefabBuilder.PrefabPath(kit, station)));
+                    try
+                    {
+                        var view = instance.GetComponent<Mogul.Presentation.Lifts.LiftStationSnowView>();
+                        Assert.IsNotNull(view, $"{kit} {station}: the buildings' snow switch");
+                        Assert.AreEqual(2, view.HeavyCaps.Length, $"{kit} {station}: a cap per LOD");
+                        Assert.IsTrue(view.HeavyCaps.All(c => !c.activeSelf), $"{kit} {station}: no cap at Moderate");
+                        view.SetSnowLevelOverride(Mogul.Simulation.Snow.BuildingSnowLevel.Heavy);
+                        Assert.IsTrue(view.HeavyCaps.All(c => c.activeSelf), $"{kit} {station}: the cap at Heavy");
+                        Assert.IsTrue(instance.GetComponentsInChildren<MeshFilter>(true).Any(f => f.name.Contains(TowLiftPrefabBuilder.SignMarker)), $"{kit} {station}: the numbered lift sign");
+                    }
+                    finally
+                    {
+                        Object.DestroyImmediate(instance);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void Models_UseOnlyTheDetailRoofAndCabinGlass_AndRoofsCollectSnow()
+        {
+            var allowed = new[] { ModelImport.DetailMaterialName, ModelImport.CabinGlassMaterialName }
+                .Concat(((Mogul.Simulation.Snow.BuildingSnowLevel[])System.Enum.GetValues(typeof(Mogul.Simulation.Snow.BuildingSnowLevel)))
+                    .Select(l => Path.GetFileNameWithoutExtension(Mogul.Editor.Buildings.BuildingContent.RoofDetailMaterialPath(l)))).ToArray();
             foreach (var (typeId, kit) in GondolaLiftPrefabBuilder.Types)
             {
                 foreach (var part in GondolaLiftPrefabBuilder.TypeParts)
@@ -249,7 +303,9 @@ namespace Mogul.Tests.Content
                 }
             }
 
-            Assert.AreEqual("Mogul/SnowLit", Info.Roof.shader.name, "roofs collect snow");
+            Assert.AreEqual(Mogul.Editor.Buildings.BuildingContent.RoofDetailShader, Info.Roof.shader.name, "roofs collect snow");
+            Assert.AreEqual(ModelImport.DetailMaterialPath, AssetDatabase.GetAssetPath(Info.Palette), "towers and cabins draw with the palette detail material");
+            Assert.IsTrue(Info.Palette.enableInstancing, "cabins are drawn instanced");
             Assert.AreEqual("Mogul/Cable", Info.Cable.shader.name, "the shared cable material");
             Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, Info.Glass.renderQueue, "windows are see-through");
         }

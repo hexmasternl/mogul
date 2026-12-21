@@ -83,6 +83,17 @@ Ski patrol also does the closing sweep and helps stuck visitors ([simulator.md](
 - **Money:** treatments are paid by visitors' insurance, so the hospital earns a fee per patient. That covers part of its running costs, but not all of it. A hospital is a service, not a business.
 - **Prevention** is cheaper than rescue: groomed pistes, enough green and blue terrain for the visitors who come, pistes that are not overcrowded, and no difficulty traps ([simulator.md](simulator.md) §8).
 
+### What is built now (game-play-ski-patrol-rescue)
+
+The first version ([openspec change game-play-ski-patrol-rescue](../openspec/changes/game-play-ski-patrol-rescue/design.md)) covers injuries on runs, the ski patrol and the medical centre. It deliberately keeps these numbers:
+
+- **Injury chance per run:** 0.013% base, times the skill factor (2.5 on the hardest colour the skier may ski, 1.0 one colour easier, 0.6 two or more easier, 1.5 for beginners), times 1.3 with snowfall from 2 cm/h, times 1.5 at avalanche danger 3 or more, times the piste surface factor. That gives about 1 to 2 injuries per 1,000 skier days. The roll is made when a run starts, from its own random stream.
+- **Two severities:** 60% minor, 40% moderate. A minor injury finishes the run at half speed and walks to the nearest medical centre (30 min treatment, Tl 80 fee); it heals overnight. A moderate injury stops the skier on the slope, stops their group for the day and raises the alarm; after treatment (2 hours, Tl 400 fee) the visitor goes home and the stay ends the next morning. Fees are booked as other income; the fees and the patroller wage are in the balance file (section `rescue`).
+- **Ski patrol:** up to 2 patrollers per rescue station at Tl 200 per day each, each with a snowmobile with rescue sled, riding straight over the terrain at 30 km/h like the mechanics. The nearest free patroller takes an alarm; a busy patroller goes on to the next waiting rescue without returning. Treating on the slope takes 10 minutes, the hand-over at the medical centre 5 minutes.
+- **Valley rescue:** with no patroller hired at all, the rescue takes 1 hour and a Warning says so. A rescue still waiting after 20 minutes raises the "Injured skier still waiting" Warning.
+- **Reputation:** each night the slow rescues of the day cost reputation: 0.5 for a wait of 20 to 40 minutes, 1.5 for more than 40 minutes, 2 for a valley rescue, at most 5 per night.
+- **Not yet built:** severe injuries and the hospital, the helicopter, avalanche victims, the closing sweep and help for stuck visitors, and the satisfaction effect of injuries.
+
 ## 3. Maintenance mechanics
 
 ### Wear and condition
