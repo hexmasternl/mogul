@@ -7,7 +7,7 @@
 .achievements-screen {
     flex-grow: 1;
     align-items: center;
-    padding: var(--space-6);
+    padding: var(--space-8); /* full-screen menu margin */
 }
 
 .achievements {
@@ -46,7 +46,7 @@
     color: var(--color-snow);
 }
 
-/* Back: a transparent control on the dusk bar, snow text, gold while pressed, the brand focus ring. */
+/* Back: a transparent control on the dusk bar, snow text, a snow outline while pressed, the brand focus ring. */
 .achievements__back {
     min-width: 96px;
     height: 48px;
@@ -59,10 +59,16 @@
     flex-shrink: 0;
 }
 
+/* Gold is for titles only: a press shows as a snow outline, the text stays snow. */
 .achievements__back:hover,
 .achievements__back:active {
     background-color: initial; /* transparent: no colour literal */
-    color: var(--color-gold);
+    color: var(--color-snow);
+}
+
+.achievements__back:active {
+    border-width: 1px;
+    border-color: var(--color-snow);
 }
 
 .achievements__back:focus {

@@ -48,7 +48,7 @@
                                 </ui:Button>
                                 <ui:Button name="achievements" class="mogul-button menu-action">
                                     <ui:Label name="achievements-label" text="Achievements" class="menu-action__label" picking-mode="Ignore" />
-                                    <ui:Label name="achievements-caption" text="Feats kept across every game" class="caption menu-action__caption" picking-mode="Ignore" />
+                                    <ui:Label name="achievements-caption" text="0 / 0 unlocked" class="caption menu-action__caption" picking-mode="Ignore" />
                                 </ui:Button>
                                 <ui:Button name="settings" class="mogul-button menu-action">
                                     <ui:Label name="settings-label" text="Settings" class="menu-action__label" picking-mode="Ignore" />
