@@ -17,6 +17,9 @@ namespace Mogul.Simulation.Economy.Banking
         AboveLimit,
         NotEnoughMoney,
         NoSuchLoan,
+
+        /// <summary>A Sandbox game: loans are not needed.</summary>
+        Sandbox,
     }
 
     /// <summary>The outcome of a bank command, like <see cref="Affordability"/> for builds.</summary>
@@ -58,9 +61,17 @@ namespace Mogul.Simulation.Economy.Banking
 
         public const string NoCreditReason = "No credit is available.";
 
+        /// <summary>The Bank panel's note and the loan refusal in a Sandbox game (sandbox-mode "No debt in Sandbox").</summary>
+        public const string SandboxReason = "Loans are not needed in Sandbox: money is unlimited.";
+
         /// <summary>Whether any voluntary loan can be taken now (the New loan form's Take loan), with the reason when not.</summary>
         public BankResult CanBorrow()
         {
+            if (Disabled)
+            {
+                return new BankResult(BankRefusal.Sandbox, SandboxReason);
+            }
+
             if (InAdministration)
             {
                 return new BankResult(BankRefusal.InAdministration, AdministrationReason);

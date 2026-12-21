@@ -63,6 +63,13 @@ namespace Mogul.Tests
             GameUi.Expansion.Open();
             yield return Frames(2);
             Assert.AreEqual(Mogul.UI.Hud.ExpansionPanel.SandboxText, GameUi.Expansion.AllOpenLabel.text);
+            GameUi.Expansion.Close();
+
+            // sandbox-mode "No debt in Sandbox": the Bank panel says loans are not needed.
+            GameUi.Bank.Open();
+            yield return Frames(2);
+            Assert.AreEqual(Mogul.UI.Hud.BankPanel.SandboxTitle, GameUi.Bank.StatusTitle.text);
+            Assert.AreEqual(Mogul.Simulation.Economy.Banking.Bank.SandboxReason, GameUi.Bank.StatusDetail.text);
         }
     }
 }

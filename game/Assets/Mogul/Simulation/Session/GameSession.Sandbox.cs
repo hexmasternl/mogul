@@ -3,9 +3,12 @@ using Mogul.Simulation.Progression;
 namespace Mogul.Simulation.Session
 {
     /// <summary>
-    /// Sandbox games (game-play-new-game-setup design §5; spec sandbox-mode): unlimited money through the ledger, every
-    /// feature available, every research project invented and every area unlocked, and no achievements. Applied when a
-    /// game is created and again when a save is restored, so a loaded Sandbox game is the same as a new one.
+    /// Sandbox games (game-play-new-game-setup design §5; spec sandbox-mode): unlimited money through the ledger (milestone
+    /// Taler rewards are recorded as income without moving the balance), no debt rules or loans, every feature available,
+    /// every research project invented and every area unlocked, and no achievements. Applied when a game is created and
+    /// again when a save is restored, so a loaded Sandbox game is the same as a new one. The rest of the game (visitors,
+    /// reputation, weather, wear, staff, milestones) runs as a Career game on Normal. There is no first-lift tutorial in
+    /// the code yet; when game-play-first-lift-tutorial lands it must not start when <see cref="IsSandbox"/>.
     /// </summary>
     public sealed partial class GameSession
     {
@@ -17,6 +20,7 @@ namespace Mogul.Simulation.Session
         {
             // Every booking is still recorded (Finance, Statistics), but the balance never moves and every purchase is allowed.
             Ledger.Unlimited = IsSandbox;
+            Bank.Disabled = IsSandbox; // no debt rules, warnings, rescue loan, administration or loans (sandbox-mode "No debt in Sandbox")
             if (!IsSandbox)
             {
                 return;

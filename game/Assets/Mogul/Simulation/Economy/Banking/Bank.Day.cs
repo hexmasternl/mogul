@@ -7,12 +7,23 @@ namespace Mogul.Simulation.Economy.Banking
     public sealed partial class Bank
     {
         /// <summary>
+        /// A Sandbox game (sandbox-mode "No debt in Sandbox", game-play-new-game-setup design §5): the debt rules and loan
+        /// payments do not run and no loan can be taken. Set by the session from its setup; not saved (the setup is).
+        /// </summary>
+        public bool Disabled { get; set; }
+
+        /// <summary>
         /// Runs at the game day change right after the finance records rolled (design §2), with the closing balance of
         /// the ended day: the debt rules for that day, then, on the 1st, every loan's payment (loans taken before this
         /// day change only). All bookings fall into the new day.
         /// </summary>
         public void OnDayChanged(DateTime newDate, long closingBalance)
         {
+            if (Disabled)
+            {
+                return; // Sandbox: no overdraft interest, warnings, rescue loan or administration
+            }
+
             newDate = newDate.Date;
             var changed = ApplyDebtRules(closingBalance, newDate);
             if (newDate.Day == 1)

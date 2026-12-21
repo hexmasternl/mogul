@@ -23,6 +23,9 @@ namespace Mogul.UI.Hud
         public const string GoneClass = "bank--hidden";
         public const string NoLoansText = "No loans";
         public const string HealthyText = "Healthy";
+
+        /// <summary>The status title in a Sandbox game; the detail is <see cref="Mogul.Simulation.Economy.Banking.Bank.SandboxReason"/>.</summary>
+        public const string SandboxTitle = "Sandbox";
         public const string OverdrawnText = "Overdrawn";
         public const string BankruptcyText = "Bankruptcy warning";
         public const string AdministrationText = "In administration";
@@ -403,6 +406,13 @@ namespace Mogul.UI.Hud
             var bank = session.Bank;
             string icon, title, detail;
             var blocked = session.BalanceTaler < 0;
+            if (session.IsSandbox)
+            {
+                // Sandbox: no debt rules and no loans (sandbox-mode "No debt in Sandbox").
+                ShowStatus(HealthyIconClass, SandboxTitle, Mogul.Simulation.Economy.Banking.Bank.SandboxReason, false);
+                return;
+            }
+
             switch (bank.Status)
             {
                 case DebtStatus.BankruptcyWarning:
@@ -434,6 +444,11 @@ namespace Mogul.UI.Hud
                     break;
             }
 
+            ShowStatus(icon, title, detail, blocked);
+        }
+
+        private void ShowStatus(string icon, string title, string detail, bool blocked)
+        {
             foreach (var c in new[] { HealthyIconClass, WarningIconClass, CriticalIconClass })
             {
                 StatusIcon.EnableInClassList(c, c == icon);
