@@ -1,0 +1,8 @@
+Triangles of Gondola_Eight_MidStation against the gondola-station budget (look-and-feel §5)
+  LOD0  Gondola_Eight_MidStation_LOD0              14,482
+  LOD0  Gondola_Eight_MidStation_Sign_LOD0              4
+  LOD0  Gondola_Eight_MidStation_SnowCap_LOD0       5,120
+  LOD1  Gondola_Eight_MidStation_LOD1               1,434
+  LOD1  Gondola_Eight_MidStation_SnowCap_LOD1         548
+LOD0 total 19,606 / 24,000  within budget (82 %)
+LOD1 total 1,982 / 7,200  within budget (28 %)
