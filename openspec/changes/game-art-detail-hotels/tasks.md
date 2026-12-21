@@ -15,7 +15,7 @@ Start only after `game-art-detail-foundation` (#152) and `game-art-detail-apartm
 
 ## 2. Unity assembly
 
-- [ ] 2.1 Update `HotelKitSet` and `HotelContent` for the new piece names (`Guest` variants, `SnowBank`). Verify the hotel content EditMode test finds every variant × module × piece × LOD.
+- [x] 2.1 Update `HotelKitSet` and `HotelContent` for the new piece names (`Guest` variants, `SnowBank`). Verify the hotel content EditMode test finds every variant × module × piece × LOD.
 - [ ] 2.2 Update `HotelAssembler` to carry the palette UV, `Detail` UV, `AO` colour and night seeds per merged piece, build one submesh per detail material plus the roof submesh, and merge `SnowBank` into the cap mesh (design D5, D6). Verify `HotelViewTests` (one body renderer per LOD, snow levels swapping the roof material and cap on every LOD, add-ons leaving the meshes untouched) pass, with a new test that the merged body keeps the detail UV and AO colour.
 - [ ] 2.3 Pick the `Guest` variant per module and floor from a hash of the hotel's position and layout (design D3). Verify with an EditMode test that the same layout and position give the same variant sequence, that neighbouring floors differ, and that a saved and loaded hotel builds identical meshes.
 - [ ] 2.4 Generate LOD2 with the baked facade cells (window rows and storey bands per variant) on the per-module box and roof prism (design D7). Verify a test that LOD2 has at most 64 triangles per module and samples only shared atlas cells, and the 600 m review render shows rows of windows.

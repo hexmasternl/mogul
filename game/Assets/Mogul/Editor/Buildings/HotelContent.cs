@@ -23,10 +23,18 @@ namespace Mogul.Editor.Buildings
         public static string PieceName(HotelVariant variant, HotelKitModule module, HotelPiece piece, int lod) =>
             $"Hotel_{variant}_{module}_{piece}_{lod}";
 
+        /// <summary>Builds the kit set in batch mode: <c>-executeMethod Mogul.Editor.Buildings.HotelContent.BuildKitSetBatch</c>.</summary>
+        public static void BuildKitSetBatch()
+        {
+            AssetDatabase.Refresh();
+            BuildKitSet();
+        }
+
         [MenuItem("Mogul/Hotels/Build kit set")]
         public static HotelKitSet BuildKitSet()
         {
             BuildingContent.EnsureRoofMaterials();
+            BuildingContent.EnsureRoofDetailMaterials();
             var set = AssetDatabase.LoadAssetAtPath<HotelKitSet>(KitSetPath);
             if (set == null)
             {
@@ -47,9 +55,9 @@ namespace Mogul.Editor.Buildings
                         throw new System.InvalidOperationException("Missing hotel model " + path);
                     }
 
-                    foreach (HotelPiece piece in System.Enum.GetValues(typeof(HotelPiece)))
+                    for (var lod = 0; lod < HotelKitSet.Lods; lod++)
                     {
-                        for (var lod = 0; lod < HotelKitSet.Lods; lod++)
+                        foreach (var piece in HotelKitSet.PiecesAt(lod))
                         {
                             var name = PieceName(variant, module, piece, lod);
                             var renderer = model.GetComponentsInChildren<MeshRenderer>(true).FirstOrDefault(r => r.name == name);
@@ -65,7 +73,7 @@ namespace Mogul.Editor.Buildings
                                 Piece = piece,
                                 Lod = lod,
                                 Mesh = renderer.GetComponent<MeshFilter>().sharedMesh,
-                                RoofSubmeshes = renderer.sharedMaterials.Select(m => m != null && m.name.StartsWith("BuildingRoof_")).ToArray(),
+                                RoofSubmeshes = renderer.sharedMaterials.Select(m => m != null && m.name.StartsWith("BuildingRoof")).ToArray(),
                             });
                         }
                     }
@@ -73,8 +81,9 @@ namespace Mogul.Editor.Buildings
             }
 
             set.Entries = entries.ToArray();
-            set.Palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
-            set.RoofMaterials = BuildingContent.LoadRoofMaterials();
+            // Converted kit (game-art-detail-hotels D6): the detail palette and the detail roof levels.
+            set.Palette = ModelImport.EnsurePaletteDetailMaterial();
+            set.RoofMaterials = BuildingContent.LoadRoofMaterials(true);
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Hotels] Kit set with {entries.Count} meshes at {KitSetPath}");
