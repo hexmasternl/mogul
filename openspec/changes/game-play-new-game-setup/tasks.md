@@ -3,7 +3,7 @@
 ## 1. Game setup and saves
 
 - [x] 1.1 Add `GameSetup` (mode, `DifficultyValues`, optional `ScenarioState`) with `GameSetup.CareerNormal`, pass it to `GameSession` at creation and through `GameSetupChoice.Pending` to the Game scene (design §1); verify with an EditMode test that a session created without a setup reports Career, Normal.
-- [ ] 1.2 Add the `setup` section to the save, bump the save format version with a migration that writes Career + Normal for older saves, and put the mode in the save header (design §6); verify with tests for spec "Setup round trip", "Older save" and that every committed test save still loads.
+- [x] 1.2 Add the `setup` section to the save, bump the save format version with a migration that writes Career + Normal for older saves, and put the mode in the save header (design §6); verify with tests for spec "Setup round trip", "Older save" and that every committed test save still loads.
 
 ## 2. Difficulty
 

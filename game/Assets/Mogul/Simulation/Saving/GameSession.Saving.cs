@@ -222,6 +222,7 @@ namespace Mogul.Simulation.Session
             s.Progression = CaptureProgression();
             s.Milestones = CaptureMilestones(); // format 31 (game-play-milestones)
             s.Achievements = CaptureAchievements(); // format 48 (game-play-achievements)
+            s.Setup = SetupSnapshot.Capture(Setup); // format 49 (game-play-new-game-setup)
             s.Grooming = Grooming.Capture(); // format 32 (game-play-piste-grooming)
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
@@ -274,6 +275,10 @@ namespace Mogul.Simulation.Session
             {
                 throw new InvalidOperationException("A save can only be restored into a new session.");
             }
+
+            // The game's setup before anything else (format 49, game-play-new-game-setup design §6): every system that reads
+            // a difficulty value (prices, weather, demand, breakdowns) then runs with the saved one.
+            UseSetup(SetupSnapshot.Restore(snapshot.Setup));
 
             // The play area first, so the camera view applied after the load is not clamped back (game-play-area-unlocks
             // design §9); no unlock notice or level change while the rest is restored.

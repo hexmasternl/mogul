@@ -70,7 +70,7 @@ namespace Mogul.Tests.Achievements
             var session = NewGame(out var field);
             var body = JObject.Parse(SaveFormat.ToJson(session.Capture()));
             body.Remove("Achievements");
-            var migrated = Migrations.Run(body, SaveFormat.Current - 1);
+            var migrated = Migrations.Run(body, 47); // a format 47 body: the achievements came in 48
             Assert.AreEqual(true, (bool)migrated["Achievements"]["Enabled"]);
 
             var loaded = GameSession.Restore(SaveFormat.FromJson(migrated.ToString()), field, new MapCover());

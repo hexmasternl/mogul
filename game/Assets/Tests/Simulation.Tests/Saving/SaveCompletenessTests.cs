@@ -360,6 +360,7 @@ namespace Mogul.Tests.Saving
             ["GameSession._achievements"] = "Achievements (format 48, game-play-achievements; the unlocks live in the player profile)",
             ["GameSession.AchievementCounters"] = "Achievements.SeasonBreakdowns, LoansRepaid and Rescues (format 48)",
             ["AchievementSystem.Enabled"] = "Achievements.Enabled (format 48)",
+            ["GameSession.Setup"] = "Setup: mode, difficulty levels and numbers, scenario state (format 49, game-play-new-game-setup)",
             ["AchievementCounters.SeasonBreakdowns"] = "Achievements.SeasonBreakdowns (format 48)",
             ["AchievementCounters.LoansRepaid"] = "Achievements.LoansRepaid (format 48)",
             ["AchievementCounters.Rescues"] = "Achievements.Rescues (format 48)",

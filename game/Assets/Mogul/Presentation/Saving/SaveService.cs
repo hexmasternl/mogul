@@ -256,6 +256,8 @@ namespace Mogul.Presentation.Saving
             SavedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
             GameTime = session.Clock.SimulatedSeconds,
             MapId = MapReference().Id,
+            Mode = session.Mode.ToString(), // format 49 (game-play-new-game-setup design §6): for a save list
+            ScenarioName = session.Setup.Scenario?.Name ?? "",
         };
 
         /// <summary>The worker: encode, write the temp file, flush, then swap it in. Returns the save's path.</summary>

@@ -31,7 +31,7 @@ namespace Mogul.Simulation.Session
             MapProfile profile = null, Mogul.Simulation.Setup.GameSetup setup = null)
         {
             Profile = profile ?? MapProfile.Base;
-            Setup = setup ?? Mogul.Simulation.Setup.GameSetup.CareerNormal;
+            UseSetup(setup);
             Weather = new Mogul.Simulation.Weather.WeatherService(Mogul.Simulation.Weather.WeatherService.LegacySeed, Profile.Climate);
             Balance = balance ?? Mogul.Simulation.Economy.BalanceCatalogue.Shipped;
             Prices = Balance.Prices;
