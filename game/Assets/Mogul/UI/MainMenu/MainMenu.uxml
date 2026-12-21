@@ -2,6 +2,7 @@
     <Style src="MainMenu.uss" />
     <Style src="MainMenuBackground.uss" />
     <ui:Template src="../Saving/MessagePanel.uxml" name="MessagePanel" />
+    <ui:Template src="AchievementsPanel.uxml" name="AchievementsPanel" />
     <ui:VisualElement name="screen" class="screen">
         <!-- Layered alpine scene, back to front; driven by MainMenuBackground. Decorative: never picked or focused. -->
         <ui:VisualElement name="background" class="menu-background" picking-mode="Ignore">
@@ -45,6 +46,10 @@
                                     <ui:Label name="continue-label" text="Continue" class="menu-action__label" picking-mode="Ignore" />
                                     <ui:Label name="continue-caption" text="No saved games yet" class="caption menu-action__caption" picking-mode="Ignore" />
                                 </ui:Button>
+                                <ui:Button name="achievements" class="mogul-button menu-action">
+                                    <ui:Label name="achievements-label" text="Achievements" class="menu-action__label" picking-mode="Ignore" />
+                                    <ui:Label name="achievements-caption" text="Feats kept across every game" class="caption menu-action__caption" picking-mode="Ignore" />
+                                </ui:Button>
                                 <ui:Button name="settings" class="mogul-button menu-action">
                                     <ui:Label name="settings-label" text="Settings" class="menu-action__label" picking-mode="Ignore" />
                                     <ui:Label name="settings-caption" text="Theme, display and UI scale" class="caption menu-action__caption" picking-mode="Ignore" />
@@ -59,6 +64,8 @@
                 </ui:VisualElement>
                 <ui:Label name="version" text="v0.0.0-dev" class="caption main-menu__version" picking-mode="Ignore" focusable="false" />
                 <ui:VisualElement name="overlay" class="overlay" picking-mode="Ignore" />
+                <!-- The Achievements panel (game-play-achievements design §9): full height over the menu, inside the safe area; hidden until opened. -->
+                <ui:Instance template="AchievementsPanel" name="achievements-instance" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none;" />
             </ui:VisualElement>
         </mogul:SafeAreaContainer>
         <ui:Instance template="MessagePanel" name="message-panel-instance" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0;" />

@@ -9,10 +9,10 @@ using UnityEngine.UIElements;
 namespace Mogul.UI.MainMenu
 {
     /// <summary>
-    /// The title screen: MOGUL title and the actions New game, Continue, Settings and Quit, centred on a panel
+    /// The title screen: MOGUL title and the actions New game, Continue, Achievements, Settings and Quit, centred on a panel
     /// over the layered, slowly moving background, with the game version in the bottom-right corner.
     /// Continue is disabled with a reason until a save exists; Quit is absent where apps do not quit.
-    /// Up/Down move focus between enabled actions; Enter activates; Escape closes settings.
+    /// Up/Down move focus between enabled actions; Enter activates; Escape closes settings or the Achievements panel.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     [DefaultExecutionOrder(-1000)] // attach the shared panel before UIDocument enables
@@ -27,11 +27,16 @@ namespace Mogul.UI.MainMenu
         private AppRoot _app;
         private VisualElement _actions;
         private Button _settingsButton;
+        private Button _achievementsButton;
+        private VisualElement _mainMenu;
         private bool _leaving;
 
         public VisualElement Root => _document != null ? _document.rootVisualElement : null;
         public SettingsPanel SettingsPanel { get; private set; }
         public MainMenuBackground Background { get; private set; }
+
+        /// <summary>The Achievements panel (game-play-achievements design §9).</summary>
+        public AchievementsPanel Achievements { get; private set; }
 
         private void Awake()
         {
@@ -49,6 +54,8 @@ namespace Mogul.UI.MainMenu
             var newGame = root.Q<Button>("new-game");
             var continueButton = root.Q<Button>("continue");
             _settingsButton = root.Q<Button>("settings");
+            _achievementsButton = root.Q<Button>("achievements");
+            _mainMenu = root.Q("main-menu");
             var quit = root.Q<Button>("quit");
 
             newGame.clicked += StartNewGame;
@@ -62,6 +69,10 @@ namespace Mogul.UI.MainMenu
             root.Q<Label>("continue-caption").text = hasSave ? ContinueCaptionWithSave : ContinueCaptionNoSave;
 
             _settingsButton.clicked += OpenSettings;
+            Achievements = new AchievementsPanel(root, _app.Achievements);
+            Achievements.Closed += OnAchievementsClosed;
+            _achievementsButton.clicked += OpenAchievements;
+            ShowAchievementsCount();
             ShowLoadError();
 
             if (_app.Platform.SupportsQuit)
@@ -109,6 +120,11 @@ namespace Mogul.UI.MainMenu
             }
 
             SettingsPanel?.Close();
+            if (Achievements != null)
+            {
+                Achievements.Closed -= OnAchievementsClosed; // the menu is gone; only stop following the profile
+                Achievements.Close();
+            }
         }
 
         private void StartNewGame()
@@ -165,8 +181,35 @@ namespace Mogul.UI.MainMenu
             _settingsButton.Focus();
         }
 
+        /// <summary>The Achievements caption shows the unlocked count ("7 / 24 unlocked"), like the panel's title bar.</summary>
+        private void ShowAchievementsCount() =>
+            Root.Q<Label>("achievements-caption").text = AchievementsPanel.CountText(_app.Achievements.UnlockedCount, _app.Achievements.Catalogue.Count);
+
+        /// <summary>The panel covers the menu: the menu panel is hidden and its actions leave the focus order until Back.</summary>
+        private void OpenAchievements()
+        {
+            SetActionsFocusable(false);
+            _mainMenu.style.display = DisplayStyle.None;
+            Achievements.Open();
+        }
+
+        private void OnAchievementsClosed()
+        {
+            _mainMenu.style.display = DisplayStyle.Flex;
+            SetActionsFocusable(true);
+            ShowAchievementsCount();
+            _achievementsButton.Focus();
+        }
+
         private void OnNavigationCancel(NavigationCancelEvent evt)
         {
+            if (Achievements != null && Achievements.IsOpen)
+            {
+                evt.StopPropagation();
+                Achievements.Close();
+                return;
+            }
+
             if (SettingsPanel.IsOpen)
             {
                 evt.StopPropagation();

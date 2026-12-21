@@ -21,7 +21,7 @@ namespace Mogul.Tests
             Assert.AreEqual("MOGUL", Menu.Root.Q<Label>("title").text);
             Assert.IsTrue(Menu.Root.Q<Label>("title").ClassListContains("title"));
             var actions = Menu.Root.Q("actions").Children().Select(c => c.name).ToArray();
-            CollectionAssert.AreEqual(new[] { "new-game", "continue", "settings", "quit" }, actions);
+            CollectionAssert.AreEqual(new[] { "new-game", "continue", "achievements", "settings", "quit" }, actions);
         }
 
         [UnityTest]
@@ -40,7 +40,7 @@ namespace Mogul.Tests
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.MainMenuScene && Menu?.SettingsPanel != null, "MainMenu scene", 3000);
             yield return null;
             Assert.AreEqual("MOGUL", Menu.Root.Q<Label>("title").text);
-            Assert.AreEqual(4, Menu.Root.Q("actions").childCount);
+            Assert.AreEqual(5, Menu.Root.Q("actions").childCount);
         }
 
         [UnityTest]
@@ -93,7 +93,7 @@ namespace Mogul.Tests
 
             Assert.IsNull(Q("quit"));
             var actions = Menu.Root.Q("actions").Children().Select(c => c.name).ToArray();
-            CollectionAssert.AreEqual(new[] { "new-game", "continue", "settings" }, actions);
+            CollectionAssert.AreEqual(new[] { "new-game", "continue", "achievements", "settings" }, actions);
         }
 
         [UnityTest]
