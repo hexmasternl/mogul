@@ -296,10 +296,10 @@ def report():
         lines.append("")
         lines.append(f"Cable car {kind} ({spec['id']}, cabin {spec['length']} x {spec['width']} m, {spec['doors']} door(s) per side)")
         body = mesh(kind, "Cabin")
-        floor = sum(p.area for p in faces_with(body, "slate", 1.0) if abs(body.data.vertices[p.vertices[0]].co.z) < 1e-6)
+        floor = sum(p.area for p in faces_with(body, k.CABIN_IN[0], 1.0) if abs(body.data.vertices[p.vertices[0]].co.z) < 1e-6)
         lo, hi = FLOOR_RANGES[kind]
         check(lo <= floor <= hi and abs(floor - k.floor_area(kind)) < 0.05, f"cabin floor {floor:.2f} m² (spec {lo:.0f}-{hi:.0f})")
-        ceiling = [body.data.vertices[p.vertices[0]].co.z for p in faces_with(body, "cladding", -1.0)]
+        ceiling = [z for p in faces_with(body, k.CABIN_IN[0], -1.0) if (z := body.data.vertices[p.vertices[0]].co.z) < k.ROOF_TOP]
         check(2.3 <= max(ceiling) <= 2.6, f"inside height {max(ceiling):.2f} m (spec 2.3-2.6)")
         stand = points(kind, "Cabin", "Stand")
         on_floor = all(abs(p.z) < 1e-6 and abs(p.x) < spec["width"] / 2 - 0.3 and abs(p.y) < spec["length"] / 2 - 0.4 for p in stand.values())

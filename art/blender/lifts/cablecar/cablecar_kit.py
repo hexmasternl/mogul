@@ -86,6 +86,7 @@ RUBBER = lsk.RUBBER
 MOTOR = ("motor-green", "metal")
 EDGE = ("lift-yellow", "plain")
 FLOOR = ("slate", "plain")
+CABIN_IN = ("detachable-steel", "plain")   # cabin floor, inner walls and ceiling: cool dark grey behind the smoked glass
 PLATFORM_TOP = ("stone", "concrete")
 BOARD = ("steel", "metal")
 LETTER = ("snow", "plain")
@@ -564,14 +565,23 @@ def top_station(kind, lod=0):
         dk._poly(bm, [(-1.3, B - 0.0, PLATFORM_Z), (1.3, B, PLATFORM_Z), (1.3, B, PLATFORM_Z + 2.4), (-1.3, B, PLATFORM_Z + 2.4)],
                  GLASS, Vector((0, -1, 0)))
     # Flat roof = the viewing terrace: slab, fascia, railings round it, binoculars, the stair house.
+    # The slab and fascia stand 0.37 m in from the x +-8 footprint so the Heavy cap's drooping lip (0.31 m, up to
+    # 0.36 m with its jitter) overhangs the fascia and still stays inside the footprint; icicles under the fascia.
     roof = eave + 0.4
+    E = X - 0.37
     n0 = len(bm.faces)
-    dk.gbox(bm, (-X, B, eave), (X, F, roof), ROOF_SLAB, step=None)
+    dk.gbox(bm, (-E, B, eave), (E, F, roof), ROOF_SLAB, step=None)
     for f in _new_since(bm, n0):
         f.normal_update()
         if f.normal.z > 0.9:
             dk.set_tag(bm, f, ROOF)
-    dk.cbox(bm, (-X, B - 0.05, eave - 0.3), (X, F, eave + 0.05), FRAME, c=0.02, lod=lod)
+    dk.cbox(bm, (-E, B - 0.05, eave - 0.3), (E, F, eave + 0.05), FRAME, c=0.02, lod=lod)
+    ice = eave - 0.3
+    for i, (p0, p1) in enumerate((((-E - 0.06, B + 0.1, ice), (-E - 0.06, F - 0.1, ice)),
+                                  ((E + 0.06, B + 0.1, ice), (E + 0.06, F - 0.1, ice)),
+                                  ((-E + 0.1, B - 0.11, ice), (E - 0.1, B - 0.11, ice)),
+                                  ((-E + 0.1, F - 0.06, ice), (E - 0.1, F - 0.06, ice)))):
+        dk.icicles(bm, p0, p1, seed=44 + i, lod=lod)
     sx0, sx1, sy0, sy1 = -X + 0.6, -X + 3.6, B + 0.6, B + 3.8      # its Heavy lip stays inside x +-8
     dk.gbox(bm, (sx0, sy0, roof), (sx1, sy1, roof + 2.6), CLAD, step=None if lod else 1.0, skip=("-z", "+z"))
     n0 = len(bm.faces)
@@ -579,18 +589,18 @@ def top_station(kind, lod=0):
     lsk.snow_tops(bm, n0)
     dtk._flat_cap(bm, (sx0 + sx1) / 2, (sx1 - sx0) / 2 + 0.15, sy0 - 0.15, sy1 + 0.15, roof + 2.8, 41, lod)
     if lod > 0:
-        dtk._flat_cap(bm, 2.0, X - 2.4, B + 0.4, F - 0.4, roof, 42, lod)
+        dtk._flat_cap(bm, 0.0, E, B, F, roof, 42, lod)
     else:
         dk.door(bm, "right", sx1, (sy0 + sy1) / 2, roof, w=1.0, h=2.1, leaf=FRAME, frame=FRAME, handle=STEEL, glass=GLASS)
         r0 = roof
-        for p0, p1 in (((sx1 + 0.2, B + 0.25, r0), (X - 0.25, B + 0.25, r0)), ((X - 0.25, B + 0.25, r0), (X - 0.25, F - 0.25, r0)),
-                       ((X - 0.25, F - 0.25, r0), (-X + 0.25, F - 0.25, r0)), ((-X + 0.25, F - 0.25, r0), (-X + 0.25, sy1 + 0.2, r0))):
+        for p0, p1 in (((sx1 + 0.2, B + 0.25, r0), (E - 0.25, B + 0.25, r0)), ((E - 0.25, B + 0.25, r0), (E - 0.25, F - 0.25, r0)),
+                       ((E - 0.25, F - 0.25, r0), (-E + 0.25, F - 0.25, r0)), ((-E + 0.25, F - 0.25, r0), (-E + 0.25, sy1 + 0.2, r0))):
             lsk.railing(bm, p0, p1, height=1.1, lod=lod)
         for x in (-4.5, 4.5):
             lsk.frame_member(bm, (x, F - 1.2, roof), (x, F - 1.2, roof + 1.1), 0.1, 0.1, STEEL, seams=0)
             dk.cbox(bm, (x - 0.25, F - 1.4, roof + 1.1), (x + 0.25, F - 0.9, roof + 1.4), BINOCULAR, c=0.03)
-        # terrace snow: the flat cap over the open terrace (Heavy)
-        dtk._flat_cap(bm, 2.0, X - 2.4, B + 0.4, F - 0.4, roof, 42, lod)
+        # terrace snow: the flat cap over the whole roof slab, its lip over the fascia (Heavy)
+        dtk._flat_cap(bm, 0.0, E, B, F, roof, 42, lod)
     name_board(bm, 0.0, F - 0.2, eave - 1.45, +1, lod)
     pts.update(saddle_rails(bm, -6.8, 0.4, eave, lod))
     for s in (-1, 1):
@@ -902,7 +912,7 @@ def cabin_body(kind, lod=0):
     inner = rounded(a - 0.04, b - 0.04, CORNER_R - 0.04, seg, extra)
     gap = lambda i: _door_gap(ring, i, a, spans)
     # Floor: walkable top (the floor area), underframe sides and bottom.
-    ring_cap(bm, ring, 0.0, FLOOR)
+    ring_cap(bm, ring, 0.0, CABIN_IN)
     ring_cap(bm, ring, -FLOOR_T, STEEL, up=False)
     ring_band(bm, ring, -FLOOR_T, 0.0, STEEL)
     # Walls: lower panels, glass band, upper band; inside faces 4 cm in.
@@ -917,9 +927,12 @@ def cabin_body(kind, lod=0):
     ring_annulus(bm, edge, roof_ring, ROOF_TOP - 0.2, RED, zi=ROOF_TOP)
     ring_cap(bm, roof_ring, ROOF_TOP, CLAD)
     if lod == 0:
-        ring_band(bm, inner, 0.0, WALL_LOW, CLAD_IN, inward=True, skip=lambda i: _door_gap(inner, i, a - 0.04, spans))
-        ring_band(bm, inner, GLASS_TOP, CEILING, CLAD_IN, inward=True)
-    ring_cap(bm, inner, CEILING, ("cladding", "plain"), up=False)
+        ring_band(bm, inner, 0.0, WALL_LOW, CABIN_IN, inward=True, skip=lambda i: _door_gap(inner, i, a - 0.04, spans))
+        ring_band(bm, inner, GLASS_TOP, CEILING, CABIN_IN, inward=True)
+    else:
+        # LOD1 has no inner walls: close the window band from inside with a dark back face (no lit-interior look).
+        ring_band(bm, inner, WALL_LOW, GLASS_TOP, FRAME, inward=True)
+    ring_cap(bm, inner, CEILING, CABIN_IN, up=False)
     if lod == 0:
         # Sill and head rails round the window band, posts at the corners, the door jambs and every <= 1.5 m.
         outer = rounded(a + 0.03, b + 0.03, CORNER_R + 0.03, seg, extra)

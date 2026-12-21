@@ -5,11 +5,11 @@ Triangles of Review_100_BaseStation against the cablecar-station budget (look-an
   LOD0  Review_100_BaseStation_3_LOD0                 936
   LOD0  Review_100_BaseStation_4_LOD0               2,104
   LOD0  Review_100_BaseStation_5_LOD0                 464
-  LOD1  Review_100_BaseStation_10_LOD1                258
+  LOD1  Review_100_BaseStation_10_LOD1                290
   LOD1  Review_100_BaseStation_11_LOD1                 16
   LOD1  Review_100_BaseStation_6_LOD1               1,706
   LOD1  Review_100_BaseStation_7_LOD1                   4
   LOD1  Review_100_BaseStation_8_SnowCap_LOD1         320
   LOD1  Review_100_BaseStation_9_LOD1                  88
 LOD0 total 23,604 / 24,000  within budget (98 %)
-LOD1 total 2,392 / 7,200  within budget (33 %)
+LOD1 total 2,424 / 7,200  within budget (34 %)
