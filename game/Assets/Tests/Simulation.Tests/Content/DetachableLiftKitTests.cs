@@ -210,7 +210,7 @@ namespace Mogul.Tests.Content
         [Test]
         public void Models_UseOnlyTheDetailRoofAndCoverMaterials_AtScaleOne()
         {
-            var allowed = new[] { ModelImport.DetailMaterialPath, ModelImport.CoverMaterialPath }
+            var allowed = new[] { ModelImport.DetailMaterialPath, ModelImport.ChairCoverMaterialPath }
                 .Concat(((BuildingSnowLevel[])System.Enum.GetValues(typeof(BuildingSnowLevel))).Select(BuildingContent.RoofDetailMaterialPath)).ToArray();
             foreach (var (kit, part) in AllParts)
             {
@@ -236,7 +236,7 @@ namespace Mogul.Tests.Content
                 }
             }
 
-            var cover = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.CoverMaterialPath);
+            var cover = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.ChairCoverMaterialPath);
             Assert.AreSame(cover, Info.Cover);
             Assert.AreEqual(ModelImport.DetailMaterialPath, AssetDatabase.GetAssetPath(Info.Palette), "towers and chairs draw with the palette detail material");
             Assert.IsTrue(Info.Palette.enableInstancing, "chairs are drawn instanced");

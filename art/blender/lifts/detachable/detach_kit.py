@@ -1,13 +1,13 @@
 """Detachable chair lift kit at the look-and-feel detail level (game-art-detail-detachable-lifts design D1-D9;
 look-and-feel §7.2): terminals, bullwheels, tower pieces and chairs in every bar and cover pose for the Detachable
 Quad, Six and Eight, on the foundation's detail kit (`dk`), the shared lift-station kit (`lsk`), the shared lift-line
-kit (`llk`) and the fixed-grip chair lift parts (`ck`: operator hut on its base, machine-house gable roof with its
+kit (`llk`) and the fixed-grip chair lift parts (`ck`: the machine-house gable roof with its
 Heavy cap). Only what is detachable-specific lives here: the long clad terminal shell with its curved roof, rail and
 conveyor, the garage door, the tensioning carriage, the heavier tower heads and mast and the chairs with covers.
 
 Run inside Blender with art/blender, art/blender/lifts, art/blender/lifts/chair and art/blender/lifts/detachable on
 sys.path. Every part function returns detail-kit bmeshes; `build_detachable.py` finishes, bakes and exports them.
-Cover faces carry the COVER_LAYER face flag; the build moves them into the MogulCoverGlass slot (the only
+Cover faces carry the COVER_LAYER face flag; the build moves them into the MogulChairCover slot (the only
 transparent material).
 
 Frame (Blender, exported as is): 1 unit = 1 m, +Y up the line (Unity +Z), +X towards the up cable (Unity +X), Z up.
@@ -50,7 +50,7 @@ MAST_FACE = MAST_RADIUS * math.cos(math.pi / MAST_SIDES)
 
 COVER = "COVER"
 COVER_LAYER = "mogul_cover"
-COVER_MATERIAL = "MogulCoverGlass"
+COVER_MATERIAL = "MogulChairCover"
 
 PAINT = ("detachable-steel", "metal")
 GALV = lsk.GALV
@@ -346,6 +346,124 @@ def _shell(bm, gauge, direction, seed, lod):
     return y0, y1, c
 
 
+def _flat_cap(bm, cx, half, ya, yb, z, seed, lod):
+    """The Heavy cap on a flat cabin roof whose top is at `z`: CAP_T thick, slightly domed, lofted along Y with the
+    drooping lip of look-and-feel §8.5 over both long (X) edges; inner stations jittered, the end stations shrunk.
+    LOD1: one loft of two stations."""
+    import random
+    rng = random.Random(seed)
+    cap = dk.CAP_T
+    if lod == 0:
+        nose = [(0.02, -0.03), (0.16, -0.13), (0.27, -0.10), (0.31, 0.05), (0.24, cap * 0.75)]
+    else:
+        nose = [(0.14, -0.08), (0.31, 0.1)]
+
+    def profile(jitter):
+        def lip(sgn):
+            out = []
+            for ds, dz in nose:
+                if jitter:
+                    ds += rng.uniform(-0.03, 0.05)
+                    dz += rng.uniform(-0.05, 0.03)
+                out.append((cx + sgn * (half + ds), z + dz))
+            return out
+        top = [(cx + half, z + cap * 0.95), (cx, z + cap + 0.03), (cx - half, z + cap * 0.95)]
+        return [(cx + half, z), *lip(1), *top, *reversed(lip(-1)), (cx - half, z)]
+
+    stations = 6 if lod == 0 else 2
+    profs, ys = [], []
+    for i in range(stations):
+        ys.append(ya + 0.05 + (yb - ya - 0.1) * i / (stations - 1))
+        prof = profile(lod == 0 and 0 < i < stations - 1)
+        if lod == 0 and i in (0, stations - 1):
+            prof = [(cx + (s - cx) * 0.97, z + (zz - z) * 0.9 - 0.06) for s, zz in prof]
+        profs.append(prof)
+    return profile_loft(bm, profs, ys, dk.SNOW)
+
+
+def _cabin(bm, x0, x1, y0, y1, door_side, glazed_sides, seed, lod):
+    """The glazed operator cabin (design D2, look-and-feel §7.2) on its concrete base with steps at the door: steel
+    walls in the cladding with raised panel seams, a glazing band 1.0-2.2 m above the floor on `glazed_sides` (dark
+    cab glass of the `glass` kind, opaque, set 11 cm back, painted mullions about every metre, sill and head; never
+    lit, window seed 0), the door with the lamp above it (the shared parts), a flat roof slab whose top collects snow
+    with a painted fascia, its Heavy cap with the drooping lip and icicles under both long eaves. LOD1: walls, band
+    glass and sill, door leaf, lamp, slab and a two-station cap."""
+    a = (y0 + y1) / 2 if door_side in ("left", "right") else (x0 + x1) / 2
+    n0 = len(bm.faces)
+    z0 = lsk.concrete_base(bm, (x0, y0, 0.0), (x1, y1, 0.4), plinth_h=0.12, steps=[(door_side, a, 1.0)], lod=lod)
+    lsk.snow_tops(bm, n0, min_z=0.2)
+    wx0, wx1, wy0, wy1 = x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1
+    zt = z0 + 2.6
+    b0, b1 = z0 + 1.0, z0 + 2.2
+    door_w, door_h = 0.9, 2.05
+    gd = 0.11
+    walls = {"front": (wy0, wx0, wx1), "back": (wy1, wx0, wx1), "left": (wx0, wy0, wy1), "right": (wx1, wy0, wy1)}
+    for side, (pos, a0, a1) in walls.items():
+        openings, bands, door_a = [], [], None
+        if side == door_side:
+            door_a = a1 - 0.75 if side in glazed_sides else (a0 + a1) / 2
+            openings.append((door_a, door_w, z0, z0 + door_h))
+        if side in glazed_sides:
+            g0 = a0 + 0.25
+            g1 = door_a - door_w / 2 - 0.25 if door_a is not None else a1 - 0.25
+            if g1 - g0 > 0.5:
+                bands.append((g0, g1))
+                openings.append(((g0 + g1) / 2, g1 - g0, b0, b1))
+        dk.wall(bm, side, pos, a0, a1, z0, zt, openings, CLADDING, reveal=gd, reveal_tag=PAINT, lod=lod)
+        if door_a is not None:
+            dk.door(bm, side, pos, door_a, z0, w=door_w, h=door_h, leaf=DOOR, frame=PAINT, handle=STEEL,
+                    glass=lsk.HUT_GLASS, lod=lod)
+            lsk.lamp(bm, side, pos, door_a, z0 + door_h + 0.24, lod=lod)
+        p = lambda aa, zz, dd, s=side, q=pos: dk.wall_point(s, q, aa, zz, dd)
+        for g0, g1 in bands:
+            dk._poly(bm, [p(g0, b0, -gd), p(g1, b0, -gd), p(g1, b1, -gd), p(g0, b1, -gd)], lsk.HUT_GLASS, dk.OUT[side])
+            dk.wbox(bm, side, pos, g0 - 0.06, g1 + 0.06, b0 - 0.06, b0, -gd, 0.07, PAINT, c=0.01, lod=lod)
+            if lod == 0:
+                n = max(1, round((g1 - g0) / 1.0))
+                for i in range(1, n):
+                    m = g0 + (g1 - g0) * i / n
+                    dk.wbox(bm, side, pos, m - 0.03, m + 0.03, b0, b1, -gd, -gd + 0.06, PAINT)
+                dk.wbox(bm, side, pos, g0 - 0.04, g1 + 0.04, b1, b1 + 0.06, 0.0, 0.03, PAINT)
+        if lod == 0:
+            # raised panel seams about every 1.1 m, broken around the openings
+            n = max(2, round((a1 - a0) / 1.1))
+            for i in range(1, n):
+                m = a0 + (a1 - a0) * i / n
+                cuts = sorted((b, t) for c, w, b, t in openings if abs(m - c) < w / 2 + 0.08)
+                zs, z = [], z0 + 0.02
+                for b, t in cuts:
+                    if b - z > 0.1:
+                        zs.append((z, b - 0.02))
+                    z = max(z, t + 0.08)
+                if zt - 0.02 - z > 0.1:
+                    zs.append((z, zt - 0.02))
+                for za, zb in zs:
+                    dk.wbox(bm, side, pos, m - 0.015, m + 0.015, za, zb, 0.0, 0.012, CLADDING)
+    if lod == 0:
+        for x in (wx0, wx1):
+            for y in (wy0, wy1):
+                dk.cbox(bm, (x - 0.05, y - 0.05, z0), (x + 0.05, y + 0.05, zt), PAINT, c=0.01)
+    # flat roof slab (top on the snow-collecting roof slot) with a painted fascia standing 3 cm proud of it
+    over, t = 0.3, 0.2
+    xa, xb, ya, yb = wx0 - over, wx1 + over, wy0 - over, wy1 + over
+    n1 = len(bm.faces)
+    dk.cbox(bm, (xa, ya, zt), (xb, yb, zt + t), ROOF_SLAB, c=0.0)
+    for f in dk._since(bm, n1):
+        f.normal_update()
+        if f.normal.z > 0.9:
+            dk.set_tag(bm, f, ROOF)
+    fz0, fz1, f = zt - 0.08, zt + t + 0.03, 0.04
+    if lod == 0:
+        dk.cbox(bm, (xa - f, ya - f, fz0), (xa, yb + f, fz1), PAINT, c=0.0)
+        dk.cbox(bm, (xb, ya - f, fz0), (xb + f, yb + f, fz1), PAINT, c=0.0)
+        dk.cbox(bm, (xa, ya - f, fz0), (xb, ya, fz1), PAINT, c=0.0)
+        dk.cbox(bm, (xa, yb, fz0), (xb, yb + f, fz1), PAINT, c=0.0)
+    # Heavy snow: the cap with its lip over the long eaves, icicles under them
+    _flat_cap(bm, (xa + xb) / 2, (xb - xa) / 2 + (f if lod == 0 else 0.0), ya, yb, zt + t, seed, lod)
+    for i, x in enumerate((xa - f - 0.02, xb + f + 0.02)):
+        dk.icicles(bm, (x, ya + 0.1, fz0), (x, yb - 0.1, fz0), seed=seed + i, lod=lod)
+
+
 def _machine_room(bm, x0, x1, y0, y1, door_side, seed, lod):
     """The steel-clad machine room on its concrete base with steps, a service door, a louvred vent and a pitched
     roof (the chair lifts' gable roof with its Heavy cap)."""
@@ -423,7 +541,7 @@ def base_terminal(gauge, lod=0):
     lsk.railing(bm, (r - 1.7, 1.2, 0.0), (r - 1.7, 6.8, 0.0), lod=lod)
     # the maze on the up side, its exit next to the loading zone's entry
     lsk.maze(bm, r + 1.9, r + 7.6, -4.2, 3, lane_w=0.95, open_end="x0", lod=lod)
-    ck._hut(bm, r + 2.4, r + 5.2, -0.6, 2.8, "right", ("left", "front", "back"), 71, "right", lod)
+    _cabin(bm, r + 2.4, r + 5.2, -0.6, 2.8, "right", ("left", "front", "back"), 71, lod)
     if lod == 0:
         lsk.lift_sign(bm, sign, r + 4.6, -4.9, lod=lod)
     else:
@@ -458,7 +576,7 @@ def top_terminal(gauge, lod=0):
         dk._poly(bm, [(x0, y, -0.6), (x1, y, zr - 0.6), (x1, y, zr - 0.08), (x0, y, -0.08)], lsk.TRIM, Vector((0, out, 0)))
         lsk.railing(bm, (x0, y - out * 0.05, 0.0), (x1, y - out * 0.05, zr), lod=lod)
     lsk.railing(bm, (r - 1.5, ya - 0.05, 0.0), (x0, ya - 0.05, 0.0), lod=lod)
-    ck._hut(bm, -(c + 3.4), -(c + 0.6), -4.2, -0.8, "front", ("right", "front", "back"), 83, "front", lod)
+    _cabin(bm, -(c + 3.4), -(c + 0.6), -4.2, -0.8, "front", ("left", "right", "front", "back"), 83, lod)
     if lod == 0:
         lsk.lift_sign(bm, sign, -(c + 2.0), -7.0, lod=lod)
     else:

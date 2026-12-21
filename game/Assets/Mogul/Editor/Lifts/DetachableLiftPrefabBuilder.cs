@@ -13,7 +13,7 @@ namespace Mogul.Editor.Lifts
 {
     /// <summary>
     /// Mogul ▸ Build detachable lift prefabs (detachable task 4.7, game-art-detail-detachable-lifts 4.1): makes sure
-    /// MogulCoverGlass exists and the kit is
+    /// MogulChairCover exists and the kit is
     /// imported with it, saves a prefab per terminal (with the buildings' snow switch) and bullwheel in
     /// Content/Prefabs/Lifts/Detachable, and fills the
     /// DetachableLiftModelInfo with the tower and chair meshes, the cover submesh and the sitting points.
@@ -63,18 +63,18 @@ namespace Mogul.Editor.Lifts
                 .OrderBy(t => t.name).Select(t => model.transform.InverseTransformPoint(t.position)).ToArray();
         }
 
-        /// <summary>The submesh index of the cover in a cover pose's LOD0 (its renderer material named MogulCoverGlass).</summary>
+        /// <summary>The submesh index of the cover in a cover pose's LOD0 (its renderer material named MogulChairCover).</summary>
         public static int CoverSubmesh(string kit, string part)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(kit, part));
             var renderer = model.GetComponentsInChildren<MeshRenderer>(true).First(r => r.name.EndsWith("_LOD0"));
-            return Array.FindIndex(renderer.sharedMaterials, m => m != null && m.name == ModelImport.CoverMaterialName);
+            return Array.FindIndex(renderer.sharedMaterials, m => m != null && m.name == ModelImport.ChairCoverMaterialName);
         }
 
         [MenuItem("Mogul/Build detachable lift prefabs")]
         public static void Build()
         {
-            var cover = ModelImport.EnsureCoverMaterial();
+            var cover = ModelImport.EnsureChairCoverMaterial();
             ReimportWithCover();
             Directory.CreateDirectory(PrefabFolder);
             var kits = new List<DetachableLiftModelInfo.Kit>();
@@ -139,7 +139,7 @@ namespace Mogul.Editor.Lifts
             Debug.Log($"[DetachableLifts] {kits.Count} kits in {InfoPath}");
         }
 
-        /// <summary>Re-imports the kit's models whose cover material is not yet remapped to MogulCoverGlass.</summary>
+        /// <summary>Re-imports the kit's models whose cover material is not yet remapped to MogulChairCover.</summary>
         private static void ReimportWithCover()
         {
             foreach (var (_, kit) in Types)
@@ -148,7 +148,7 @@ namespace Mogul.Editor.Lifts
                 {
                     var path = ModelPath(kit, part);
                     if (AssetImporter.GetAtPath(path) is ModelImporter importer
-                        && !importer.GetExternalObjectMap().Any(e => e.Key.name == ModelImport.CoverMaterialName))
+                        && !importer.GetExternalObjectMap().Any(e => e.Key.name == ModelImport.ChairCoverMaterialName))
                     {
                         AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
                     }

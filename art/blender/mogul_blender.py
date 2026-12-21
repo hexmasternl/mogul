@@ -34,7 +34,7 @@ SWATCHES = [
     # Fixed-grip chairlifts (assets-chair-lift-elements task 4.5): steel, seat cushion, counterweight
     "chair-steel", "cushion", "counterweight",
     # Detachable chairlifts (assets-detachable-chair-lift-models task 4.5): steel, seat padding, conveyor tyre,
-    # terminal cladding. Chair covers use the extra transparent material MogulCoverGlass (smoked orange, no shadows).
+    # terminal cladding. Chair covers use the extra transparent material MogulChairCover (smoked grey, no shadows).
     "detachable-steel", "seat-padding", "tyre", "cladding",
     # Service buildings and vehicles (game-play-build-service-buildings task 3.1): groomer red, rescue sled orange
     # and dark cab glass. Concrete grey and rubber black reuse "concrete" and "rubber".

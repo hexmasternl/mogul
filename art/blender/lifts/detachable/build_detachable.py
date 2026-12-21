@@ -12,7 +12,7 @@ MastSegment_L for the shared mast piece) with children ..._LOD0 and ..._LOD1, fi
 roof on MogulDetailRoof). Terminals also carry ..._SnowCap_LOD0/1 (Heavy snow: the curved roof cap with its lip, the
 cabin and machine-room caps, rolls on railings, maze and sign, icicles under the cabin eaves) and ..._Sign_LOD0/1
 (the lift sign's number quads, which the game re-points at the lift's number). Chairs carry SitPoint_1..n empties
-and, in the cover poses, the cover glass in its own last slot, MogulCoverGlass. Tower_Foundation is the fixed-grip
+and, in the cover poses, the cover glass in its own last slot, MogulChairCover. Tower_Foundation is the fixed-grip
 kit's (ChairLift_Tower_Foundation), reused as is; the mast segment is a unit piece, not baked.
 """
 import math
@@ -108,7 +108,7 @@ def triangulate(bm):
 
 
 def cover_material():
-    """Viewport/render stand-in for MogulCoverGlass (Unity remaps it by name): smoked grey-brown tint, see-through
+    """Viewport/render stand-in for MogulChairCover (Unity remaps it by name): smoked grey-brown tint, see-through
     (design D6: darker than the old orange so the frame does the work)."""
     mat = bpy.data.materials.get(k.COVER_MATERIAL) or bpy.data.materials.new(k.COVER_MATERIAL)
     mat.use_nodes = True
@@ -125,7 +125,7 @@ def cover_material():
 
 
 def cover_slot(obj):
-    """Moves the faces flagged by detach_kit.mark_cover into the last slot, MogulCoverGlass; drops unused slots."""
+    """Moves the faces flagged by detach_kit.mark_cover into the last slot, MogulChairCover; drops unused slots."""
     mesh = obj.data
     attr = mesh.attributes.get(k.COVER_LAYER)
     if attr is None or not any(a.value for a in attr.data):

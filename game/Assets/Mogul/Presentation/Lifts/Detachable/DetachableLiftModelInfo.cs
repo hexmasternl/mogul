@@ -99,7 +99,7 @@ namespace Mogul.Presentation.Lifts.Detachable
             set => _cable = value;
         }
 
-        /// <summary>MogulCoverGlass: the transparent, shadowless chair cover material.</summary>
+        /// <summary>MogulChairCover: the transparent, shadowless chair cover material.</summary>
         public Material Cover
         {
             get => _cover;

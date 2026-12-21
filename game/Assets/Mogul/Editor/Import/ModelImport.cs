@@ -24,6 +24,7 @@ namespace Mogul.Editor.Import
         public const string BuildingPrefabFolder = "Assets/Mogul/Content/Prefabs/Buildings/";
         public const string LiftsFolder = ModelsFolder + "Lifts/";
         public const string GondolaFolder = LiftsFolder + "Gondola/";
+        public const string DetachableFolder = LiftsFolder + "Detachable/";
         public const string HotelsFolder = BuildingsFolder + "Hotels/";
         public const string SkiSchoolFolder = ModelsFolder + "Services/SkiSchool/";
         public const string VisitorsFolder = ModelsFolder + "Characters/Visitors/";
@@ -122,8 +123,14 @@ namespace Mogul.Editor.Import
 
         public static string RoofMaterialPath(string name) => MaterialsFolder + name + ".mat";
 
-        /// <summary>The see-through chair cover material (detachable chairlifts), by Blender material name.</summary>
+        /// <summary>The shared tinted see-through glass of the cable car cabins, by Blender material name.</summary>
         public const string CoverMaterialName = "MogulCoverGlass";
+
+        /// <summary>
+        /// The see-through chair cover material of the detachable chairlifts, by Blender material name: their own
+        /// smoked grey, so the cable car keeps its orange-tinted MogulCoverGlass (game-art-detail-detachable-lifts D6).
+        /// </summary>
+        public const string ChairCoverMaterialName = "MogulChairCover";
 
         /// <summary>The shared tinted see-through gondola cabin window material, by Blender material name.</summary>
         public const string CabinGlassMaterialName = "MogulCabinGlass";
@@ -141,8 +148,13 @@ namespace Mogul.Editor.Import
 
         public const string CoverMaterialPath = MaterialsFolder + CoverMaterialName + ".mat";
 
+        /// <summary>Smoked orange, partly see-through (sRGB, alpha).</summary>
+        public static readonly Color CoverColour = new Color(0.78f, 0.36f, 0.1f, 0.42f);
+
+        public const string ChairCoverMaterialPath = MaterialsFolder + ChairCoverMaterialName + ".mat";
+
         /// <summary>Neutral smoked grey, partly see-through (sRGB, alpha; game-art-detail-detachable-lifts design D6).</summary>
-        public static readonly Color CoverColour = new Color(0.36f, 0.33f, 0.3f, 0.5f);
+        public static readonly Color ChairCoverColour = new Color(0.36f, 0.33f, 0.3f, 0.5f);
 
         /// <summary>
         /// Screen-relative heights where each LOD hands over: full model up close, LOD1 in the middle
@@ -238,6 +250,13 @@ namespace Mogul.Editor.Import
             if (cover != null)
             {
                 model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), CoverMaterialName), cover);
+            }
+
+            // Only the detachable chairs carry it, so no other model's import settings change.
+            var chairCover = assetPath.StartsWith(DetachableFolder) ? AssetDatabase.LoadAssetAtPath<Material>(ChairCoverMaterialPath) : null;
+            if (chairCover != null)
+            {
+                model.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), ChairCoverMaterialName), chairCover);
             }
 
             // Converted models (game-art-detail-foundation 3.4): every MogulDetail_<kind> review material is the one
@@ -474,20 +493,27 @@ namespace Mogul.Editor.Import
             return material;
         }
 
+        /// <summary>Creates the cable car's cover glass material if it is missing (see <see cref="EnsureTransparent"/>).</summary>
+        public static Material EnsureCoverMaterial() => EnsureTransparent(CoverMaterialName, CoverMaterialPath, CoverColour);
+
+        /// <summary>Creates the detachable chairs' cover material if it is missing (see <see cref="EnsureTransparent"/>).</summary>
+        public static Material EnsureChairCoverMaterial() =>
+            EnsureTransparent(ChairCoverMaterialName, ChairCoverMaterialPath, ChairCoverColour);
+
         /// <summary>
-        /// Creates the chair cover material if it is missing: URP Lit, transparent (alpha blended, no depth write),
+        /// Creates a cover material if it is missing: URP Lit, transparent (alpha blended, no depth write),
         /// both faces, low smoothness, no shadow caster pass, so the covers tint the view without casting shadows.
         /// </summary>
-        public static Material EnsureCoverMaterial()
+        private static Material EnsureTransparent(string name, string path, Color colour)
         {
-            var existing = AssetDatabase.LoadAssetAtPath<Material>(CoverMaterialPath);
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (existing != null)
             {
                 return existing;
             }
 
-            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = CoverMaterialName };
-            material.SetColor("_BaseColor", CoverColour);
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            material.SetColor("_BaseColor", colour);
             material.SetFloat("_Smoothness", 0.25f);
             material.SetFloat("_Surface", 1f);
             material.SetFloat("_Blend", 0f);
@@ -502,7 +528,7 @@ namespace Mogul.Editor.Import
             material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             material.SetShaderPassEnabled("ShadowCaster", false);
             material.enableInstancing = true;
-            AssetDatabase.CreateAsset(material, CoverMaterialPath);
+            AssetDatabase.CreateAsset(material, path);
             AssetDatabase.SaveAssets();
             return material;
         }
@@ -602,6 +628,7 @@ namespace Mogul.Editor.Import
             EnsureImpostorMaterial();
             EnsureRoofMaterials();
             EnsureCoverMaterial();
+            EnsureChairCoverMaterial();
 
             BuildPrefabs(NatureFolder, NaturePrefabFolder);
             BuildPrefabs(BuildingsFolder, BuildingPrefabFolder);
