@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Mogul.Simulation.Views;
 
 namespace Mogul.Simulation.Achievements
 {
@@ -10,7 +12,7 @@ namespace Mogul.Simulation.Achievements
     /// what the profile does not have yet. Nothing is evaluated while a save is restored, without a profile, or in a
     /// game that is not eligible.
     /// </summary>
-    public sealed class AchievementSystem
+    public sealed class AchievementSystem : INotificationFeed
     {
         [Mogul.Simulation.Saving.NotSaved("The catalogue is a rule of the game.")]
         private readonly IReadOnlyList<AchievementDefinition> _catalogue;
@@ -21,12 +23,18 @@ namespace Mogul.Simulation.Achievements
         [Mogul.Simulation.Saving.NotSaved("The real clock for unlock dates; unlocks are stored in the player profile, not the save.")]
         private readonly Func<DateTime> _utcNow;
 
+        [Mogul.Simulation.Saving.NotSaved("The session's clock.")]
+        private readonly Func<long> _gameNow;
+
         /// <param name="utcNow">The real-world clock for unlock dates; <see cref="DateTime.UtcNow"/> when null.</param>
-        public AchievementSystem(IReadOnlyList<AchievementDefinition> catalogue, AchievementContext context, Func<DateTime> utcNow = null)
+        /// <param name="gameNow">The game time notifications are raised at; 0 when null.</param>
+        public AchievementSystem(IReadOnlyList<AchievementDefinition> catalogue, AchievementContext context, Func<DateTime> utcNow = null,
+            Func<long> gameNow = null)
         {
             _catalogue = catalogue ?? throw new ArgumentNullException(nameof(catalogue));
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _utcNow = utcNow ?? (() => DateTime.UtcNow);
+            _gameNow = gameNow ?? (() => 0L);
         }
 
         /// <summary>The achievements in evaluation order.</summary>
@@ -116,10 +124,79 @@ namespace Mogul.Simulation.Achievements
 
             if (unlocked.Count > 0)
             {
+                Notify(unlocked);
                 Unlocked?.Invoke(unlocked);
             }
 
             return unlocked;
+        }
+   
+        /// <summary>The first id of achievement notifications (maintenance 1 million, others 2–5 million).</summary>
+        public const long FirstNotificationId = 6_000_000;
+
+        /// <summary>More unlocks than this in one evaluation raise one combined notification.</summary>
+        public const int MaxSingleNotifications = 3;
+
+        [Mogul.Simulation.Saving.NotSaved("Notification ids only need to be unique within the run's notification history, which is not saved.")]
+        private long _nextNotificationId = FirstNotificationId;
+
+        /// <summary>"Achievement unlocked: …" and "&lt;N&gt; achievements unlocked" (achievements "Unlock notification").</summary>
+        /// <remarks>Notifications raised while nobody listens wait and go to the first listener.</remarks>
+        public event Action<Notification> Raised
+        {
+            add
+            {
+                _raised += value;
+                if (_raised != null && _waiting.Count > 0)
+                {
+                    var waiting = _waiting.ToArray();
+                    _waiting.Clear();
+                    foreach (var n in waiting)
+                    {
+                        _raised.Invoke(n);
+                    }
+                }
+            }
+            remove => _raised -= value;
+        }
+
+        private Action<Notification> _raised;
+
+        [Mogul.Simulation.Saving.NotSaved("Notifications raised before the HUD listens; delivered when it connects.")]
+        private readonly List<Notification> _waiting = new List<Notification>();
+
+        public static string UnlockedTitle(AchievementDefinition a) => "Achievement unlocked: " + a.Name;
+
+        public static string ManyUnlockedTitle(int count) => count + " achievements unlocked";
+
+        /// <summary>One Info notification per unlock (title and description, no action), or one listing the names for more than 3.</summary>
+        private void Notify(IReadOnlyList<AchievementDefinition> unlocked)
+        {
+            var now = _gameNow();
+            if (unlocked.Count <= MaxSingleNotifications)
+            {
+                foreach (var a in unlocked)
+                {
+                    Raise(new Notification(_nextNotificationId++, NotificationSeverity.Info, UnlockedTitle(a), a.Description, now));
+                }
+
+                return;
+            }
+
+            var names = string.Join("\n", unlocked.Select(a => "• " + a.Name));
+            Raise(new Notification(_nextNotificationId++, NotificationSeverity.Info, ManyUnlockedTitle(unlocked.Count), names, now));
+        }
+
+        private void Raise(Notification notification)
+        {
+            if (_raised != null)
+            {
+                _raised.Invoke(notification);
+            }
+            else
+            {
+                _waiting.Add(notification);
+            }
         }
     }
 }

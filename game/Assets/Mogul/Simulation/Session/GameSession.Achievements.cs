@@ -48,7 +48,7 @@ namespace Mogul.Simulation.Session
         private void InitAchievements()
         {
             Bank.LoanRepaid += CountLoanRepaid;
-            _achievements = new AchievementSystem(AchievementCatalogue.All, AchievementContext);
+            _achievements = new AchievementSystem(AchievementCatalogue.All, AchievementContext, gameNow: () => Calendar.GameSeconds);
             TowLiftBuilt += _ => EvaluateAchievements();
             ChairLiftBuilt += _ => EvaluateAchievements(); // fixed-grip and detachable chairlifts
             GondolaLiftBuilt += _ => EvaluateAchievements();

@@ -589,6 +589,7 @@ namespace Mogul.UI.Game
             _stopUnlockNotifications = Hud.Notifications.Listen(game.Unlocks); // "<area> is ready to buy"
             var stopBank = Hud.Notifications.Listen(game.Bank); // debt warnings, rescue, bankruptcy warning and administration with Open Bank
             var stopListening = Hud.Notifications.Listen(game.Milestones); // "Milestone reached: …" with Claim
+            var stopAchievements = Hud.Notifications.Listen(game.Achievements); // "Achievement unlocked: …" (game-play-achievements)
             var milestones = game.Milestones;
             System.Action refresh = Hud.Drawer.RefreshAction; // a reward claimed in the Goals panel hides Claim
             milestones.Changed += refresh;
@@ -596,6 +597,7 @@ namespace Mogul.UI.Game
             {
                 stopListening();
                 stopBank();
+                stopAchievements();
                 milestones.Changed -= refresh;
             };
         }
