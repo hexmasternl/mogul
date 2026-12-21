@@ -41,7 +41,7 @@ namespace Mogul.UI.Build.TowLift
             IReadOnlyList<CableCarType> cableCars = null, BuildCardPrices prices = null,
             IReadOnlyList<ChairLiftType> chairs = null, IReadOnlyList<DetachableLiftType> detachables = null)
         {
-            _prices = prices ?? new BuildCardPrices(DefaultPrices.List);
+            _prices = prices ?? BuildCardPrices.ForCurrentGame();
             Root = asset.Instantiate();
             Root.name = "tow-picker-root";
             Root.pickingMode = PickingMode.Ignore;

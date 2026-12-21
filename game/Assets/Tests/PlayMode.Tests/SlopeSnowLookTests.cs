@@ -299,7 +299,7 @@ namespace Mogul.Tests
             {
                 foreach (var h in s.Profile.Heights)
                 {
-                    top = math.max(top, MapAltitude.ToWorldY(h));
+                    top = math.max(top, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(h));
                 }
             }
 
@@ -342,7 +342,7 @@ namespace Mogul.Tests
 
         private static Vector2Int ToPixel(Camera cam, HeightField field, float2 p, float raise)
         {
-            var world = SlopeMeshes.OnGround(field, p, raise);
+            var world = SlopeMeshes.OnGround(field, Mogul.Simulation.Terrain.MapProfile.Base, p, raise);
             var screen = cam.WorldToViewportPoint(world);
             return new Vector2Int(Mathf.Clamp((int)(screen.x * Pixels), 0, Pixels - 1), Mathf.Clamp((int)(screen.y * Pixels), 0, Pixels - 1));
         }

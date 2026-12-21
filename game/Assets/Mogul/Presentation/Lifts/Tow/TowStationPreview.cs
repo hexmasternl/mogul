@@ -28,7 +28,7 @@ namespace Mogul.Presentation.Lifts.Tow
 
         public GameObject Warning => _warning;
 
-        public static TowStationPreview Create(Transform parent, TowLiftPrefabSet set, string typeId, bool top)
+        public static TowStationPreview Create(MapProfile profile, Transform parent, TowLiftPrefabSet set, string typeId, bool top)
         {
             var kit = set.Get(typeId);
             var go = new GameObject(top ? "Top station preview" : "Base station preview");
@@ -51,16 +51,16 @@ namespace Mogul.Presentation.Lifts.Tow
             var block = new MaterialPropertyBlock();
             block.SetColor(BaseColorId, TowLiftView.WarningColour);
             sign.SetPropertyBlock(block);
-            preview.Place(float2.zero, 0f, 0f, true);
+            preview.Place(profile, float2.zero, 0f, 0f, true);
             return preview;
         }
 
         /// <summary>Moves the preview to a map position and ground altitude, facing <paramref name="yawDegrees"/>.</summary>
-        public void Place(float2 position, float altitude, float yawDegrees, bool valid)
+        public void Place(MapProfile profile, float2 position, float altitude, float yawDegrees, bool valid)
         {
             Position = position;
             YawDegrees = yawDegrees;
-            transform.SetPositionAndRotation(new Vector3(position.x, altitude - MapAltitude.ValleyFloor, position.y), Quaternion.Euler(0f, yawDegrees, 0f));
+            transform.SetPositionAndRotation(new Vector3(position.x, profile.ToWorldY(altitude), position.y), Quaternion.Euler(0f, yawDegrees, 0f));
             IsValid = valid;
             var material = valid ? _set.Ghost : _set.GhostInvalid;
             foreach (var renderer in _renderers)

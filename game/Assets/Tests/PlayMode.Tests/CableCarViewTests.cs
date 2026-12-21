@@ -67,7 +67,7 @@ namespace Mogul.Tests
         {
             var length = 2000f;
             var ground = Ground(length);
-            var view = CableCarView.CreatePreview(_root.transform, Info, Path(CableCarCatalogue.CableCar100Id, length), ground);
+            var view = CableCarView.CreatePreview(Mogul.Simulation.Terrain.MapProfile.Base, _root.transform, Info, Path(CableCarCatalogue.CableCar100Id, length), ground);
             var deck = view.Path.TopGroundAltitude;
             var samples = view.PlinthSamples().ToList();
             Assert.Greater(samples.Count, 40);
@@ -134,7 +134,7 @@ namespace Mogul.Tests
         public void MergedTowersKeepTheDetailChannels_StationsUseTheDetailMaterials_AndShowTheHeavyCapOnlyAtHeavy()
         {
             var path = Path(CableCarCatalogue.CableCar100Id, 2400f, 800f, 1600f);
-            var view = CableCarView.CreatePreview(_root.transform, Info, path, Ground(2400f));
+            var view = CableCarView.CreatePreview(Mogul.Simulation.Terrain.MapProfile.Base, _root.transform, Info, path, Ground(2400f));
             Assert.AreEqual(CableCarModelInfo.LodCount, view.TowerMeshes.Length);
             foreach (var mesh in view.TowerMeshes)
             {
@@ -176,7 +176,7 @@ namespace Mogul.Tests
         [Test]
         public void Ropes_PassOverEverySaddle()
         {
-            var view = CableCarView.CreatePreview(_root.transform, Info, Path(CableCarCatalogue.CableCar100Id, 2400f, 700f, 1500f), Ground(2400f));
+            var view = CableCarView.CreatePreview(Mogul.Simulation.Terrain.MapProfile.Base, _root.transform, Info, Path(CableCarCatalogue.CableCar100Id, 2400f, 700f, 1500f), Ground(2400f));
             Assert.AreEqual(6, view.RopeLines.Count, "four track ropes and two haul ropes");
             var frame = view.Path.Line.Frame;
             foreach (var (along, saddle) in view.Path.Supports)
@@ -205,7 +205,7 @@ namespace Mogul.Tests
         {
             var path = Path(CableCarCatalogue.CableCar150Id, 3130f, 780f, 1565f, 2350f);
             Assert.AreEqual(3500.0, path.Length, 60.0, "a 3,500 m cabin path");
-            var view = CableCarView.Create(_root.transform, Info, new CableCar(1, path), Ground(3130f));
+            var view = CableCarView.Create(Mogul.Simulation.Terrain.MapProfile.Base, _root.transform, Info, new CableCar(1, path), Ground(3130f));
             var triangles = view.FullDetailTriangles();
             Debug.Log($"[CableCarView] 3,500 m Cable car 150 with 3 towers: {triangles} triangles at full detail");
             Assert.LessOrEqual(triangles, TriangleCap);
@@ -217,7 +217,7 @@ namespace Mogul.Tests
         {
             var path = Path(CableCarCatalogue.CableCar100Id, 1600f);
             var car = new CableCar(1, path);
-            var view = CableCarView.Create(_root.transform, Info, car, Ground(1600f));
+            var view = CableCarView.Create(Mogul.Simulation.Terrain.MapProfile.Base, _root.transform, Info, car, Ground(1600f));
             view.Refresh();
             Assert.IsTrue(view.CabinsOpen[0].activeSelf && !view.CabinsClosed[0].activeSelf, "dwelling: doors open");
             Assert.Less(Vector3.Distance(view.CabinPivots[0].localPosition, (Vector3)car.CabinPosition(0) + Vector3.up * CableCarModelInfo.Hanger), 1e-3f);

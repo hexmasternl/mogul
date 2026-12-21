@@ -75,7 +75,7 @@ namespace Mogul.Tests
             Func<float, float, float> ground = (x, z) => 1500f + math.max(0f, z - origin.y) * 0.5f;
             var line = new CableCarLine(CableCarCatalogue.CableCar150Id, origin, origin + new float2(0f, length),
                 new[] { new CableCarTower(1200f, 40) });
-            var view = CableCarView.CreatePreview(null, info, CableCarPath.Build(line, ground), ground);
+            var view = CableCarView.CreatePreview(Mogul.Simulation.Terrain.MapProfile.Base, null, info, CableCarPath.Build(line, ground), ground);
             view.enabled = false;
             view.SetTowerLod(0);
             _scene.Own(view.gameObject);

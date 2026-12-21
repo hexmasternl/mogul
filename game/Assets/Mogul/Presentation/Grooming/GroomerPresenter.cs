@@ -62,7 +62,7 @@ namespace Mogul.Presentation.Grooming
                 var route = run?.RouteOf(groomer.GarageId, groomer.Index);
                 if (route != null && GroomerReplay.PoseAt(route, seconds, session.SlopeNetwork, out var p, out var heading))
                 {
-                    var y = session.Field != null ? MapAltitude.ToWorldY(session.Field.AltitudeAt(p.x, p.y)) : t.View.transform.position.y;
+                    var y = session.Field != null ? session.Profile.ToWorldY(session.Field.AltitudeAt(p.x, p.y)) : t.View.transform.position.y;
                     t.View.transform.SetPositionAndRotation(new Vector3(p.x, y, p.y), Quaternion.Euler(0f, heading, 0f));
                     SetAway(t, true);
                     if (t.Beacon != null)

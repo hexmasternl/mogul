@@ -58,7 +58,7 @@ namespace Mogul.Tests
             _mouse = InputSystem.AddDevice<Mouse>();
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"), touch);
+            ClickNewGame(touch);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current != null, "Game scene with the HUD");
             yield return Frames(2);
@@ -93,7 +93,7 @@ namespace Mogul.Tests
 
         private static Vector2 ScreenOf(float2 map)
         {
-            var y = MapAltitude.ToWorldY(Session.Field.AltitudeAt(map.x, map.y));
+            var y = Session.Profile.ToWorldY(Session.Field.AltitudeAt(map.x, map.y));
             var screen = Camera.main.WorldToScreenPoint(new Vector3(map.x, y, map.y));
             Assert.Greater(screen.z, 0f, "in front of the camera");
             return new Vector2(screen.x, screen.y);

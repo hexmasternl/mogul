@@ -44,6 +44,9 @@ namespace Mogul.Simulation.Session
             set => Ledger.Set(value);
         }
 
+        /// <summary>What purchases may spend: the balance, or unlimited in a Sandbox game (<see cref="Ledger.SpendableTaler"/>).</summary>
+        public long SpendableTaler => Ledger.SpendableTaler;
+
         /// <summary>Quotes from <see cref="Prices"/>.</summary>
         public CostCalculator Costs => new CostCalculator(Prices);
 

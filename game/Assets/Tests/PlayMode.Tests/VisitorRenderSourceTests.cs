@@ -42,7 +42,7 @@ namespace Mogul.Tests
             CollectionAssert.DoesNotContain(drawn, guest.Id, "a guest in the hotel is not");
             var instance = source.Instances.ToArray().First(i => i.Id == skier.Id);
             Assert.Less(math.distance(new float2(instance.Position.x, instance.Position.z), slope), 0.5f, "where it skis");
-            var ground = Mogul.Presentation.Terrain.BaseMapLoader.WorldY(field.AltitudeAt(slope.x, slope.y));
+            var ground = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(slope.x, slope.y));
             Assert.AreEqual(ground, instance.Position.y, 0.05f, "on the snow");
             Assert.AreEqual(skier.Appearance.PackedColours, instance.Colours, "in its own colours");
         }

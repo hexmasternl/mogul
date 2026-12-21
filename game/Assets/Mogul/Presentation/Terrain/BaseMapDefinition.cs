@@ -28,9 +28,19 @@ namespace Mogul.Presentation.Terrain
         public const int TilesPerSide = 2;
         public const float TileSize = MapAltitude.MapSize / TilesPerSide;
 
-        /// <summary>World Y of the bottom of every tile, and the height range they cover.</summary>
-        public const float TileBaseY = -50f;
-        public const float TileHeight = MapAltitude.StoredMax - MapAltitude.StoredMin;
+        /// <summary>
+        /// The altitude profile of this map (game-play-map-selection design §1), from its generator settings; the base
+        /// map's when the map has no settings asset.
+        /// </summary>
+        public MapProfile Profile => Settings != null && Settings.Settings?.Profile != null ? Settings.Settings.Profile : MapProfile.Base;
+
+        /// <summary>World Y of the bottom of every tile (the profile's lowest stored altitude), and the height range they cover.</summary>
+        public float TileBaseY => TileBaseYOf(Profile);
+
+        /// <summary>World Y of the bottom of every tile of a map with <paramref name="profile"/>.</summary>
+        public static float TileBaseYOf(MapProfile profile) => profile.ToWorldY(profile.StoredMin);
+
+        public float TileHeight => Profile.StoredRange;
 
         [Header("Generation")]
         public string SettingsHash;
@@ -67,7 +77,10 @@ namespace Mogul.Presentation.Terrain
         [TextArea(4, 30)] public string AuditReport;
 
         /// <summary>World position of a tile's south-west corner.</summary>
-        public static Vector3 TileOrigin(int tx, int tz) => new Vector3(tx * TileSize, TileBaseY, tz * TileSize);
+        public Vector3 TileOrigin(int tx, int tz) => TileOrigin(Profile, tx, tz);
+
+        /// <summary>World position of a tile's south-west corner on a map with <paramref name="profile"/>.</summary>
+        public static Vector3 TileOrigin(MapProfile profile, int tx, int tz) => new Vector3(tx * TileSize, TileBaseYOf(profile), tz * TileSize);
 
         public HeightField LoadHeightField() => HeightField.FromBytes(Heights.bytes);
 

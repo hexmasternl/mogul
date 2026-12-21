@@ -12,7 +12,7 @@ namespace Mogul.Presentation.Lifts.Chair
     /// <summary>
     /// Draws one fixed-grip chairlift (chair design §7): the station prefabs at the line ends with their bullwheels
     /// turning by the cable offset, and the towers merged into one mesh per LOD (foundation + stacked 1 m mast
-    /// segments + head at the cable point). The root sits at Y = -ValleyFloor so children are placed by altitude.
+    /// segments + head at the cable point). The root sits at Y = minus the map profile's valley floor so children are placed by altitude.
     /// </summary>
     public sealed partial class ChairLiftView : MonoBehaviour
     {
@@ -43,11 +43,11 @@ namespace Mogul.Presentation.Lifts.Chair
         /// <summary>The towers' active LOD (0 or 1); the whole line switches together.</summary>
         public int TowerLod { get; private set; }
 
-        public static ChairLiftView Create(Transform parent, ChairLiftModelInfo info, ChairLift lift)
+        public static ChairLiftView Create(MapProfile profile, Transform parent, ChairLiftModelInfo info, ChairLift lift)
         {
             var go = new GameObject($"Chairlift {lift.Id} ({lift.Type.DisplayName})");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(0f, -MapAltitude.ValleyFloor, 0f);
+            go.transform.localPosition = new Vector3(0f, -profile.ValleyFloor, 0f);
             var view = go.AddComponent<ChairLiftView>();
             view.Build(info, lift);
             return view;

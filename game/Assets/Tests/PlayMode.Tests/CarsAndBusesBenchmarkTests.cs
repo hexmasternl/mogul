@@ -49,7 +49,7 @@ namespace Mogul.Tests
         public static string ReportPath => Path.Combine(ModelVillageBenchmark.RepositoryRoot, "Builds", "TestResults", "cars-and-buses.txt");
 
         /// <summary>The lots' common centre, where the camera looks.</summary>
-        public static Vector3 Target => new Vector3(450f, MapAltitude.ToWorldY(1200f), 335f);
+        public static Vector3 Target => new Vector3(450f, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(1200f), 335f);
 
         /// <summary>A flat 1 km map with the main road along x = 300, four full Large lots east of it, 40 cars on the road and a 4-bus line.</summary>
         public static (GameObject Root, GameSession Session) Scene()

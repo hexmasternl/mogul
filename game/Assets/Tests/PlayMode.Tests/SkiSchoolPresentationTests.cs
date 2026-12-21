@@ -81,7 +81,7 @@ namespace Mogul.Tests
             throw new System.InvalidOperationException("no school spot on the uneven field");
         }
 
-        private static float Ground(HeightField field, Vector3 world) => SkiGardenView.GroundY(field, world.x, world.z);
+        private static float Ground(HeightField field, Vector3 world) => SkiGardenView.GroundY(field, Mogul.Simulation.Terrain.MapProfile.Base, world.x, world.z);
 
         [TearDown]
         public void CleanUp()
@@ -136,7 +136,7 @@ namespace Mogul.Tests
         {
             var field = UnevenField();
             var garden = Make(Prefabs.Garden);
-            garden.PlaceOn(field, GardenSpot, yaw);
+            garden.PlaceOn(field, Mogul.Simulation.Terrain.MapProfile.Base, GardenSpot, yaw);
             var rootY = garden.transform.position.y;
             Assert.AreEqual(Ground(field, new Vector3(GardenSpot.x, 0f, GardenSpot.y)), rootY, 1e-4f);
             Assert.AreEqual(yaw, garden.transform.eulerAngles.y, 1e-2f);
@@ -189,7 +189,7 @@ namespace Mogul.Tests
             var field = UnevenField();
             var garden = Make(Prefabs.Garden);
             const float yaw = 30f;
-            garden.PlaceOn(field, GardenSpot, yaw);
+            garden.PlaceOn(field, Mogul.Simulation.Terrain.MapProfile.Base, GardenSpot, yaw);
             var bottom = SkiSchoolCatalogue.ConveyorBottomLocal;
             // The belt base is straight between the 2 m section ends, which stand on the ground.
             for (var s = 0f; s <= SkiSchoolCatalogue.ConveyorLengthM; s += 0.25f)
@@ -199,8 +199,8 @@ namespace Mogul.Tests
                 var b = SkiGardenPlacement.ToWorld(GardenSpot, yaw, bottom + new float2(0f, section * 2f + 2f));
                 var p = SkiGardenPlacement.ToWorld(GardenSpot, yaw, bottom + new float2(0f, s));
                 var u = (s - section * 2f) / 2f;
-                var baseY = math.lerp(SkiGardenView.GroundY(field, a.x, a.y), SkiGardenView.GroundY(field, b.x, b.y), u);
-                var ground = SkiGardenView.GroundY(field, p.x, p.y);
+                var baseY = math.lerp(SkiGardenView.GroundY(field, Mogul.Simulation.Terrain.MapProfile.Base, a.x, a.y), SkiGardenView.GroundY(field, Mogul.Simulation.Terrain.MapProfile.Base, b.x, b.y), u);
+                var ground = SkiGardenView.GroundY(field, Mogul.Simulation.Terrain.MapProfile.Base, p.x, p.y);
                 Assert.LessOrEqual(baseY - ground, 0.3f, $"at {s} m the belt floats");
                 Assert.LessOrEqual(ground - baseY, 0.1f, $"at {s} m the belt cuts into the ground");
             }
@@ -211,7 +211,7 @@ namespace Mogul.Tests
             var bottomWorld = SkiGardenPlacement.ToWorld(GardenSpot, yaw, bottom);
             // The hoops and the loading-end canopy stand up to about 2.4 m over the belt (game-art-detail-ski-school 3.2).
             var height = garden.DrapedMeshes.First(d => d.Filter == conveyor).Source.bounds.max.y;
-            Assert.AreEqual(SkiGardenView.GroundY(field, top.x, top.y) - SkiGardenView.GroundY(field, bottomWorld.x, bottomWorld.y),
+            Assert.AreEqual(SkiGardenView.GroundY(field, Mogul.Simulation.Terrain.MapProfile.Base, top.x, top.y) - SkiGardenView.GroundY(field, Mogul.Simulation.Terrain.MapProfile.Base, bottomWorld.x, bottomWorld.y),
                 bounds.size.y - height, 2f, "the conveyor climbs with the slope");
 
             // Hoops, ridge rail and canopy follow the belt on the slope (5.2): every hoop-height vertex stays at its
@@ -229,7 +229,7 @@ namespace Mogul.Tests
 
                 hoops++;
                 var world = conveyor.transform.TransformPoint(after[i]);
-                var above = world.y - SkiGardenView.GroundY(field, world.x, world.z);
+                var above = world.y - SkiGardenView.GroundY(field, Mogul.Simulation.Terrain.MapProfile.Base, world.x, world.z);
                 Assert.AreEqual(garden.transform.InverseTransformPoint(conveyor.transform.TransformPoint(before[i])).y, above, 2e-3f,
                     $"hoop / canopy vertex {i}");
             }
@@ -242,7 +242,7 @@ namespace Mogul.Tests
         {
             var garden = Make(Prefabs.Garden);
             var school = Make(Prefabs.School);
-            garden.PlaceOn(UnevenField(), GardenSpot, 0f);
+            garden.PlaceOn(UnevenField(), Mogul.Simulation.Terrain.MapProfile.Base, GardenSpot, 0f);
             var palette = AssetDatabase.LoadAssetAtPath<Material>("Assets/Mogul/Content/Materials/MogulPaletteDetail.mat");
             foreach (BuildingSnowLevel level in System.Enum.GetValues(typeof(BuildingSnowLevel)))
             {
@@ -279,9 +279,9 @@ namespace Mogul.Tests
         {
             var field = UnevenField();
             var school = Make(Prefabs.School);
-            var result = school.Place(field, SchoolSpot, 15f);
+            var result = school.Place(field, Mogul.Simulation.Terrain.MapProfile.Base, SchoolSpot, 15f);
             Assert.IsTrue(result.IsValid, result.Issue.ToString());
-            Assert.AreEqual(MapAltitude.ToWorldY(result.FloorAltitude), school.transform.position.y, 1e-3f);
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(result.FloorAltitude), school.transform.position.y, 1e-3f);
             Assert.IsNotNull(school.Plinth.sharedMesh);
             Assert.AreEqual(result.FloorAltitude - result.MinGroundAltitude + SkiSchoolView.PlinthBelowM, school.PlinthDepth, 1e-4f);
         }
@@ -297,7 +297,7 @@ namespace Mogul.Tests
             var field = UnevenField();
             var school = Make(Prefabs.School);
             Assert.AreEqual(4, school.SnowBanks.Count, "a bank per wall side");
-            var result = school.Place(field, SchoolSpot, yaw);
+            var result = school.Place(field, Mogul.Simulation.Terrain.MapProfile.Base, SchoolSpot, yaw);
             Assert.AreNotEqual(SkiPlacementIssue.OutsideMap, result.Issue);
             foreach (var bank in school.SnowBanks)
             {
@@ -316,7 +316,7 @@ namespace Mogul.Tests
             Assert.IsFalse(SkiSchoolView.BankVisible(b, 100f, p => p.x > 5f ? 99.4f : 100f), "one low end is enough");
 
             var flat = Make(Prefabs.School);
-            flat.PlaceAt(SchoolSpot, 0f, 100f, 100f, FlatField(100f));
+            flat.PlaceAt(Mogul.Simulation.Terrain.MapProfile.Base, SchoolSpot, 0f, 100f, 100f, FlatField(100f));
             Assert.IsTrue(flat.SnowBanks.All(r => r.gameObject.activeSelf), "all banks stay on flat ground");
         }
 
@@ -357,7 +357,7 @@ namespace Mogul.Tests
             Assert.IsTrue(school.Built, school.Placement.Issue.ToString());
             Assert.AreEqual(1, presenter.Schools.Count);
             var schoolView = presenter.SchoolViewOf(school.School.Id);
-            Assert.AreEqual(MapAltitude.ToWorldY(school.School.FloorAltitude), schoolView.transform.position.y, 1e-3f);
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(school.School.FloorAltitude), schoolView.transform.position.y, 1e-3f);
             CollectionAssert.Contains(BuildingSnowViews.All.ToList(), schoolView);
 
             // A second presenter on the same session (a loaded game) shows what the registries hold.
@@ -377,8 +377,8 @@ namespace Mogul.Tests
             _made.Add(parent.gameObject);
             var garden = SkiSchoolPreview.Create(parent, Prefabs, SkiSchoolItemKind.SkiGarden);
             var school = SkiSchoolPreview.Create(parent, Prefabs, SkiSchoolItemKind.SkiSchool);
-            garden.ShowGarden(session.CheckSkiGarden(GardenSpot, 0f), GardenSpot, 0f, session.Field);
-            school.ShowSchool(session.CheckSkiSchool(SchoolSpot, 0f), SchoolSpot, 0f);
+            garden.ShowGarden(session.CheckSkiGarden(GardenSpot, 0f), GardenSpot, 0f, session.Field, session.Profile);
+            school.ShowSchool(session.CheckSkiSchool(SchoolSpot, 0f), SchoolSpot, 0f, session.Profile);
             Assert.AreEqual(before, BuildingSnowViews.All.Count, "previews are not registered for snow");
             Assert.IsTrue(garden.Garden.IsPreview);
             Assert.IsFalse(SkiGardenView.All.Contains(garden.Garden));
@@ -420,7 +420,7 @@ namespace Mogul.Tests
                 var local = math.mul(quaternion.RotateY(math.radians(-near.Garden.YawDegrees)), new float3(p.x - GardenSpot.x, 0f, p.y - GardenSpot.y));
                 Assert.LessOrEqual(math.abs(local.x), SkiSchoolCatalogue.GardenWidthM / 2f, f.name);
                 Assert.LessOrEqual(math.abs(local.z), SkiSchoolCatalogue.GardenLengthM / 2f, f.name);
-                Assert.AreEqual(SkiGardenView.GroundY(session.Field, p.x, p.y), f.transform.position.y, 1e-3f, "standing on the ground");
+                Assert.AreEqual(SkiGardenView.GroundY(session.Field, session.Profile, p.x, p.y), f.transform.position.y, 1e-3f, "standing on the ground");
             }
 
             Assert.IsTrue(new HireInstructorCommand(school.Id).Execute(session));
@@ -450,7 +450,7 @@ namespace Mogul.Tests
             var p = figures[1].transform.position;
             Assert.AreEqual(head.x, p.x, 1e-3f);
             Assert.AreEqual(head.y, p.z, 1e-3f);
-            Assert.AreEqual(SkiGardenView.GroundY(session.Field, head.x, head.y), p.y, 1e-3f, "on the ground");
+            Assert.AreEqual(SkiGardenView.GroundY(session.Field, session.Profile, head.x, head.y), p.y, 1e-3f, "on the ground");
             Assert.IsTrue(presenter.TryStandingPose(figures[0], out var first));
             Assert.AreEqual(first.position, figures[0].transform.position, "a free instructor keeps its spot");
 

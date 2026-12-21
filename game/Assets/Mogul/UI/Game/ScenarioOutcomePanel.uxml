@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="../Saving/MessagePanel.uss" />
+    <Style src="ScenarioOutcomePanel.uss" />
+    <!-- The scenario's win or lose screen (game-scenarios "Win and lose screen"): modal over a scrim, the game paused. -->
+    <ui:VisualElement name="scenario-outcome-scrim" class="message-scrim hud-blocker">
+        <ui:VisualElement name="scenario-outcome-frame" class="panel-frame message-panel">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+            <ui:VisualElement name="scenario-outcome-panel" class="panel" focusable="true">
+                <ui:VisualElement class="panel__title-bar" picking-mode="Ignore">
+                    <ui:Label name="scenario-outcome-title" class="h2 panel__title" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:ScrollView name="scenario-outcome-body" class="panel__body scenario-outcome__body">
+                    <ui:Label name="scenario-outcome-reason" class="body message-panel__text" picking-mode="Ignore" />
+                    <ui:Label name="scenario-outcome-date" class="label scenario-outcome__date" picking-mode="Ignore" />
+                    <ui:VisualElement name="scenario-outcome-goals" class="scenario-outcome__goals" picking-mode="Ignore" />
+                </ui:ScrollView>
+                <ui:VisualElement class="message-panel__footer scenario-outcome__footer" picking-mode="Ignore">
+                    <ui:Button name="scenario-outcome-main-menu" text="Main menu" class="mogul-button message-panel__button" />
+                    <ui:Button name="scenario-outcome-try-again" text="Try again" class="mogul-button message-panel__button" />
+                    <ui:Button name="scenario-outcome-keep-playing" text="Keep playing" class="mogul-button message-panel__button message-panel__primary" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

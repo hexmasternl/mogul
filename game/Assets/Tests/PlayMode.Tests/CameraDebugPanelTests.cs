@@ -32,7 +32,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraDebug != null
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true } && CameraRig.Current != null, "Game scene");
             yield return null;

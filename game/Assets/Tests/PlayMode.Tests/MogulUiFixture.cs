@@ -223,6 +223,29 @@ namespace Mogul.Tests
         }
 
         /// <summary>
+        /// Starts a new Career game on Normal the way the player does (game-play-map-selection, game-play-new-game-setup):
+        /// New game on the main menu opens the New game screen on the mode step (Career selected), Next shows the setup
+        /// step, then Start, on the base map unless <paramref name="mapId"/> picks another catalogue map, with the suggested
+        /// resort name. The steps go through the screen's API, because the just-opened screen has no layout yet for a
+        /// pointer click.
+        /// </summary>
+        protected static void ClickNewGame(bool touch = false, string mapId = null)
+        {
+            Click(Q("new-game"), touch);
+            Assert.IsTrue(Menu.NewGame.IsOpen, "New game opens the New game screen");
+            Menu.NewGame.SelectMode(Mogul.Simulation.Setup.GameMode.Career);
+            Menu.NewGame.Next();
+            Assert.AreEqual(NewGameStep.Setup, Menu.NewGame.Step, "Next shows the setup step");
+            if (mapId != null)
+            {
+                Assert.IsTrue(Menu.NewGame.Maps.Select(mapId), "a card for " + mapId);
+            }
+
+            Assert.IsTrue(Menu.NewGame.CanStart, "Start is enabled: " + Menu.NewGame.NameIssueText);
+            Menu.NewGame.StartGame();
+        }
+
+        /// <summary>
         /// Leaves the game the way the player does (game-ui-hud-updates): the Home button, then Main menu in its
         /// "Return to the main menu?" dialog, which saves and then leaves.
         /// </summary>

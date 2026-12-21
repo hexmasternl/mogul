@@ -17,7 +17,7 @@ namespace Mogul.Presentation.Lifts.CableCar
     /// (feet, stacked 5 m sections, head at the saddles), the four track ropes and two haul ropes along the sagging
     /// cabin path (sampled every <see cref="RopeStep"/> m and exactly at every saddle), and the two cabins with their
     /// doors open while they dwell, their swing about the carriage and their riders on the standing points. The root
-    /// sits at Y = -ValleyFloor so children are placed by altitude. Without a cable car (the build tool's preview) it
+    /// sits at Y = minus the map profile's valley floor so children are placed by altitude. Without a cable car (the build tool's preview) it
     /// draws the stations, plinth, towers and ropes of a path only.
     /// </summary>
     public sealed class CableCarView : MonoBehaviour
@@ -86,19 +86,19 @@ namespace Mogul.Presentation.Lifts.CableCar
         /// <summary>The bullwheel angle last shown (degrees about +Y).</summary>
         public float WheelAngleDegrees { get; private set; }
 
-        public static CableCarView Create(Transform parent, CableCarModelInfo info, CableCarLift car, Func<float, float, float> ground) =>
-            Create(parent, info, car.Path, car, ground, $"Cable car {car.Id} ({car.Type.DisplayName})");
+        public static CableCarView Create(MapProfile profile, Transform parent, CableCarModelInfo info, CableCarLift car, Func<float, float, float> ground) =>
+            Create(profile, parent, info, car.Path, car, ground, $"Cable car {car.Id} ({car.Type.DisplayName})");
 
         /// <summary>A view of a path with no cable car (the build preview): no cabins, no turning.</summary>
-        public static CableCarView CreatePreview(Transform parent, CableCarModelInfo info, CableCarPath path, Func<float, float, float> ground) =>
-            Create(parent, info, path, null, ground, "Cable car preview");
+        public static CableCarView CreatePreview(MapProfile profile, Transform parent, CableCarModelInfo info, CableCarPath path, Func<float, float, float> ground) =>
+            Create(profile, parent, info, path, null, ground, "Cable car preview");
 
-        private static CableCarView Create(Transform parent, CableCarModelInfo info, CableCarPath path, CableCarLift car,
+        private static CableCarView Create(MapProfile profile, Transform parent, CableCarModelInfo info, CableCarPath path, CableCarLift car,
             Func<float, float, float> ground, string name)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(0f, -MapAltitude.ValleyFloor, 0f);
+            go.transform.localPosition = new Vector3(0f, -profile.ValleyFloor, 0f);
             var view = go.AddComponent<CableCarView>();
             view.Build(info, path, car, ground);
             return view;

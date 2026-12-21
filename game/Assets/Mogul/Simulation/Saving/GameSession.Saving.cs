@@ -221,6 +221,8 @@ namespace Mogul.Simulation.Session
             s.Research = Research.Capture();
             s.Progression = CaptureProgression();
             s.Milestones = CaptureMilestones(); // format 31 (game-play-milestones)
+            s.Achievements = CaptureAchievements(); // format 48 (game-play-achievements)
+            s.Setup = SetupSnapshot.Capture(Setup); // format 49 (game-play-new-game-setup)
             s.Grooming = Grooming.Capture(); // format 32 (game-play-piste-grooming)
             s.Weather = new WeatherSnapshot { Seed = Weather.Seed, TopCm = SnowDepths.TopCm, ValleyCm = SnowDepths.ValleyCm };
             Maintenance.CaptureInto(s);
@@ -274,10 +276,15 @@ namespace Mogul.Simulation.Session
                 throw new InvalidOperationException("A save can only be restored into a new session.");
             }
 
+            // The game's setup before anything else (format 49, game-play-new-game-setup design §6): every system that reads
+            // a difficulty value (prices, weather, demand, breakdowns) then runs with the saved one.
+            UseSetup(SetupSnapshot.Restore(snapshot.Setup));
+
             // The play area first, so the camera view applied after the load is not clamped back (game-play-area-unlocks
             // design §9); no unlock notice or level change while the rest is restored.
             Unlocks.Suspended = true;
             Milestones.Suspended = true; // lifts and slopes come back through the build path: no evaluation until the end
+            Achievements.Suspended = true; // the same for the achievements (game-play-achievements design §4)
             RestoreProgression(snapshot.Progression);
             RestoreTerrain(snapshot.Terrain);
             RestoreLiftUpgrades(snapshot); // before the lifts, so each is built with its upgrades (design §7)
@@ -436,6 +443,7 @@ namespace Mogul.Simulation.Session
                 MigrateBank(snapshot); // format 34: an older save gets no loans and collateral from today's price list
             }
             RestoreMilestones(snapshot.Milestones); // after the visitors, which reset the daily visitor count
+            RestoreAchievements(snapshot.Achievements); // format 48; an older save is eligible with zero counts
             Milestones.Suspended = false;
             if (snapshot.Milestones?.States == null || snapshot.Milestones.States.Count == 0)
             {
@@ -444,8 +452,14 @@ namespace Mogul.Simulation.Session
 
             DemolitionSaving.Restore(this, snapshot.Demolition); // format 39, after every structure list; older saves: none
 
+            Achievements.Suspended = false;
+            Achievements.Evaluate(); // once after the restore (without a profile yet, attaching one evaluates instead)
+
+            ApplySandbox(); // a loaded Sandbox game opens everything again (game-play-new-game-setup design §5)
+            Scenario?.RestoreReason(); // the saved outcome and goal values stand; a lost game stays paused (game-scenarios)
             Unlocks.Suspended = false;
             Unlocks.Refresh();
+            ReopenLostScenario(); // a lost save opens on the lose screen (game-scenarios "Continue a lost scenario")
         }
 
         /// <summary>

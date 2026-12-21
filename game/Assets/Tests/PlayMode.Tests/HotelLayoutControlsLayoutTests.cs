@@ -55,7 +55,7 @@ namespace Mogul.Tests
             Boot();
             _texture = UseScreenSize(width, height);
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }
                                        && Hud != null && Hud.BuildMenu != null && Tool != null && SimulationRunner.Current != null, "Game scene with the HUD");
             Game.Research.Invent(HotelPresenterTests.HotelsResearch);

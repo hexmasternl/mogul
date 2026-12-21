@@ -275,8 +275,8 @@ namespace Mogul.Presentation.Slopes
             {
                 if (other.Id != slope.Id)
                 {
-                    Markers.BindNetwork(_session.SlopeNetwork, _session.Field);
-                    Markers.Set(other, SlopeMarkers.Place(_session.SlopeNetwork, other, _session.Field));
+                    Markers.BindNetwork(_session.SlopeNetwork, _session.Field, _session.Profile);
+                    Markers.Set(other, SlopeMarkers.Place(_session.SlopeNetwork, other, _session.Field), _session.Profile);
                 }
             }
         }
@@ -332,13 +332,13 @@ namespace Mogul.Presentation.Slopes
             }
 
             var points = SlopeMeshes.Thin(slope.Profile.Points, 2);
-            SlopeMeshes.Ribbon(strip.sharedMesh, points, 0, points.Length - 1, -slope.HalfWidth, slope.HalfWidth, _session.Field, Raise);
+            SlopeMeshes.Ribbon(strip.sharedMesh, points, 0, points.Length - 1, -slope.HalfWidth, slope.HalfWidth, _session.Field, _session.Profile, Raise);
             DrawZone(_session.SlopeNetwork.FindZone(slope.StartZoneId));
             DrawZone(_session.SlopeNetwork.FindZone(slope.EndZoneId));
 
             // Marker poles: placed again on the current ground, in the slope's current colour (slope-markers).
-            Markers.BindNetwork(_session.SlopeNetwork, _session.Field);
-            Markers.Set(slope, SlopeMarkers.Place(_session.SlopeNetwork, slope, _session.Field));
+            Markers.BindNetwork(_session.SlopeNetwork, _session.Field, _session.Profile);
+            Markers.Set(slope, SlopeMarkers.Place(_session.SlopeNetwork, slope, _session.Field), _session.Profile);
         }
 
         /// <summary>Draws a zone as a ground-following disc of prepared snow, once per zone id (shared zones included).</summary>
@@ -355,7 +355,7 @@ namespace Mogul.Presentation.Slopes
                 _zones[zone.Id] = disc;
             }
 
-            SlopeMeshes.GroundDisc(disc.sharedMesh, zone.Centre, zone.Radius, _session.Field, Raise);
+            SlopeMeshes.GroundDisc(disc.sharedMesh, zone.Centre, zone.Radius, _session.Field, _session.Profile, Raise);
         }
 
         /// <summary>A strip or zone in slope snow: no colour block, receives shadows like the terrain, casts none.</summary>

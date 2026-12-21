@@ -23,7 +23,7 @@ namespace Mogul.Tests
         {
             Boot(catalog: new FileSaveCatalog());
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
             Game.Speed.Select(GameSpeed.Paused);
             yield return null;

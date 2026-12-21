@@ -49,7 +49,7 @@ namespace Mogul.Simulation.Grooming
                 return WinchConversionResult.NotAtGarage;
             }
 
-            return _session.Ledger.BalanceTaler < GroomingRules.WinchConversionTaler
+            return _session.Ledger.SpendableTaler < GroomingRules.WinchConversionTaler
                 ? WinchConversionResult.NotEnoughMoney
                 : WinchConversionResult.Converted;
         }

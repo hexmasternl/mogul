@@ -46,7 +46,7 @@ namespace Mogul.Tools.Buildings
         private void ShowHotel(GameSession session)
         {
             Preview.SetHotelLayout(Layout);
-            Preview.ShowHotel(HotelCheck, Centre, YawDegrees, session.Field, session.Regions, session.Trees);
+            Preview.ShowHotel(HotelCheck, Centre, YawDegrees, session.Field, session.Profile, session.Regions, session.Trees);
             StepBar.SetStep(ApartmentIssueText.StepTitleFor(Design), true);
             StepBar.SetFigures(HotelFigures(HotelCheck.IsValid ? HotelCheck.Trees.Length : 0));
             StepBar.SetState(HotelCheck.IsValid, ApartmentIssueText.Format(HotelCheck.Issue));

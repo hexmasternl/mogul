@@ -44,7 +44,7 @@ namespace Mogul.Tests
 
         private static Vector2 ScreenOf(float2 at)
         {
-            var ground = new Vector3(at.x, BaseMapLoader.WorldY(Session.TowTerrain.AltitudeAt(at.x, at.y)), at.y);
+            var ground = new Vector3(at.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(Session.TowTerrain.AltitudeAt(at.x, at.y)), at.y);
             return Camera.main.WorldToScreenPoint(ground);
         }
 

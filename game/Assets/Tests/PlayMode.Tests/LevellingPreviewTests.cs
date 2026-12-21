@@ -39,7 +39,7 @@ namespace Mogul.Tests
         {
             var terrain = new SlopeTowTerrain(20f);
             var plan = StationLevelling.Plan(terrain, Footprint(new float2(500f, 500f), 30f), ApronSides.Behind, FlattenLimits.Default);
-            _preview.Show(new[] { plan }, null, terrain);
+            _preview.Show(new[] { plan }, null, terrain, Mogul.Simulation.Terrain.MapProfile.Base);
             Assert.AreEqual(1, _preview.Shown.Count);
             var mask = _preview.Shown[0];
             Assert.IsTrue(mask.IsShowing);
@@ -52,7 +52,7 @@ namespace Mogul.Tests
             Assert.Greater(mask.BandPoints.Count, 0);
 
             var moved = StationLevelling.Plan(terrain, Footprint(new float2(560f, 520f), 75f), ApronSides.Behind, FlattenLimits.Default);
-            _preview.Show(new[] { moved }, null, terrain);
+            _preview.Show(new[] { moved }, null, terrain, Mogul.Simulation.Terrain.MapProfile.Base);
             Assert.AreSame(mask, _preview.Shown[0], "the same mask moves with the station");
             Assert.AreEqual(moved.Area.Centre.x, mask.Area.Centre.x, 1e-4f);
             Assert.AreEqual(moved.Area.AxisZ.x, mask.Area.AxisZ.x, 1e-4f);
@@ -63,7 +63,7 @@ namespace Mogul.Tests
         {
             var terrain = new SlopeTowTerrain(20f);
             var plan = StationLevelling.Plan(terrain, Footprint(new float2(500f, 500f), 0f), ApronSides.Ahead, FlattenLimits.Default);
-            _preview.Show(null, new[] { plan }, terrain);
+            _preview.Show(null, new[] { plan }, terrain, Mogul.Simulation.Terrain.MapProfile.Base);
             var mask = _preview.Shown[0];
             Assert.IsFalse(mask.IsValidStyle);
             Assert.IsTrue(mask.Dashed);
@@ -85,7 +85,7 @@ namespace Mogul.Tests
             terrain.Obstacles.Add(new TowObstacle { Kind = TowObstacleKind.Rock, Index = 2, Position = new float2(510f, 500f), Radius = 1.5f });
             var before = terrain.AltitudeAt(500f, 495f);
             var plan = StationLevelling.Plan(terrain, Footprint(new float2(500f, 500f), 0f), ApronSides.Behind, FlattenLimits.Default);
-            _preview.Show(new[] { plan }, null, terrain);
+            _preview.Show(new[] { plan }, null, terrain, Mogul.Simulation.Terrain.MapProfile.Base);
             CollectionAssert.AreEqual(new[] { 4 }, _preview.MarkedTrees);
             CollectionAssert.AreEqual(new[] { 2 }, _preview.MarkedRocks);
             Assert.AreEqual(before, terrain.AltitudeAt(500f, 495f), "previews never change the ground");

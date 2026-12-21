@@ -141,7 +141,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
             view.gameObject.AddComponent<VenueId>().Value = venue.Id;
             var placement = VenuePlacement.Evaluate(_session.Field, _session.Regions, venue.Design, centre, venue.YawDegrees);
             var floor = venue.FloorHeight > 0f ? venue.FloorHeight : placement.FloorAltitude; // old saves have no floor
-            view.PlaceAt(new VenuePlacementResult(placement.Issue, placement.PlacementClass, floor, placement.MinGroundAltitude,
+            view.PlaceAt(_session.Profile, new VenuePlacementResult(placement.Issue, placement.PlacementClass, floor, placement.MinGroundAltitude,
                 placement.Outline, placement.Poles, placement.Trees), centre, venue.YawDegrees);
             var group = Selection.SelectionColliders.Group(view.transform, "Picks", Simulation.Viewing.SelectionKind.Venue, venue.Id);
             var size = venue.Design.FullFootprint;

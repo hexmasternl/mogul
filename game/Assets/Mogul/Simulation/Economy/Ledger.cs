@@ -61,6 +61,15 @@ namespace Mogul.Simulation.Economy
         /// <summary>The balance in whole Taler; may be negative after bookings.</summary>
         public long BalanceTaler { get; private set; }
 
+        /// <summary>
+        /// Sandbox money (sandbox-mode "Money is never charged", game-play-new-game-setup design §5): every booking is
+        /// still recorded (<see cref="Booked"/>), but the balance does not move and every quote is affordable.
+        /// </summary>
+        public bool Unlimited { get; set; }
+
+        /// <summary>What purchases may spend: the balance, or <see cref="long.MaxValue"/> with <see cref="Unlimited"/> money.</summary>
+        public long SpendableTaler => Unlimited ? long.MaxValue : BalanceTaler;
+
         /// <summary>Raised after the balance changed, with the new balance.</summary>
         public event Action<long> BalanceChanged;
 
@@ -70,6 +79,11 @@ namespace Mogul.Simulation.Economy
             if (quote == null)
             {
                 throw new ArgumentNullException(nameof(quote));
+            }
+
+            if (Unlimited)
+            {
+                return new Affordability(AffordabilityKind.Ok, quote.TotalTaler, BalanceTaler);
             }
 
             if (BalanceTaler < 0)
@@ -150,6 +164,11 @@ namespace Mogul.Simulation.Economy
                 sum += parts[i].Amount;
             }
 
+            if (Unlimited)
+            {
+                sum = 0; // Sandbox: recorded below, the balance stays
+            }
+
             if (sum != 0)
             {
                 BalanceTaler += sum;
@@ -171,7 +190,11 @@ namespace Mogul.Simulation.Economy
 
         private void Apply(FinanceBooking booking)
         {
-            Set(BalanceTaler + booking.Amount);
+            if (!Unlimited)
+            {
+                Set(BalanceTaler + booking.Amount);
+            }
+
             Booked?.Invoke(booking);
         }
 

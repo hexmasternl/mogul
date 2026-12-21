@@ -92,8 +92,8 @@ namespace Mogul.Tests.Lifts
             Assert.AreEqual(a.TravelTime, a.RideTime);
             Assert.AreEqual(352.3f, a.TripTime, 0.05f);
             Assert.AreEqual(1022f, a.Capacity, 1f);
-            Assert.IsTrue(a.IsSummitStation, "2,780 m is in the summit band");
-            Assert.IsFalse(new CableCarFigures(CableCarCatalogue.CableCar100, 2500f, 2300f, 950f, 38f, 1, 1600f, 2450f, 12f).IsSummitStation);
+            Assert.IsTrue(a.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base), "2,780 m is in the summit band");
+            Assert.IsFalse(new CableCarFigures(CableCarCatalogue.CableCar100, 2500f, 2300f, 950f, 38f, 1, 1600f, 2450f, 12f).IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base));
             Assert.AreNotEqual(a, new CableCarFigures(CableCarCatalogue.CableCar100, 2500f, 2300f, 950f, 38f, 1, 1600f, 2780f, 6f));
         }
     }

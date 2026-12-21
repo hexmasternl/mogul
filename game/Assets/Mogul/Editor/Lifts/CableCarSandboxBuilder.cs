@@ -23,6 +23,9 @@ namespace Mogul.Editor.Lifts
     /// </summary>
     public static class CableCarSandboxBuilder
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Dev/CableCarSandbox.unity";
 
         /// <summary>Lines stay at least this far apart (m).</summary>
@@ -77,7 +80,7 @@ namespace Mogul.Editor.Lifts
                 for (var x = 200f; x < size.x - 200f; x += kind == Kind.Summit ? 25f : 50f)
                 {
                     var g = terrain.AltitudeAt(x, z);
-                    if ((kind != Kind.Summit || g >= Mogul.Simulation.Terrain.MapAltitude.SummitBand - 60f) && terrain.SteepnessAt(x, z, 16f) < 40f)
+                    if ((kind != Kind.Summit || g >= BaseProfile.SummitBand - 60f) && terrain.SteepnessAt(x, z, 16f) < 40f)
                     {
                         tops.Add((new float2(x, z), g));
                     }
@@ -124,9 +127,9 @@ namespace Mogul.Editor.Lifts
                             Kind.FreeSpan => plan.Towers.Count == 0,
                             Kind.ThreeTowers => plan.Towers.Count == 3,
                             Kind.Any => true,
-                            _ => plan.IsSummitStation,
+                            _ => plan.IsSummitStation(BaseProfile),
                         };
-                        var key = !plan.IsValid ? plan.Issues[0].Kind.ToString() : plan.IsSummitStation ? $"valid summit {plan.Towers.Count}t" : $"valid {plan.Towers.Count}t";
+                        var key = !plan.IsValid ? plan.Issues[0].Kind.ToString() : plan.IsSummitStation(BaseProfile) ? $"valid summit {plan.Towers.Count}t" : $"valid {plan.Towers.Count}t";
                         why[key] = why.TryGetValue(key, out var n) ? n + 1 : 1;
                         if (!ok)
                         {

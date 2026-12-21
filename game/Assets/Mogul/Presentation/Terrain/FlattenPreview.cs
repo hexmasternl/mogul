@@ -55,7 +55,7 @@ namespace Mogul.Presentation.Terrain
         }
 
         /// <summary>Shows <paramref name="plan"/>'s new ground.</summary>
-        public void Show(FlattenPlan plan)
+        public void Show(FlattenPlan plan, MapProfile profile)
         {
             Plan = plan;
             var region = plan.Region;
@@ -79,7 +79,7 @@ namespace Mogul.Presentation.Terrain
                 {
                     var gx = region.XMin + x;
                     var gz = region.YMin + z;
-                    _vertices[z * w + x] = new Vector3(gx * plan.Spacing, MapAltitude.ToWorldY(plan.Heights[z * w + x]) + Raise, gz * plan.Spacing);
+                    _vertices[z * w + x] = new Vector3(gx * plan.Spacing, profile.ToWorldY(plan.Heights[z * w + x]) + Raise, gz * plan.Spacing);
                 }
             }
 

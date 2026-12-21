@@ -28,6 +28,7 @@ namespace Mogul.Presentation.Saving
             var path = SaveHub.PendingLoad;
             if (string.IsNullOrEmpty(path))
             {
+                LoadScenarioStart();
                 return;
             }
 
@@ -69,6 +70,84 @@ namespace Mogul.Presentation.Saving
             Debug.Log($"[Save] Loaded {session.Resort.Name} from {path}");
         }
 
+        /// <summary>
+        /// A new scenario game with a prebuilt start (game-play-new-game-setup design §4): the start save is decoded and
+        /// restored through the normal load path, then the player's setup (mode, difficulty, fresh scenario state) and
+        /// resort identity (already given to the new session by the Game scene) replace the save's. The start save keeps
+        /// its own balance. A start save on another map version is refused like any save, back to the main menu.
+        /// </summary>
+        private void LoadScenarioStart()
+        {
+            var session = Session;
+            var setup = session?.Setup;
+            var entry = session?.ScenarioEntry;
+            if (setup?.Scenario == null || entry == null || !entry.HasStartSave || session.Clock.Steps > 0)
+            {
+                return;
+            }
+
+            var bytes = Mogul.Simulation.Setup.ScenarioCatalogue.LoadStartSave(entry);
+            var problem = Mogul.Simulation.Setup.ScenarioCatalogue.StartSaveProblem(entry, bytes, MapReference().HeightsCrc);
+            if (problem != null)
+            {
+                FailLoad("the scenario cannot start: " + problem);
+                return;
+            }
+
+            var identity = session.Resort;
+            var weatherSeed = session.Weather.Seed;
+            try
+            {
+                var (_, snapshot) = SaveFormat.Decode(bytes);
+                session.RestoreFrom(snapshot);
+                session.UseScenarioStart(setup);
+                session.SetResort(identity); // the player's resort name, not the start save's
+                session.UseWeatherSeed(weatherSeed); // this game's own weather, like any new game
+                ApplyPresentation(snapshot);
+            }
+            catch (Exception e)
+            {
+                FailLoad("the scenario's start save is damaged (" + e.Message + ")");
+                return;
+            }
+
+            Debug.Log($"[Save] Started scenario {entry.Id} as {session.Resort.Name}");
+        }
+
+        /// <summary>Why a save whose map id is not in the map catalogue is refused (spec continue-game "Unknown map").</summary>
+        public const string MapNotAvailable = "this save's map is not available";
+
+        /// <summary>Why a save made on another version of its map is refused (spec continue-game "Map changed").</summary>
+        public const string DifferentMap = "it was made for a different map";
+
+        /// <summary>
+        /// The map id in the header of the save at <paramref name="path"/>, or of its backup when the main file's header
+        /// does not read (game-play-map-selection design §6: only the header is read); null when neither reads.
+        /// </summary>
+        public static string MapIdOf(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                return null;
+            }
+
+            var backup = SavePaths.BackupFor(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path));
+            foreach (var file in new[] { path, backup })
+            {
+                try
+                {
+                    using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    return SaveFormat.ReadHeader(stream).MapId ?? "";
+                }
+                catch (Exception e) when (e is SaveFormatException || e is IOException || e is UnauthorizedAccessException)
+                {
+                    // try the backup; the load itself reports why the file cannot be used
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>Reads and checks one file: format, checksum, version and map. False with the player-facing reason.</summary>
         public bool TryRead(string path, out SaveSnapshot snapshot, out string error)
         {
@@ -77,9 +156,16 @@ namespace Mogul.Presentation.Saving
             {
                 var (_, decoded) = SaveFormat.Decode(File.ReadAllBytes(path));
                 var map = MapReference();
-                if (decoded.Map == null || decoded.Map.Id != map.Id || decoded.Map.HeightsCrc != map.HeightsCrc)
+                var catalogue = _runner != null && _runner.Loader != null ? _runner.Loader.Catalogue : null;
+                if (decoded.Map != null && catalogue != null && catalogue.Find(decoded.Map.Id) == null)
                 {
-                    error = "it was made for a different map";
+                    error = MapNotAvailable;
+                    return false;
+                }
+
+                if (decoded.Map == null || !Mogul.Presentation.Terrain.MapCatalogue.SameId(decoded.Map.Id, map.Id) || decoded.Map.HeightsCrc != map.HeightsCrc)
+                {
+                    error = DifferentMap;
                     return false;
                 }
 

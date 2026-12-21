@@ -143,7 +143,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
         /// The world matrices of the visible poles and of the cross braces between each pole longer than
         /// <see cref="VenuePlacement.BraceAboveM"/> and its <see cref="VenuePole.BraceTo"/> neighbour.
         /// </summary>
-        public static void Matrices(VenuePole[] poles, float yawDegrees, out Matrix4x4[] postMatrices,
+        public static void Matrices(VenuePole[] poles, float yawDegrees, MapProfile profile, out Matrix4x4[] postMatrices,
             out Matrix4x4[] braceMatrices, out Bounds bounds)
         {
             var posts = new List<Matrix4x4>();
@@ -158,9 +158,9 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
                     continue;
                 }
 
-                var top = new Vector3(p.Position.x, MapAltitude.ToWorldY(p.TopAltitude), p.Position.y);
+                var top = new Vector3(p.Position.x, profile.ToWorldY(p.TopAltitude), p.Position.y);
                 posts.Add(Matrix4x4.TRS(top, rotation, new Vector3(1f, p.Length, 1f)));
-                var foot = new Vector3(top.x, MapAltitude.ToWorldY(p.FootAltitude), top.z);
+                var foot = new Vector3(top.x, profile.ToWorldY(p.FootAltitude), top.z);
                 if (any)
                 {
                     bounds.Encapsulate(top);
@@ -189,10 +189,10 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
                     continue;
                 }
 
-                var aHi = new Vector3(a.Position.x, MapAltitude.ToWorldY(hi), a.Position.y);
-                var aLo = new Vector3(a.Position.x, MapAltitude.ToWorldY(lo), a.Position.y);
-                var bHi = new Vector3(b.Position.x, MapAltitude.ToWorldY(hi), b.Position.y);
-                var bLo = new Vector3(b.Position.x, MapAltitude.ToWorldY(lo), b.Position.y);
+                var aHi = new Vector3(a.Position.x, profile.ToWorldY(hi), a.Position.y);
+                var aLo = new Vector3(a.Position.x, profile.ToWorldY(lo), a.Position.y);
+                var bHi = new Vector3(b.Position.x, profile.ToWorldY(hi), b.Position.y);
+                var bLo = new Vector3(b.Position.x, profile.ToWorldY(lo), b.Position.y);
                 braces.Add(Brace(aHi, bLo));
                 braces.Add(Brace(aLo, bHi));
             }

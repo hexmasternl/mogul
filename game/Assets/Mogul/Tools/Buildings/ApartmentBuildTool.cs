@@ -515,7 +515,7 @@ namespace Mogul.Tools.Buildings
                 return;
             }
 
-            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Trees);
+            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Profile, session.Trees);
             StepBar.SetStep(ApartmentIssueText.StepTitleFor(Design), true);
             StepBar.SetFigures(ApartmentIssueText.Figures(Design, Check.IsValid ? Check.Trees.Length : 0));
             StepBar.SetState(Check.IsValid, ApartmentIssueText.Format(Check.Issue, Design));

@@ -44,6 +44,13 @@ namespace Mogul.Simulation.Terrain.Generation
 
         public float MapSize = MapAltitude.MapSize;
 
+        /// <summary>
+        /// The map's altitude profile (game-play-map-selection design §1, §4): every altitude the passes and the audit use
+        /// (valley floor, treeline, summit, stored range) comes from here. Settings written before it existed load the
+        /// base map's profile.
+        /// </summary>
+        public MapProfile Profile = MapProfile.Base;
+
         public float EdgeMargin = 300f;
         public float ValleyDepth = 560f;
         public float ValleyEdgeWobble = 50f;
@@ -187,6 +194,7 @@ namespace Mogul.Simulation.Terrain.Generation
         {
             var copy = (BaseMapSettings)MemberwiseClone();
             copy.Massif = (MassifElement[])Massif.Clone();
+            copy.Profile = Profile.Clone();
             return copy;
         }
     }

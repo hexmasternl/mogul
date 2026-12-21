@@ -45,3 +45,8 @@
 .message-panel__primary:active {
     background-color: var(--color-brand);
 }
+
+/* A brand focus ring would vanish on the brand fill: focus on the primary shows an ink ring. */
+.message-panel__primary:focus {
+    border-color: var(--color-ink);
+}

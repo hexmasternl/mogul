@@ -20,10 +20,10 @@ namespace Mogul.Tests.Infrastructure
             var view = ParkingLotView.Create(null, "lot");
             try
             {
-                view.Build(null, new float2(100f, 100f), 0f, new float2(60f, 25f));
+                view.Build(null, Mogul.Simulation.Terrain.MapProfile.Base, new float2(100f, 100f), 0f, new float2(60f, 25f));
                 Assert.AreEqual(ParkingLotDesign.SpacesOf(new float2(60f, 25f)), view.BayCount);
                 Assert.AreEqual(90, view.BayCount);
-                view.Build(null, new float2(100f, 100f), 0f);
+                view.Build(null, Mogul.Simulation.Terrain.MapProfile.Base, new float2(100f, 100f), 0f);
                 Assert.AreEqual(60, view.BayCount);
             }
             finally

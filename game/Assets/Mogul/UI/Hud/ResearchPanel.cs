@@ -30,6 +30,9 @@ namespace Mogul.UI.Hud
         public const string OffText = "Off";
         public const string HintText = "No research selected: points are being saved";
 
+        /// <summary>The note in a Sandbox game (sandbox-mode "Everything available and unlocked").</summary>
+        public const string SandboxText = "Research is not needed in Sandbox: every project is invented.";
+
         /// <summary>Gap kept to the HUD elements around the panel (px).</summary>
         public const float Gap = 8f;
 
@@ -258,7 +261,9 @@ namespace Mogul.UI.Hud
             SpentSeason.text = "Spent this season: " + HudFormat.Taler(_research.SpentThisSeasonTaler(today));
 
             // research-panel "Hint when nothing is switched on".
-            Hint.style.display = _research.SwitchedOn.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            // In Sandbox the hint says research is not needed (sandbox-mode "Everything available and unlocked").
+            Hint.text = session.IsSandbox ? SandboxText : HintText;
+            Hint.style.display = session.IsSandbox || _research.SwitchedOn.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
             Rows.Clear();
             foreach (var project in ListOrder(_research))
             {

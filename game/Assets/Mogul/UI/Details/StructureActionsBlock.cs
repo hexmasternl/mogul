@@ -151,7 +151,7 @@ namespace Mogul.UI.Details
             WarningsLabel.style.display = Quote.Warnings.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             PeopleLabel.text = PeopleText(Quote);
             PeopleLabel.style.display = PeopleLabel.text.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            var blocked = Quote.BlockedText(session.BalanceTaler);
+            var blocked = Quote.BlockedText(session.SpendableTaler);
             BlockedLabel.text = blocked ?? string.Empty;
             BlockedLabel.style.display = blocked != null ? DisplayStyle.Flex : DisplayStyle.None;
             ConfirmButton.SetEnabled(blocked == null);
@@ -195,7 +195,7 @@ namespace Mogul.UI.Details
             }
 
             Refresh();
-            if (Quote == null || !Quote.CanConfirm(session.BalanceTaler))
+            if (Quote == null || !Quote.CanConfirm(session.SpendableTaler))
             {
                 return;
             }

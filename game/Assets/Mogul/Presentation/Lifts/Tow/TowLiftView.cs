@@ -45,11 +45,11 @@ namespace Mogul.Presentation.Lifts.Tow
 
         /// <summary>Builds the view of a running lift (or, with <paramref name="lift"/> null, of a plan).</summary>
         /// <param name="terrain">The ground under ridden carriers (optional; without it they ride as under a 6 m cable).</param>
-        public static TowLiftView Create(Transform parent, TowLiftPrefabSet set, TowLinePlan plan, TowLift lift, ITowTerrain terrain = null)
+        public static TowLiftView Create(MapProfile profile, Transform parent, TowLiftPrefabSet set, TowLinePlan plan, TowLift lift, ITowTerrain terrain = null)
         {
             var go = new GameObject(lift != null ? $"Tow lift {lift.Id} ({plan.Type.DisplayName})" : $"Tow lift preview ({plan.Type.DisplayName})");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(0f, -MapAltitude.ValleyFloor, 0f);
+            go.transform.localPosition = new Vector3(0f, -profile.ValleyFloor, 0f);
             var view = go.AddComponent<TowLiftView>();
             view.Build(set, plan, lift, terrain);
             return view;

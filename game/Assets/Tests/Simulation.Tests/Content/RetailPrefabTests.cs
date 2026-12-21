@@ -271,7 +271,7 @@ namespace Mogul.Tests.Content
                 Assert.IsNotNull(view.Model, "the model, not the placeholder");
                 Assert.AreEqual(RetailCatalogue.SkiRentalId, view.Model.DesignId);
                 CollectionAssert.IsNotEmpty(view.Renderers);
-                view.PlaceAt(new Unity.Mathematics.float2(10f, 20f), 90f, 1500f, 1498f);
+                view.PlaceAt(Mogul.Simulation.Terrain.MapProfile.Base, new Unity.Mathematics.float2(10f, 20f), 90f, 1500f, 1498f);
                 Assert.AreEqual(2f + ServiceBuildingView.PlinthBelowM, view.PlinthDepthM, 1e-4f);
                 Assert.IsNotNull(view.Model.Plinth.sharedMesh, "plinth mesh");
 

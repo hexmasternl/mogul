@@ -78,7 +78,7 @@ namespace Mogul.Presentation.Diagnostics
             var loader = FindAnyObjectByType<BaseMapLoader>();
 
             // The overview pose of game-play-scene, so the numbers stay comparable (navigation design §14).
-            CameraOverview.Apply(CameraRig.Current, loader.Heights);
+            CameraOverview.Apply(CameraRig.Current, loader.Heights, loader.Profile);
             SnowPresenter.Current.SetRate(SnowPresenter.HeavyRateCmPerHour);
             yield return new WaitForSecondsRealtime(5f); // the snow fills its box (4 s lifetime) or dies out
 
@@ -147,7 +147,7 @@ namespace Mogul.Presentation.Diagnostics
             var lens = rig.VirtualCamera.Lens;
             lens.FieldOfView = 50f;
             rig.VirtualCamera.Lens = lens;
-            rig.SetView(rig.Settings.StartView);
+            rig.SetView(rig.StartView);
             yield return Measure("Start view, snow off", phases);
             phases.AppendLine("  (trees and rocks per LOD: " + string.Join(" / ", loader.Trees.VisiblePerLod) + ")");
             yield return MeasurePan(rig, loader.Trees, phases);
@@ -160,11 +160,11 @@ namespace Mogul.Presentation.Diagnostics
             // 2e. 4 ski gardens and 4 ski schools with 10 instructors each near the start view (assets-ski-school task
             // 6.2), built through the session so the Game scene's presenters show them; measured at the start view and
             // the overview, then hidden again so the phases below stay comparable.
-            rig.SetView(rig.Settings.StartView);
+            rig.SetView(rig.StartView);
             yield return Measure("Start view, snow off (again, before the ski school items)", phases);
             var skiNote = PlaceSkiSchools(4);
             yield return Measure($"Start view, snow off, {skiNote}", phases);
-            CameraOverview.Apply(rig, loader.Heights);
+            CameraOverview.Apply(rig, loader.Heights, loader.Profile);
             yield return Measure($"Snow off, {skiNote}", phases);
             var skiRoot = FindAnyObjectByType<SkiSchoolPresenter>();
             if (skiRoot != null)
@@ -174,7 +174,7 @@ namespace Mogul.Presentation.Diagnostics
 
             // 2f. The 40 venues again, nearest the start view, where the mountain venues show their poles and braces
             // (at the overview every venue is at its impostor level and draws no poles).
-            rig.SetView(rig.Settings.StartView);
+            rig.SetView(rig.StartView);
             yield return Measure("Start view, snow off (again, before the venues)", phases);
             var nearVenues = PlaceVenues(loader, VenueCount, out var nearNote);
             yield return Measure($"Start view, snow off, {nearVenues.Count} venues at Heavy ({nearNote})", phases);
@@ -186,7 +186,7 @@ namespace Mogul.Presentation.Diagnostics
                 Destroy(venue.gameObject);
             }
 
-            CameraOverview.Apply(rig, loader.Heights);
+            CameraOverview.Apply(rig, loader.Heights, loader.Profile);
             yield return null;
 
             // 3. Terrain trees and rocks off (both are terrain tree instances).
@@ -243,7 +243,7 @@ namespace Mogul.Presentation.Diagnostics
             {
                 for (var x = 60f; x < field.WidthMetres - 60f; x += 40f)
                 {
-                    var viewport = camera.WorldToViewportPoint(new Vector3(x, BaseMapLoader.WorldY(field.AltitudeAt(x, z)), z));
+                    var viewport = camera.WorldToViewportPoint(new Vector3(x, loader.WorldY(field.AltitudeAt(x, z)), z));
                     if (viewport.z > 0f && viewport.x > 0.05f && viewport.x < 0.95f && viewport.y > 0.05f && viewport.y < 0.95f)
                     {
                         candidates.Add((viewport.z, new float2(x, z)));
@@ -288,7 +288,7 @@ namespace Mogul.Presentation.Diagnostics
                     }
 
                     var view = Instantiate(set.Get(design.Id));
-                    view.PlaceAt(result, at, yaw);
+                    view.PlaceAt(loader.Profile, result, at, yaw);
                     view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
                     view.SetNightLights(Lighting.NightLightRenderers.ValueOf(design.LightClass, Lighting.NightLightRenderers.VenueFamily, placed.Count));
                     placed.Add(view);
@@ -332,7 +332,7 @@ namespace Mogul.Presentation.Diagnostics
             {
                 for (var x = 60f; x < field.WidthMetres - 60f; x += 30f)
                 {
-                    var world = new Vector3(x, BaseMapLoader.WorldY(field.AltitudeAt(x, z)), z);
+                    var world = new Vector3(x, loader.WorldY(field.AltitudeAt(x, z)), z);
                     var viewport = camera.WorldToViewportPoint(world);
                     if (viewport.z > 0f && viewport.x > 0.05f && viewport.x < 0.95f && viewport.y > 0.05f && viewport.y < 0.95f)
                     {
@@ -351,7 +351,7 @@ namespace Mogul.Presentation.Diagnostics
                 }
 
                 var view = Instantiate(prefabs.Get(design.Id));
-                view.Place(field, centre, 180f);
+                view.Place(field, loader.Profile, centre, 180f);
                 view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
                 view.SetNightLights(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation, Lighting.NightLightRenderers.ApartmentFamily, placed.Count));
                 placed.Add(view);
@@ -393,7 +393,7 @@ namespace Mogul.Presentation.Diagnostics
                         continue;
                     }
 
-                    var world = new Vector3(x, BaseMapLoader.WorldY(field.AltitudeAt(x, z)), z);
+                    var world = new Vector3(x, loader.WorldY(field.AltitudeAt(x, z)), z);
                     var viewport = camera.WorldToViewportPoint(world);
                     var inView = viewport.z > 0f && viewport.x > 0.02f && viewport.x < 0.98f && viewport.y > 0.02f && viewport.y < 0.98f;
                     candidates.Add((inView, inView ? viewport.z : 1e6f + Vector3.Distance(world, camera.transform.position), new float2(x, z)));
@@ -440,7 +440,7 @@ namespace Mogul.Presentation.Diagnostics
 
                         var view = new GameObject($"Hotel {layout}").AddComponent<HotelView>();
                         view.Configure(kit, layout);
-                        view.Place(field, regions, at, yaw);
+                        view.Place(field, loader.Profile, regions, at, yaw);
                         view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);
                         view.SetNightLights(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation, Lighting.NightLightRenderers.HotelFamily, placed.Count));
                         placed.Add(view);
@@ -480,7 +480,7 @@ namespace Mogul.Presentation.Diagnostics
             {
                 for (var x = 60f; x < field.WidthMetres - 60f; x += 20f)
                 {
-                    var viewport = camera.WorldToViewportPoint(new Vector3(x, BaseMapLoader.WorldY(field.AltitudeAt(x, z)), z));
+                    var viewport = camera.WorldToViewportPoint(new Vector3(x, session.Profile.ToWorldY(field.AltitudeAt(x, z)), z));
                     if (viewport.z > 0f && viewport.x > 0.1f && viewport.x < 0.9f && viewport.y > 0.1f && viewport.y < 0.9f)
                     {
                         candidates.Add((viewport.z, new float2(x, z)));
@@ -556,7 +556,7 @@ namespace Mogul.Presentation.Diagnostics
             renderer.Source = crowd;
             try
             {
-                var start = rig.Settings.StartView;
+                var start = rig.StartView;
                 var views = new[]
                 {
                     ("start view", start, 300f),
@@ -568,7 +568,7 @@ namespace Mogul.Presentation.Diagnostics
                     rig.SetView(view);
                     crowd.Clear();
                     yield return Measure($"Visitors, {name}: without", into);
-                    crowd.Fill(assets.CharacterSet, loader.Heights, view.Focus, spread, VisitorCount);
+                    crowd.Fill(assets.CharacterSet, loader.Heights, loader.Profile, view.Focus, spread, VisitorCount);
                     for (var i = 0; i < 30; i++)
                     {
                         yield return null;
@@ -626,7 +626,7 @@ namespace Mogul.Presentation.Diagnostics
 
             public void Clear() => _items = System.Array.Empty<Visitors.VisitorRenderInstance>();
 
-            public void Fill(Visitors.VisitorCharacterSet set, Simulation.Terrain.HeightField heights, float2 focus, float spread, int count)
+            public void Fill(Visitors.VisitorCharacterSet set, Simulation.Terrain.HeightField heights, Simulation.Terrain.MapProfile profile, float2 focus, float spread, int count)
             {
                 var random = new System.Random(6200);
                 var bones = set.Bones;
@@ -644,7 +644,7 @@ namespace Mogul.Presentation.Diagnostics
                     _items[i] = new Visitors.VisitorRenderInstance
                     {
                         Id = i + 1,
-                        Position = new Vector3(x, BaseMapLoader.WorldY(heights.AltitudeAt(x, z)), z),
+                        Position = new Vector3(x, profile.ToWorldY(heights.AltitudeAt(x, z)), z),
                         Yaw = (float)random.NextDouble() * 2f * math.PI,
                         HeightScale = look.HeightScale,
                         Character = math.max(0, set.IndexOf(look.CharacterId)),

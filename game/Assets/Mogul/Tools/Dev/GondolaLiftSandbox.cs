@@ -112,7 +112,7 @@ namespace Mogul.Tools.Dev
                 lift.SetCabinColour(asset.CabinColour);
                 lift.Start();
                 _lifts.Add(lift);
-                _views.Add(GondolaLiftView.Create(transform, _info, lift));
+                _views.Add(GondolaLiftView.Create(session.Profile, transform, _info, lift));
                 CorridorTrees(session.TowTerrain, path, obstacles, trees);
             }
 

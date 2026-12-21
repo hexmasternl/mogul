@@ -181,13 +181,13 @@ namespace Mogul.Presentation.Buildings
         /// Checks the placement, and when the solver gives a floor (any result inside the map) moves the apartment
         /// there and builds its poles. <paramref name="centre"/> is the map position (x, z) of the footprint centre.
         /// </summary>
-        public ApartmentPlacementResult Place(HeightField field, float2 centre, float yawDegrees)
+        public ApartmentPlacementResult Place(HeightField field, MapProfile profile, float2 centre, float yawDegrees)
         {
             var result = ApartmentPlacement.Evaluate(field, Design, centre, yawDegrees);
             if (result.Issue != PlacementIssue.OutsideMap)
             {
                 transform.SetPositionAndRotation(
-                    new Vector3(centre.x, MapAltitude.ToWorldY(result.FloorAltitude), centre.y),
+                    new Vector3(centre.x, profile.ToWorldY(result.FloorAltitude), centre.y),
                     Quaternion.Euler(0f, yawDegrees, 0f));
                 BuildPoles(result.Poles);
                 FitBanks(result.Poles);
@@ -199,10 +199,10 @@ namespace Mogul.Presentation.Buildings
         public int BuildPoles(PoleSpec[] poles) => _poles != null ? ApartmentPoles.Build(_poles, poles, _poleMaterial) : 0;
 
         /// <summary>Puts the apartment where a placement check put it: floor altitude, yaw and poles as given (a built apartment).</summary>
-        public void PlaceAt(float2 centre, float yawDegrees, float floorAltitude, PoleSpec[] poles)
+        public void PlaceAt(MapProfile profile, float2 centre, float yawDegrees, float floorAltitude, PoleSpec[] poles)
         {
             transform.SetPositionAndRotation(
-                new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y),
+                new Vector3(centre.x, profile.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             BuildPoles(poles);
             FitBanks(poles);

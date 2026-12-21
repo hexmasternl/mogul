@@ -230,7 +230,7 @@ namespace Mogul.Presentation.Saving
             return snapshot;
         }
 
-        /// <summary>The base map this game is played on: its asset name and the CRC of its shipped heights.</summary>
+        /// <summary>The map this game is played on: its catalogue id (game-play-map-selection 2.3) and the CRC of its shipped heights.</summary>
         public MapRef MapReference()
         {
             var loader = _runner != null ? _runner.Loader : null;
@@ -245,7 +245,7 @@ namespace Mogul.Presentation.Saving
                 _heightsCrc = Crc32.Compute(bytes);
             }
 
-            return new MapRef { Id = loader.Map.name, HeightsCrc = _heightsCrc.Value };
+            return new MapRef { Id = loader.MapId, HeightsCrc = _heightsCrc.Value };
         }
 
         private SaveHeader Header(GameSession session) => new SaveHeader
@@ -256,6 +256,8 @@ namespace Mogul.Presentation.Saving
             SavedAtUtc = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
             GameTime = session.Clock.SimulatedSeconds,
             MapId = MapReference().Id,
+            Mode = session.Mode.ToString(), // format 49 (game-play-new-game-setup design §6): for a save list
+            ScenarioName = session.Setup.Scenario?.Name ?? "",
         };
 
         /// <summary>The worker: encode, write the temp file, flush, then swap it in. Returns the save's path.</summary>

@@ -84,7 +84,7 @@ namespace Mogul.Presentation.Buildings
 
             var view = Instantiate(prefab, transform);
             view.name = $"Apartment {apartment.Id} ({apartment.DesignId})";
-            view.PlaceAt(apartment.Centre, apartment.YawDegrees, apartment.FloorAltitude, apartment.Poles);
+            view.PlaceAt(_session.Profile, apartment.Centre, apartment.YawDegrees, apartment.FloorAltitude, apartment.Poles);
             view.SetNightLights(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation,
                 Lighting.NightLightRenderers.ApartmentFamily, apartment.Id));
             AddPicks(view.transform, apartment);
@@ -95,12 +95,12 @@ namespace Mogul.Presentation.Buildings
         /// A pick box over the apartment's footprint and height, so a tap on it selects it (structure-details spec
         /// "Selecting any structure"; the same tap/drag rule as lifts and service buildings).
         /// </summary>
-        private static void AddPicks(Transform view, BuiltApartment apartment)
+        private void AddPicks(Transform view, BuiltApartment apartment)
         {
             var group = Selection.SelectionColliders.Group(view, "Picks", Simulation.Viewing.SelectionKind.Apartment, apartment.Id);
             var size = apartment.Design.FootprintM;
             var height = apartment.Design.TotalLevels * 3f + 3f;
-            var centre = Selection.SelectionColliders.World(apartment.Centre, apartment.FloorAltitude + height * 0.5f);
+            var centre = Selection.SelectionColliders.World(_session.Profile, apartment.Centre, apartment.FloorAltitude + height * 0.5f);
             Selection.SelectionColliders.Box(group, "Footprint", centre, apartment.YawDegrees, new Vector3(size.x, height, size.y));
         }
 

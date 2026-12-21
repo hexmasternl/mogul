@@ -133,7 +133,7 @@ namespace Mogul.Tools.Dev
                 rocks.AddRange(plan.ClearedRocks);
                 var car = session.Lifts.AddCableCar(CableCarPath.Build(data, loader.Heights), plan.Occupied);
                 _cars.Add(car);
-                _views.Add(CableCarView.Create(transform, _info, car, session.TowTerrain.AltitudeAt));
+                _views.Add(CableCarView.Create(session.Profile, transform, _info, car, session.TowTerrain.AltitudeAt));
             }
 
             ClearedTrees = loader.RemoveTrees(trees);
@@ -231,7 +231,7 @@ namespace Mogul.Tools.Dev
             }
 
             var figures = car.Figures;
-            _status.text = $"{car.Type.DisplayName} · {car.Length:0} m · {car.Line.Towers.Count} towers{(figures.IsSummitStation ? " · summit" : string.Empty)}\n"
+            _status.text = $"{car.Type.DisplayName} · {car.Length:0} m · {car.Line.Towers.Count} towers{(figures.IsSummitStation(SimulationRunner.Current.Session.Profile) ? " · summit" : string.Empty)}\n"
                            + $"{(car.State.Running ? "Running" : "Stopped")} · {car.State.Phase} · {math.abs(car.Speed):0.0} of {car.TargetSpeed:0.0} m/s"
                            + $" · {car.RidersOn(0) + car.RidersOn(1)} riding";
             _liftButton.text = $"Lift {Selected + 1}/{_cars.Count} ▸";

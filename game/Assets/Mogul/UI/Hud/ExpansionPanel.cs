@@ -32,6 +32,9 @@ namespace Mogul.UI.Hud
         public const string IconClass = "hud-icon--resort";
         public const string ReadyText = "Ready";
         public const string AllOpenText = "The whole mountain is open.";
+
+        /// <summary>The note in a Sandbox game (sandbox-mode "Everything available and unlocked"): every area is owned.</summary>
+        public const string SandboxText = "Sandbox: every area is owned, the whole mountain is open.";
         public const string StillNeededPrefix = "Still needed: ";
         public const string RowClass = "expansion__row";
         public const string MetClass = "expansion__row--met";
@@ -392,6 +395,7 @@ namespace Mogul.UI.Hud
             ShownAreaId = area?.Id;
             var any = area != null;
             Show(AllOpenLabel, !any);
+            AllOpenLabel.text = session.IsSandbox ? SandboxText : AllOpenText;
             Show(FactsLabel, any);
             Show(Rows, any);
             Show(PriceLabel.parent, any);
@@ -408,9 +412,9 @@ namespace Mogul.UI.Hud
             AreaLabel.text = area.Name;
             var heights = HeightsOf(session, area);
             FactsLabel.text = FactsText(area.Area, heights?.Min, heights?.Max);
-            PriceLabel.text = HudFormat.Taler(offer.PriceTaler);
+            PriceLabel.text = HudFormat.Taler(session.LandPriceTaler(offer)); // × the game's construction prices
             BalanceLabel.text = "Balance " + HudFormat.Taler(session.BalanceTaler);
-            ConfirmText.text = ConfirmPrompt(area.Name, offer.PriceTaler);
+            ConfirmText.text = ConfirmPrompt(area.Name, session.LandPriceTaler(offer));
 
             var progress = unlocks.Progress();
             if (_rows.Count != progress.Count)
@@ -452,7 +456,7 @@ namespace Mogul.UI.Hud
             UpdateContext(session);
 
             var reason = !allMet ? StillNeededText(progress)
-                : session.BalanceTaler < offer.PriceTaler ? MissingText(offer.PriceTaler - Math.Max(0L, session.BalanceTaler))
+                : session.SpendableTaler < session.LandPriceTaler(offer) ? MissingText(session.LandPriceTaler(offer) - Math.Max(0L, session.BalanceTaler))
                 : null;
             BuyButton.SetEnabled(reason == null);
             ConfirmButton.SetEnabled(reason == null);

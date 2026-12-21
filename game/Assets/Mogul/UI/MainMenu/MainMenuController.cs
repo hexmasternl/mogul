@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Mogul.Simulation.Saving;
+using Mogul.Simulation.Terrain;
 using Mogul.UI.Saving;
 using Mogul.UI.Settings;
 using Mogul.UI.Shell;
@@ -9,10 +10,14 @@ using UnityEngine.UIElements;
 namespace Mogul.UI.MainMenu
 {
     /// <summary>
-    /// The title screen: MOGUL title and the actions New game, Continue, Settings and Quit, centred on a panel
+    /// The title screen: MOGUL title and the actions New game, Continue, Achievements, Settings and Quit, centred on a panel
     /// over the layered, slowly moving background, with the game version in the bottom-right corner.
     /// Continue is disabled with a reason until a save exists; Quit is absent where apps do not quit.
-    /// Up/Down move focus between enabled actions; Enter activates; Escape closes settings.
+    /// New game opens the New game screen (<see cref="NewGamePanel"/>); its Start hands the chosen map to the Game scene
+    /// through <see cref="MapChoice.Pending"/>. The map cards come from an <see cref="IMapCardSource"/> on this object
+    /// (the scene's <c>MapCardSource</c>, which holds the map catalogue).
+    /// Up/Down move focus between enabled actions; Enter activates; Escape closes settings, the Achievements panel or
+    /// the New game screen.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     [DefaultExecutionOrder(-1000)] // attach the shared panel before UIDocument enables
@@ -27,11 +32,20 @@ namespace Mogul.UI.MainMenu
         private AppRoot _app;
         private VisualElement _actions;
         private Button _settingsButton;
+        private Button _achievementsButton;
+        private Button _newGameButton;
+        private VisualElement _mainMenu;
         private bool _leaving;
 
         public VisualElement Root => _document != null ? _document.rootVisualElement : null;
         public SettingsPanel SettingsPanel { get; private set; }
         public MainMenuBackground Background { get; private set; }
+
+        /// <summary>The Achievements panel (game-play-achievements design §9).</summary>
+        public AchievementsPanel Achievements { get; private set; }
+
+        /// <summary>The New game screen (game-play-map-selection design §8).</summary>
+        public NewGamePanel NewGame { get; private set; }
 
         private void Awake()
         {
@@ -49,9 +63,15 @@ namespace Mogul.UI.MainMenu
             var newGame = root.Q<Button>("new-game");
             var continueButton = root.Q<Button>("continue");
             _settingsButton = root.Q<Button>("settings");
+            _achievementsButton = root.Q<Button>("achievements");
+            _mainMenu = root.Q("main-menu");
             var quit = root.Q<Button>("quit");
 
-            newGame.clicked += StartNewGame;
+            _newGameButton = newGame;
+            newGame.clicked += OpenNewGame;
+            NewGame = new NewGamePanel(root, GetComponent<IMapCardSource>(), () => _app.SaveCatalog.Slugs);
+            NewGame.Closed += OnNewGameClosed;
+            NewGame.StartRequested += StartNewGame;
             continueButton.clicked += ContinueGame;
             Message = new MessagePanel(root.Q("message-panel-instance"));
 
@@ -62,6 +82,10 @@ namespace Mogul.UI.MainMenu
             root.Q<Label>("continue-caption").text = hasSave ? ContinueCaptionWithSave : ContinueCaptionNoSave;
 
             _settingsButton.clicked += OpenSettings;
+            Achievements = new AchievementsPanel(root, _app.Achievements);
+            Achievements.Closed += OnAchievementsClosed;
+            _achievementsButton.clicked += OpenAchievements;
+            ShowAchievementsCount();
             ShowLoadError();
 
             if (_app.Platform.SupportsQuit)
@@ -109,9 +133,42 @@ namespace Mogul.UI.MainMenu
             }
 
             SettingsPanel?.Close();
+            if (Achievements != null)
+            {
+                Achievements.Closed -= OnAchievementsClosed; // the menu is gone; only stop following the profile
+                Achievements.Close();
+            }
+
+            if (NewGame != null)
+            {
+                NewGame.Closed -= OnNewGameClosed;
+                NewGame.StartRequested -= StartNewGame;
+                NewGame.Close();
+            }
         }
 
-        private void StartNewGame()
+        /// <summary>New game opens the New game screen over the menu (spec map-selection); nothing starts yet.</summary>
+        private void OpenNewGame()
+        {
+            if (_leaving)
+            {
+                return;
+            }
+
+            SetActionsFocusable(false);
+            _mainMenu.style.display = DisplayStyle.None;
+            NewGame.Open();
+        }
+
+        private void OnNewGameClosed()
+        {
+            _mainMenu.style.display = DisplayStyle.Flex;
+            SetActionsFocusable(true);
+            _newGameButton.Focus();
+        }
+
+        /// <summary>Start on the New game screen: the Game scene starts a new game on the chosen map.</summary>
+        private void StartNewGame(NewGameSetup setup)
         {
             if (_leaving)
             {
@@ -120,6 +177,9 @@ namespace Mogul.UI.MainMenu
 
             _leaving = true;
             SaveHub.PendingLoad = null;
+            MapChoice.Pending = setup?.MapId;
+            Mogul.Simulation.Setup.GameSetupChoice.Pending = setup?.Game; // null: Career, Normal
+            Mogul.Simulation.Setup.GameSetupChoice.PendingResortName = setup?.ResortName; // null: "New Resort"
             _app.Navigator.LoadGame();
         }
 
@@ -136,6 +196,9 @@ namespace Mogul.UI.MainMenu
             }
 
             _leaving = true;
+            MapChoice.Pending = null; // the save's header names its map
+            Mogul.Simulation.Setup.GameSetupChoice.Pending = null; // and the save holds its setup
+            Mogul.Simulation.Setup.GameSetupChoice.PendingResortName = null; // and its resort name
             SaveHub.PendingLoad = latest.Path;
             _app.Navigator.LoadGame();
         }
@@ -165,8 +228,42 @@ namespace Mogul.UI.MainMenu
             _settingsButton.Focus();
         }
 
+        /// <summary>The Achievements caption shows the unlocked count ("7 / 24 unlocked"), like the panel's title bar.</summary>
+        private void ShowAchievementsCount() =>
+            Root.Q<Label>("achievements-caption").text = AchievementsPanel.CountText(_app.Achievements.UnlockedCount, _app.Achievements.Catalogue.Count);
+
+        /// <summary>The panel covers the menu: the menu panel is hidden and its actions leave the focus order until Back.</summary>
+        private void OpenAchievements()
+        {
+            SetActionsFocusable(false);
+            _mainMenu.style.display = DisplayStyle.None;
+            Achievements.Open();
+        }
+
+        private void OnAchievementsClosed()
+        {
+            _mainMenu.style.display = DisplayStyle.Flex;
+            SetActionsFocusable(true);
+            ShowAchievementsCount();
+            _achievementsButton.Focus();
+        }
+
         private void OnNavigationCancel(NavigationCancelEvent evt)
         {
+            if (NewGame != null && NewGame.IsOpen)
+            {
+                evt.StopPropagation();
+                NewGame.Back(); // a later step goes back to the mode step; the mode step closes
+                return;
+            }
+
+            if (Achievements != null && Achievements.IsOpen)
+            {
+                evt.StopPropagation();
+                Achievements.Close();
+                return;
+            }
+
             if (SettingsPanel.IsOpen)
             {
                 evt.StopPropagation();

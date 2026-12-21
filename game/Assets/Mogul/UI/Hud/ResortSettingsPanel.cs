@@ -43,6 +43,8 @@ namespace Mogul.UI.Hud
             OpenSwitch = root.Q<Toggle>("resort-open-switch");
             OpenState = root.Q<Label>("resort-open-state");
             NotReadyHint = root.Q<Label>("resort-not-ready");
+            DifficultyPreset = root.Q<Label>("resort-difficulty-preset");
+            DifficultyValues = root.Q("resort-difficulty-values");
             var track = OpenSwitch.Q(className: Toggle.checkmarkUssClassName);
             var knob = new VisualElement { pickingMode = PickingMode.Ignore };
             knob.AddToClassList("resort-open-switch__knob");
@@ -103,9 +105,80 @@ namespace Mogul.UI.Hud
         /// <summary>The hint shown while the resort is open but not ready.</summary>
         public Label NotReadyHint { get; }
 
+        /// <summary>The game's difficulty preset as text ("Easy", "Normal", "Hard" or "Custom"); read-only.</summary>
+        public Label DifficultyPreset { get; }
+
+        /// <summary>The five difficulty values, one read-only fact row each (key and value labels, no controls).</summary>
+        public VisualElement DifficultyValues { get; }
+
         public bool IsOpen { get; private set; }
 
         public event Action Closed;
+
+        /// <summary>The name of a difficulty value as the panel lists it.</summary>
+        public static string SettingText(Mogul.Simulation.Setup.DifficultySetting setting) => setting switch
+        {
+            Mogul.Simulation.Setup.DifficultySetting.StartingMoney => "Starting money",
+            Mogul.Simulation.Setup.DifficultySetting.ConstructionPrices => "Construction prices",
+            Mogul.Simulation.Setup.DifficultySetting.VisitorDemand => "Visitor demand",
+            Mogul.Simulation.Setup.DifficultySetting.WeatherHarshness => "Weather",
+            _ => "Breakdown rate",
+        };
+
+        /// <summary>
+        /// A value's level as text: Easy / Normal / Hard (Mild / Normal / Harsh for the weather), with its multiplier
+        /// for the numeric values, for example "Hard · × 1.25" or "Harsh".
+        /// </summary>
+        public static string ValueText(Mogul.Simulation.Setup.DifficultyValues values, Mogul.Simulation.Setup.DifficultySetting setting)
+        {
+            var level = values.LevelOf(setting);
+            if (setting == Mogul.Simulation.Setup.DifficultySetting.WeatherHarshness)
+            {
+                return level switch
+                {
+                    Mogul.Simulation.Setup.DifficultyLevel.Easy => "Mild",
+                    Mogul.Simulation.Setup.DifficultyLevel.Hard => "Harsh",
+                    _ => "Normal",
+                };
+            }
+
+            var factor = setting switch
+            {
+                Mogul.Simulation.Setup.DifficultySetting.StartingMoney => values.StartingMoney,
+                Mogul.Simulation.Setup.DifficultySetting.ConstructionPrices => values.ConstructionPrices,
+                Mogul.Simulation.Setup.DifficultySetting.VisitorDemand => values.VisitorDemand,
+                _ => values.BreakdownRate,
+            };
+            return level + " · \u00d7 " + factor.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Fills the read-only difficulty rows from the session's setup (fixed for the game).</summary>
+        public void RefreshDifficulty()
+        {
+            var session = _session();
+            if (session == null || DifficultyPreset == null || DifficultyValues == null)
+            {
+                return;
+            }
+
+            var values = session.Difficulty;
+            DifficultyPreset.text = values.Preset.ToString();
+            DifficultyValues.Clear();
+            foreach (var setting in Mogul.Simulation.Setup.DifficultyValues.Settings)
+            {
+                var row = new VisualElement { name = "resort-difficulty-" + setting, pickingMode = PickingMode.Ignore };
+                row.AddToClassList("resort-difficulty__row");
+                var key = new Label(SettingText(setting)) { pickingMode = PickingMode.Ignore };
+                key.AddToClassList("label");
+                key.AddToClassList("resort-difficulty__key");
+                var value = new Label(ValueText(values, setting)) { name = "resort-difficulty-value-" + setting, pickingMode = PickingMode.Ignore };
+                value.AddToClassList("body");
+                value.AddToClassList("resort-difficulty__value");
+                row.Add(key);
+                row.Add(value);
+                DifficultyValues.Add(row);
+            }
+        }
 
         /// <summary>The issue with the entered name, if any.</summary>
         public ResortNameIssue CurrentIssue => ResortName.Validate(NameField.value);
@@ -133,6 +206,7 @@ namespace Mogul.UI.Hud
             NameField.SetValueWithoutNotify(session.Resort.Name);
             Refresh();
             RefreshOpen();
+            RefreshDifficulty();
             Container.RemoveFromClassList("hud--hidden");
             Container.style.display = DisplayStyle.Flex;
             NameField.Focus();

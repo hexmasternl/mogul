@@ -46,7 +46,7 @@ namespace Mogul.Tests.Terrain
                 Assert.That(math.distance(item.Host, p), Is.InRange(1.5f, reach + 0.01f), "bound to a host nearby");
                 if (!item.IsShrub)
                 {
-                    Assert.That(Map.Heights.AltitudeAt(p.x, p.y), Is.LessThan(ObjectPasses.LogMaxAltitude + 60f), "logs only below 2,000 m");
+                    Assert.That(Map.Heights.AltitudeAt(p.x, p.y), Is.LessThan(ObjectPasses.LogMaxAltitude(Map.Settings.Profile) + 60f), "logs only below 2,000 m");
                 }
             }
 

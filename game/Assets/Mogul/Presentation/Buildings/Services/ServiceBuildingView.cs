@@ -138,13 +138,13 @@ namespace Mogul.Presentation.Buildings.Services
         /// Checks the placement (no region limit, no built footprints or trees unless given) and, inside the map,
         /// moves the building onto its floor with its plinth. Galleries and tests use this.
         /// </summary>
-        public ServiceBuildingPlacementResult Place(HeightField field, IMapRegions regions, float2 centre, float yawDegrees,
+        public ServiceBuildingPlacementResult Place(HeightField field, MapProfile profile, IMapRegions regions, float2 centre, float yawDegrees,
             IReadOnlyList<BuildingFootprint> built = null, TreeGridIndex trees = null)
         {
             var result = ServiceBuildingPlacement.Evaluate(field, regions, Design, centre, yawDegrees, built, trees);
             if (result.Issue != ServicePlacementIssue.OutsideMap)
             {
-                PlaceAt(centre, yawDegrees, result.FloorAltitude, result.MinGroundAltitude);
+                PlaceAt(profile, centre, yawDegrees, result.FloorAltitude, result.MinGroundAltitude);
             }
 
             return result;
@@ -155,10 +155,10 @@ namespace Mogul.Presentation.Buildings.Services
         /// turned by <paramref name="yawDegrees"/>, the plinth down to <see cref="PlinthBelowM"/> below
         /// <paramref name="minGroundAltitude"/>.
         /// </summary>
-        public void PlaceAt(float2 centre, float yawDegrees, float floorAltitude, float minGroundAltitude)
+        public void PlaceAt(MapProfile profile, float2 centre, float yawDegrees, float floorAltitude, float minGroundAltitude)
         {
             transform.SetPositionAndRotation(
-                new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y),
+                new Vector3(centre.x, profile.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             BuildPlinth(math.max(0f, floorAltitude - minGroundAltitude) + PlinthBelowM);
         }

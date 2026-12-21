@@ -1102,6 +1102,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Mogul.Presentation::Mogul.Presentation.Terrain.BaseMapLoader
   _map: {fileID: 11400000, guid: 6efa3450451d68b4fb84af425416b196, type: 2}
+  _catalogue: {fileID: 11400000, guid: 74a158cfe3c64ce394766b4596b07e75, type: 2}
   _treeDistance: 5000
   _heightmapPixelError: 6
   _basemapDistance: 1500

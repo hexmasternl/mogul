@@ -31,7 +31,7 @@ namespace Mogul.Tests
         private IEnumerator NewGameWithTheSaveFolder()
         {
             yield return MainMenuWithTheSaveFolder();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
         }
 
@@ -205,6 +205,113 @@ namespace Mogul.Tests
             Assert.IsTrue(File.Exists(file), "the file stays");
         }
 
+        // ---- game-play-map-selection 5.1: the save's header picks the map ----
+
+        private static Mogul.Presentation.Terrain.BaseMapLoader Loader => UnityEngine.Object.FindAnyObjectByType<Mogul.Presentation.Terrain.BaseMapLoader>();
+
+        private IEnumerator NewGameOn(string mapId)
+        {
+            yield return MainMenuWithTheSaveFolder();
+            ClickNewGame(mapId: mapId);
+            yield return WaitForGameScene();
+            Assert.AreEqual(mapId, Loader.MapId);
+        }
+
+        /// <summary>Rewrites the save of <paramref name="slug"/> with <paramref name="change"/> and drops its backup.</summary>
+        private byte[] Rewrite(string slug, System.Action<SaveHeader, SaveSnapshot> change)
+        {
+            var file = SavePaths.FileFor(SavesDirectory, slug);
+            var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(file));
+            change(header, snapshot);
+            var bytes = SaveFormat.Encode(header, snapshot);
+            File.WriteAllBytes(file, bytes);
+            var backup = SavePaths.BackupFor(SavesDirectory, slug);
+            if (File.Exists(backup))
+            {
+                File.Delete(backup);
+            }
+
+            return bytes;
+        }
+
+        [UnityTest]
+        public IEnumerator ASaveOnTheLowRange_ContinuesOnTheLowRange()
+        {
+            yield return NewGameOn("low-range");
+            Assert.AreEqual(ResortRenameResult.Renamed, Game.Rename("Kiefernhang", Array.Empty<string>()));
+            yield return WaitForSaves();
+            PlayOn(30.0);
+            var steps = Game.Clock.Steps;
+            yield return BackToMainMenu();
+
+            using (var stream = File.OpenRead(SavePaths.FileFor(SavesDirectory, "kiefernhang")))
+            {
+                Assert.AreEqual("low-range", SaveFormat.ReadHeader(stream).MapId, "the header names the low range");
+            }
+
+            yield return ClickContinue();
+            yield return WaitForGameScene();
+            Assert.AreEqual("low-range", Loader.MapId, "Continue loads the low range");
+            Assert.AreEqual(800f, Game.Profile.ValleyFloor, 1f, "on the low range's profile");
+            Assert.AreEqual("Kiefernhang", Game.Resort.Name, "the resort is restored on it");
+            Assert.AreEqual(steps, Game.Clock.Steps);
+        }
+
+        [UnityTest]
+        public IEnumerator ASaveNamingAnUnknownMap_IsRefused_AsNotAvailable_AndTheFileIsUnchanged()
+        {
+            yield return NewGameWithTheSaveFolder();
+            yield return SaveAndWait();
+            var slug = Game.Resort.Slug;
+            yield return BackToMainMenu();
+            var before = Rewrite(slug, (header, snapshot) =>
+            {
+                header.MapId = "atlantis";
+                snapshot.Map.Id = "atlantis";
+            });
+
+            yield return ClickContinue();
+            yield return WaitForTheLoadErrorPanel();
+            Assert.AreEqual(SavedTexts.LoadFailedTitle, Menu.Message.Title.text);
+            StringAssert.Contains("This save's map is not available", Menu.Message.Text.text);
+            CollectionAssert.AreEqual(before, File.ReadAllBytes(SavePaths.FileFor(SavesDirectory, slug)), "the file is unchanged");
+        }
+
+        [UnityTest]
+        public IEnumerator ALowRangeSaveWithAnotherChecksum_IsRefused_AsMadeForADifferentMap()
+        {
+            yield return NewGameOn("low-range");
+            yield return SaveAndWait();
+            var slug = Game.Resort.Slug;
+            yield return BackToMainMenu();
+            var before = Rewrite(slug, (_, snapshot) => snapshot.Map.HeightsCrc ^= 0x5a5a5a5au);
+
+            yield return ClickContinue();
+            yield return WaitForTheLoadErrorPanel();
+            StringAssert.Contains("made for a different map", Menu.Message.Text.text);
+            CollectionAssert.AreEqual(before, File.ReadAllBytes(SavePaths.FileFor(SavesDirectory, slug)), "the file is unchanged");
+        }
+
+        [UnityTest]
+        public IEnumerator ASaveFromBeforeTheCatalogue_NamingBaseMap_StillLoadsOnTheBaseMap()
+        {
+            // Saves made before game-play-map-selection named the base map by its asset name.
+            yield return NewGameWithTheSaveFolder();
+            yield return SaveAndWait();
+            var slug = Game.Resort.Slug;
+            yield return BackToMainMenu();
+            Rewrite(slug, (header, snapshot) =>
+            {
+                header.MapId = Mogul.Presentation.Terrain.MapCatalogue.LegacyBaseId;
+                snapshot.Map.Id = Mogul.Presentation.Terrain.MapCatalogue.LegacyBaseId;
+            });
+
+            yield return ClickContinue();
+            yield return WaitForGameScene();
+            Assert.AreEqual(Mogul.Presentation.Terrain.MapCatalogue.BaseId, Loader.MapId);
+            Assert.AreEqual(slug, Game.Resort.Slug, "the old save loads on the base map");
+        }
+
         [UnityTest]
         public IEnumerator ASaveOfAnotherMap_IsRefused()
         {
@@ -213,7 +320,7 @@ namespace Mogul.Tests
             yield return MainMenuWithTheSaveFolder();
             yield return ClickContinue();
             yield return WaitForTheLoadErrorPanel();
-            StringAssert.Contains("different map", Menu.Message.Text.text);
+            StringAssert.Contains("map is not available", Menu.Message.Text.text, "its map id is not in the map catalogue (game-play-map-selection 5.1)");
             Assert.IsTrue(File.Exists(Path.Combine(SavesDirectory, "elsewhere.mgl")), "the file stays");
         }
     }

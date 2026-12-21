@@ -62,7 +62,7 @@ namespace Mogul.Tests
             _mouse = InputSystem.AddDevice<Mouse>();
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader is { IsLoaded: true }
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current?.Session != null, "Game scene with the HUD");
             yield return null;

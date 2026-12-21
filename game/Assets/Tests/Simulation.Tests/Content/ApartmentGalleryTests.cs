@@ -51,7 +51,7 @@ namespace Mogul.Tests.Content
                 {
                     poles++;
                     var foot = post.transform.TransformPoint(new Vector3(0f, -1f, 0f));
-                    var ground = MapAltitude.ToWorldY(field.AltitudeAt(foot.x, foot.z));
+                    var ground = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(foot.x, foot.z));
                     Assert.LessOrEqual(foot.y, ground + 1e-3f, $"{view.name}: a pole ends above the ground");
                     Assert.Greater(foot.y, ground - 1f, $"{view.name}: a pole is buried more than 1 m");
                 }

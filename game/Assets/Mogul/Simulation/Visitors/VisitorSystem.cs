@@ -34,6 +34,13 @@ namespace Mogul.Simulation.Visitors
         [Mogul.Simulation.Saving.NotSaved("The session's tuning, mapped from the settings asset each step.")]
         public VisitorTuning Tuning { get; set; }
 
+        /// <summary>
+        /// The game's visitor demand (game-difficulty "Visitor demand"): multiplies the stay guests and day visitors
+        /// generated each day, on top of the season phase, day of the week and reputation factor. 1 on Normal (skipped).
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("Set from the game setup, which is saved (Setup.VisitorDemand).")]
+        public float DemandFactor { get; set; } = 1f;
+
         /// <summary>The money numbers of visitors (price tolerance, shop sales) from the balance file; the session sets its own.</summary>
         [Mogul.Simulation.Saving.NotSaved("A rule of the game (balance.json), set from the session's balance; not player state.")]
         public Mogul.Simulation.Economy.VisitorMoney Money { get; set; } = Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Visitors;

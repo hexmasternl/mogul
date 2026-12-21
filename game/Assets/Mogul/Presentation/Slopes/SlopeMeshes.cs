@@ -16,8 +16,8 @@ namespace Mogul.Presentation.Slopes
         public static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         /// <summary>A world point on the ground at a map point, raised by <paramref name="raise"/> metres.</summary>
-        public static Vector3 OnGround(HeightField field, float2 p, float raise, Func<float2, float> altitude = null) =>
-            new Vector3(p.x, MapAltitude.ToWorldY(altitude != null ? altitude(p) : field.AltitudeAt(p.x, p.y)) + raise, p.y);
+        public static Vector3 OnGround(HeightField field, MapProfile mapProfile, float2 p, float raise, Func<float2, float> altitude = null) =>
+            new Vector3(p.x, mapProfile.ToWorldY(altitude != null ? altitude(p) : field.AltitudeAt(p.x, p.y)) + raise, p.y);
 
         /// <summary>
         /// The ground's normal at a map point (game-play-slope-snow-markers design §2): central differences over one
@@ -36,7 +36,7 @@ namespace Mogul.Presentation.Slopes
         /// A ribbon along <paramref name="points"/> from index <paramref name="from"/> to <paramref name="to"/>, between
         /// <paramref name="left"/> and <paramref name="right"/> metres from the line (positive: to the right looking along it).
         /// </summary>
-        public static void Ribbon(Mesh mesh, IReadOnlyList<float2> points, int from, int to, float left, float right, HeightField field, float raise,
+        public static void Ribbon(Mesh mesh, IReadOnlyList<float2> points, int from, int to, float left, float right, HeightField field, MapProfile mapProfile, float raise,
             Func<float2, float> altitude = null)
         {
             mesh.Clear();
@@ -59,8 +59,8 @@ namespace Mogul.Presentation.Slopes
                 var ahead = points[math.min(k + 1, points.Count - 1)] - points[math.max(k - 1, 0)];
                 var dir = math.normalizesafe(ahead, new float2(0f, 1f));
                 var rightDir = new float2(dir.y, -dir.x);
-                vertices[i * 2] = OnGround(field, points[k] + rightDir * left, raise, altitude);
-                vertices[i * 2 + 1] = OnGround(field, points[k] + rightDir * right, raise, altitude);
+                vertices[i * 2] = OnGround(field, mapProfile, points[k] + rightDir * left, raise, altitude);
+                vertices[i * 2 + 1] = OnGround(field, mapProfile, points[k] + rightDir * right, raise, altitude);
                 normals[i * 2] = GroundNormal(field, points[k] + rightDir * left, altitude);
                 normals[i * 2 + 1] = GroundNormal(field, points[k] + rightDir * right, altitude);
                 along += i > 0 ? math.distance(points[k - 1], points[k]) : 0f;
@@ -89,7 +89,7 @@ namespace Mogul.Presentation.Slopes
         }
 
         /// <summary>A flat ring on the ground around <paramref name="centre"/>.</summary>
-        public static void Ring(Mesh mesh, float2 centre, float radius, float thickness, HeightField field, float raise, int segments = 64)
+        public static void Ring(Mesh mesh, float2 centre, float radius, float thickness, HeightField field, MapProfile mapProfile, float raise, int segments = 64)
         {
             mesh.Clear();
             if (field == null)
@@ -103,8 +103,8 @@ namespace Mogul.Presentation.Slopes
             {
                 var a = i / (float)segments * math.PI * 2f;
                 var d = new float2(math.cos(a), math.sin(a));
-                vertices[i * 2] = OnGround(field, centre + d * (radius - thickness * 0.5f), raise);
-                vertices[i * 2 + 1] = OnGround(field, centre + d * (radius + thickness * 0.5f), raise);
+                vertices[i * 2] = OnGround(field, mapProfile, centre + d * (radius - thickness * 0.5f), raise);
+                vertices[i * 2 + 1] = OnGround(field, mapProfile, centre + d * (radius + thickness * 0.5f), raise);
             }
 
             for (var i = 0; i < segments; i++)
@@ -126,7 +126,7 @@ namespace Mogul.Presentation.Slopes
         }
 
         /// <summary>A flat disc on the ground.</summary>
-        public static void Disc(Mesh mesh, float2 centre, float radius, HeightField field, float raise, int segments = 32)
+        public static void Disc(Mesh mesh, float2 centre, float radius, HeightField field, MapProfile mapProfile, float raise, int segments = 32)
         {
             mesh.Clear();
             if (field == null)
@@ -136,11 +136,11 @@ namespace Mogul.Presentation.Slopes
 
             var vertices = new Vector3[segments + 1];
             var indices = new int[segments * 3];
-            vertices[0] = OnGround(field, centre, raise);
+            vertices[0] = OnGround(field, mapProfile, centre, raise);
             for (var i = 0; i < segments; i++)
             {
                 var a = i / (float)segments * math.PI * 2f;
-                vertices[i + 1] = OnGround(field, centre + new float2(math.cos(a), math.sin(a)) * radius, raise);
+                vertices[i + 1] = OnGround(field, mapProfile, centre + new float2(math.cos(a), math.sin(a)) * radius, raise);
                 indices[i * 3] = 0;
                 indices[i * 3 + 1] = 1 + (i + 1) % segments;
                 indices[i * 3 + 2] = 1 + i;
@@ -157,7 +157,7 @@ namespace Mogul.Presentation.Slopes
         /// <paramref name="ringStep"/> metres apart, each draped on the terrain, so a 160 m zone does not cut into a
         /// hillside the way a flat fan would.
         /// </summary>
-        public static void GroundDisc(Mesh mesh, float2 centre, float radius, HeightField field, float raise, float ringStep = 4f, int segments = 48)
+        public static void GroundDisc(Mesh mesh, float2 centre, float radius, HeightField field, MapProfile mapProfile, float raise, float ringStep = 4f, int segments = 48)
         {
             mesh.Clear();
             if (field == null || radius <= 0f)
@@ -169,7 +169,7 @@ namespace Mogul.Presentation.Slopes
             var vertices = new Vector3[1 + rings * segments];
             var indices = new List<int>(segments * 3 + (rings - 1) * segments * 6);
             var normals = new Vector3[vertices.Length];
-            vertices[0] = OnGround(field, centre, raise);
+            vertices[0] = OnGround(field, mapProfile, centre, raise);
             normals[0] = GroundNormal(field, centre);
             for (var r = 0; r < rings; r++)
             {
@@ -178,7 +178,7 @@ namespace Mogul.Presentation.Slopes
                 {
                     var a = i / (float)segments * math.PI * 2f;
                     var p = centre + new float2(math.cos(a), math.sin(a)) * ringRadius;
-                    vertices[1 + r * segments + i] = OnGround(field, p, raise);
+                    vertices[1 + r * segments + i] = OnGround(field, mapProfile, p, raise);
                     normals[1 + r * segments + i] = GroundNormal(field, p);
                 }
             }

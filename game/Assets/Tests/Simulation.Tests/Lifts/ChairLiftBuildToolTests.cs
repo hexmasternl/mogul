@@ -30,7 +30,7 @@ namespace Mogul.Tests.Lifts
         public void Preview_ShowsTheTowersAndMarksProblems_AndNeverTouchesTheSession()
         {
             var session = GondolaTestWorld.Session();
-            var preview = new ChairLiftBuildPreview(null, null, null, session.TowTerrain);
+            var preview = new ChairLiftBuildPreview(null, null, null, session.TowTerrain, session.Profile);
             var tool = Tool(session, Double, preview);
             Assert.IsNotNull(preview.Root, "the base station shows in step 1");
             Assert.IsFalse(preview.ShownInvalid);

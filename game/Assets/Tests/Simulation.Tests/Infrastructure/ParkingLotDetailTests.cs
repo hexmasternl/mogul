@@ -19,7 +19,7 @@ namespace Mogul.Tests.Infrastructure
         private static ParkingLotView Lot(float2 size)
         {
             var view = ParkingLotView.Create(null, "lot");
-            view.Build(null, new float2(200f, 200f), 0f, size);
+            view.Build(null, Mogul.Simulation.Terrain.MapProfile.Base, new float2(200f, 200f), 0f, size);
             return view;
         }
 

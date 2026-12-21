@@ -157,6 +157,8 @@ namespace Mogul.Tests.Saving
             SavedAtUtc = "2026-12-04T10:00:00Z",
             GameTime = session.Clock.SimulatedSeconds,
             MapId = "test-slope",
+            Mode = session.Mode.ToString(),
+            ScenarioName = session.Setup.Scenario?.Name ?? "",
         };
     }
 }

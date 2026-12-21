@@ -124,9 +124,10 @@ namespace Mogul.Presentation.Buildings.Services
             }
         }
 
-        /// <summary>Builds the lot over the ground at <paramref name="centre"/> turned by <paramref name="yawDegrees"/>.</summary>
-        public void Build(HeightField field, float2 centre, float yawDegrees, float2? sizeM = null)
+        /// <summary>Builds the lot over the ground at <paramref name="centre"/> turned by <paramref name="yawDegrees"/>, on a map with <paramref name="profile"/>.</summary>
+        public void Build(HeightField field, MapProfile profile, float2 centre, float yawDegrees, float2? sizeM = null)
         {
+            _profile = profile;
             Centre = centre;
             YawDegrees = yawDegrees;
             var size = sizeM ?? ParkingLotDesign.FootprintM;
@@ -142,10 +143,12 @@ namespace Mogul.Presentation.Buildings.Services
 
         private const float RoadNetworkHalfWidth = RoadNetwork.Width * 0.5f;
 
-        private static Vector3 World(ParkingLotSurface s, float2 local, float altitude, float extra = 0f)
+        private MapProfile _profile;
+
+        private Vector3 World(ParkingLotSurface s, float2 local, float altitude, float extra = 0f)
         {
             var p = s.ToWorld(local);
-            return new Vector3(p.x, MapAltitude.ToWorldY(altitude) + extra, p.y);
+            return new Vector3(p.x, _profile.ToWorldY(altitude) + extra, p.y);
         }
 
         private void BuildSurface(ParkingLotSurface s)

@@ -99,7 +99,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded, "Game scene");
             yield return Frames(10);
             var runner = SimulationRunner.Current;
@@ -114,7 +114,7 @@ namespace Mogul.Tests
 
             // The camera placed by hand, south of the road looking north towards it and the mountain.
             var road = session.MainRoadPointNear(session.StartAreaCentre());
-            var ground = MapAltitude.ToWorldY(session.Field.AltitudeAt(road.x, road.y));
+            var ground = session.Profile.ToWorldY(session.Field.AltitudeAt(road.x, road.y));
             yield return Frames(5);
             var focus = new Vector3(road.x, ground, road.y);
             var far = new Vector3(road.x - 60f, ground + 70f, road.y - 160f);

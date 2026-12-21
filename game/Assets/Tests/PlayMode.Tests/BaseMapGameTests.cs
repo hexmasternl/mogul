@@ -31,7 +31,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded, "Game scene with the base map");
             yield return null;
         }
@@ -68,7 +68,7 @@ namespace Mogul.Tests
             {
                 var terrain = loader.Terrains.First(t => Contains(t, p));
                 var rendered = terrain.SampleHeight(p) + terrain.transform.position.y;
-                Assert.That(rendered, Is.EqualTo(BaseMapLoader.WorldY(loader.AltitudeAt(p))).Within(0.5f), $"height at {p}");
+                Assert.That(rendered, Is.EqualTo(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(loader.AltitudeAt(p))).Within(0.5f), $"height at {p}");
             }
         }
 
@@ -80,7 +80,7 @@ namespace Mogul.Tests
             var regions = new MapRegions(loader.Map.Settings.Settings);
             var x = MapAltitude.MapSize * 0.5f;
             var valleyCentre = new Vector3(x, 0f, regions.ValleyEdgeZ(x) * 0.5f);
-            Assert.That(loader.AltitudeAt(valleyCentre), Is.EqualTo(MapAltitude.ValleyFloor).Within(15f));
+            Assert.That(loader.AltitudeAt(valleyCentre), Is.EqualTo(Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor).Within(15f));
 
             // The apron outside the start area: the foot there was reshaped into a longer climb from about 120 m above
             // the valley edge (game-terrain-gentler-mountain-foot), so the gentle apron is measured along the whole strip.
@@ -104,7 +104,7 @@ namespace Mogul.Tests
         private static IEnumerator ShowTheOverview(BaseMapLoader loader)
         {
             Assert.That(CameraRig.Current, Is.Not.Null, "the Game scene has the camera rig");
-            CameraOverview.Apply(CameraRig.Current, loader.Heights);
+            CameraOverview.Apply(CameraRig.Current, loader.Heights, loader.Profile);
             yield return null;
             yield return null;
         }
@@ -128,7 +128,7 @@ namespace Mogul.Tests
                     if (field.Heights[z * field.SizeX + x] > best)
                     {
                         best = field.Heights[z * field.SizeX + x];
-                        summit = new Vector3(x * field.Spacing, BaseMapLoader.WorldY(best), z * field.Spacing);
+                        summit = new Vector3(x * field.Spacing, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(best), z * field.Spacing);
                     }
                 }
             }
@@ -147,7 +147,7 @@ namespace Mogul.Tests
             yield return NewGame();
             var first = Snapshot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded, "second game");
             var second = Snapshot();
             Assert.That(second.trees, Is.EqualTo(first.trees));

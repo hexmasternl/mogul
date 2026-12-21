@@ -117,7 +117,7 @@ namespace Mogul.Presentation.Buildings.Hotels
         }
 
         private void Place(HotelView view, BuiltHotel hotel) =>
-            view.Place(_session.Field, _session.Regions, hotel.Position.Value, hotel.YawDegrees);
+            view.Place(_session.Field, _session.Profile, _session.Regions, hotel.Position.Value, hotel.YawDegrees);
 
         private void OnMoved(StructureMove move)
         {
@@ -149,7 +149,7 @@ namespace Mogul.Presentation.Buildings.Hotels
         }
 
         /// <summary>A pick box over every module and the hotel's height (structure-details "Selecting any structure").</summary>
-        private static void AddPicks(HotelView view, BuiltHotel hotel)
+        private void AddPicks(HotelView view, BuiltHotel hotel)
         {
             var group = Selection.SelectionColliders.Group(view.transform, "Picks", Simulation.Viewing.SelectionKind.Hotel, hotel.Id);
             var height = hotel.Design.Stories * StoryHeightM + StoryHeightM;
@@ -157,7 +157,7 @@ namespace Mogul.Presentation.Buildings.Hotels
             var i = 0;
             foreach (var rect in hotel.Footprint)
             {
-                var centre = Selection.SelectionColliders.World(rect.Centre, floor + height * 0.5f);
+                var centre = Selection.SelectionColliders.World(_session.Profile, rect.Centre, floor + height * 0.5f);
                 Selection.SelectionColliders.Box(group, $"Module {i++}", centre, rect.YawDegrees, new Vector3(rect.SizeM.x, height, rect.SizeM.y));
             }
         }

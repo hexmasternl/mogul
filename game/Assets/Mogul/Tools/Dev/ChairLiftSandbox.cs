@@ -112,7 +112,7 @@ namespace Mogul.Tools.Dev
                 var path = ChairCablePath.Build(asset.ToLine(), loader.Heights);
                 var lift = session.Lifts.AddChairLift(path);
                 _lifts.Add(lift);
-                _views.Add(ChairLiftView.Create(transform, _info, lift));
+                _views.Add(ChairLiftView.Create(session.Profile, transform, _info, lift));
                 CorridorTrees(session.TowTerrain, path, obstacles, trees);
             }
 

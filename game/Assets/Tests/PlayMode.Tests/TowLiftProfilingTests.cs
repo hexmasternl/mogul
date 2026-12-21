@@ -76,7 +76,7 @@ namespace Mogul.Tests
                     lift.SetRidden(c, true);
                 }
 
-                var view = TowLiftView.Create(root.transform, set, plan, lift, terrain);
+                var view = TowLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, root.transform, set, plan, lift, terrain);
                 view.enabled = false; // driven and timed below
                 lifts.Add(lift);
                 views.Add(view);

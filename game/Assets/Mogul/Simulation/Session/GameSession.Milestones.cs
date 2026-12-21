@@ -16,7 +16,7 @@ namespace Mogul.Simulation.Session
         /// </summary>
         private void InitMilestones()
         {
-            _milestones = new MilestoneSystem(MilestoneCatalogue.All, MilestoneContext.Of(this), () => Calendar.GameSeconds);
+            _milestones = new MilestoneSystem(MilestoneCatalogue.For(Profile), MilestoneContext.Of(this), () => Calendar.GameSeconds);
             TowLiftBuilt += _ => _milestones.Evaluate();
             GondolaLiftBuilt += _ => _milestones.Evaluate();
             CableCarBuilt += _ => _milestones.Evaluate();
@@ -24,6 +24,16 @@ namespace Mogul.Simulation.Session
             SlopeBuilt += _ => _milestones.Evaluate();
             LiftRemoved += _ => _milestones.Evaluate();
             _milestones.ApplyReward = ApplyMilestoneReward;
+
+            // Scenario goals are evaluated at the same moments (game-scenarios "Goal evaluation").
+            TowLiftBuilt += _ => EvaluateScenarioAfterBuild();
+            GondolaLiftBuilt += _ => EvaluateScenarioAfterBuild();
+            CableCarBuilt += _ => EvaluateScenarioAfterBuild();
+            ChairLiftBuilt += _ => EvaluateScenarioAfterBuild();
+            SlopeBuilt += _ => EvaluateScenarioAfterBuild();
+            LiftRemoved += _ => EvaluateScenarioAfterBuild();
+            Speed.Changed += KeepLostScenarioPaused;
+            UseScenario();
         }
 
         /// <summary>A Taler grant is booked as other income; a reputation boost raises the reputation (capped at 100).</summary>
@@ -70,6 +80,10 @@ namespace Mogul.Simulation.Session
             if (Mogul.Simulation.Time.GameCalendar.DayIndexAt(before) != Mogul.Simulation.Time.GameCalendar.DayIndexAt(now))
             {
                 _milestones.Night();
+                if (!_milestones.Suspended)
+                {
+                    Scenario?.Night(); // after the bank's day change: administration loses at once
+                }
             }
         }
     }

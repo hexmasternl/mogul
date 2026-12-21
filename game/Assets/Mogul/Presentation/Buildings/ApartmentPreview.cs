@@ -127,7 +127,7 @@ namespace Mogul.Presentation.Buildings
         /// Shows a hotel check at its entrance <paramref name="position"/> and <paramref name="yawDegrees"/>: the hotel on its
         /// floor and plinth (hidden outside the map), the invalid tint, and the tree rings when valid.
         /// </summary>
-        public void ShowHotel(in Simulation.Accommodation.Hotels.HotelPlacementResult result, float2 position, float yawDegrees, HeightField field,
+        public void ShowHotel(in Simulation.Accommodation.Hotels.HotelPlacementResult result, float2 position, float yawDegrees, HeightField field, MapProfile profile,
             Simulation.Terrain.Generation.IMapRegions regions, TreeGridIndex trees)
         {
             Centre = position;
@@ -143,7 +143,7 @@ namespace Mogul.Presentation.Buildings
                 HotelView.gameObject.SetActive(true);
                 if (field != null)
                 {
-                    HotelView.Place(field, regions, position, yawDegrees); // floor at the highest ground, plinth below
+                    HotelView.Place(field, profile, regions, position, yawDegrees); // floor at the highest ground, plinth below
                 }
 
                 _renderers = GetComponentsInChildren<Renderer>(true);
@@ -155,7 +155,7 @@ namespace Mogul.Presentation.Buildings
 
             gameObject.SetActive(true);
             ApplyTint(!result.IsValid);
-            MarkTrees(result.IsValid ? result.Trees : null, field, trees);
+            MarkTrees(result.IsValid ? result.Trees : null, field, profile, trees);
         }
 
         private static ApartmentPreview NewPreview(Transform parent, string name, Material marker)
@@ -191,7 +191,7 @@ namespace Mogul.Presentation.Buildings
         /// Shows a check result at <paramref name="centre"/> and <paramref name="yawDegrees"/>: the apartment on its
         /// floor and poles (hidden when the spot is outside the map), the invalid tint, and the tree rings when valid.
         /// </summary>
-        public void Show(in ApartmentPlacementResult result, float2 centre, float yawDegrees, HeightField field, TreeGridIndex trees)
+        public void Show(in ApartmentPlacementResult result, float2 centre, float yawDegrees, HeightField field, MapProfile profile, TreeGridIndex trees)
         {
             Centre = centre;
             YawDegrees = yawDegrees;
@@ -206,11 +206,11 @@ namespace Mogul.Presentation.Buildings
                 Model.gameObject.SetActive(true);
                 if (View != null)
                 {
-                    View.PlaceAt(centre, yawDegrees, result.FloorAltitude, result.Poles);
+                    View.PlaceAt(profile, centre, yawDegrees, result.FloorAltitude, result.Poles);
                 }
                 else
                 {
-                    LodgingView.PlaceAt(centre, yawDegrees, result.FloorAltitude, result.Poles);
+                    LodgingView.PlaceAt(profile, centre, yawDegrees, result.FloorAltitude, result.Poles);
                 }
 
                 _renderers = GetComponentsInChildren<Renderer>(true); // the poles are rebuilt
@@ -218,7 +218,7 @@ namespace Mogul.Presentation.Buildings
 
             gameObject.SetActive(true);
             ApplyTint(!result.IsValid);
-            MarkTrees(result.IsValid ? result.Trees : null, field, trees);
+            MarkTrees(result.IsValid ? result.Trees : null, field, profile, trees);
         }
 
         public void SetVisible(bool visible) => gameObject.SetActive(visible);
@@ -266,7 +266,7 @@ namespace Mogul.Presentation.Buildings
             }
         }
 
-        private void MarkTrees(int[] indices, HeightField field, TreeGridIndex trees)
+        private void MarkTrees(int[] indices, HeightField field, MapProfile profile, TreeGridIndex trees)
         {
             var count = indices != null && trees != null && field != null ? indices.Length : 0;
             MarkedTrees = count;
@@ -287,7 +287,7 @@ namespace Mogul.Presentation.Buildings
                 if (show)
                 {
                     var p = trees.Position(indices[i]);
-                    _marks[i].transform.position = new Vector3(p.x, MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.15f, p.y);
+                    _marks[i].transform.position = new Vector3(p.x, profile.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.15f, p.y);
                 }
             }
         }

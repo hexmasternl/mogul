@@ -41,7 +41,7 @@ namespace Mogul.Tests
         private ChairLiftView View(string typeId, float length)
         {
             var lift = ChairViewLines.Even(typeId, length, ChairViewLines.Slope(20f), 180f, 12);
-            return Track(ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
+            return Track(ChairLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
         }
 
         [UnityTest]

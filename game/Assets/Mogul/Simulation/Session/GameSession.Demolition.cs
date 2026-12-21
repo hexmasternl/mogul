@@ -113,7 +113,7 @@ namespace Mogul.Simulation.Session
                 return DemolitionOutcome.Unknown;
             }
 
-            if (!quote.CanConfirm(BalanceTaler))
+            if (!quote.CanConfirm(SpendableTaler))
             {
                 return DemolitionOutcome.NotEnoughMoney;
             }

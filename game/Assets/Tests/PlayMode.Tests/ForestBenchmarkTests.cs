@@ -82,7 +82,7 @@ namespace Mogul.Tests
 
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && CameraRig.Current != null, "Game scene with the camera rig");
             yield return Frames(3);
@@ -91,7 +91,7 @@ namespace Mogul.Tests
             var trees = Loader.Trees;
             Assert.IsNotNull(trees, "the tree renderer");
             var daylight = UnityEngine.Object.FindAnyObjectByType<DaylightPresenter>();
-            var start = rig.Settings.StartView;
+            var start = rig.StartView;
             var limits = rig.Limits;
 
             using var drawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");

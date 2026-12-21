@@ -118,7 +118,7 @@ namespace Mogul.Presentation.Viewing
 
         /// <summary>The ground's world Y at a map point (0 before the map is loaded).</summary>
         public float GroundY(float2 at) =>
-            _loader != null && _loader.IsLoaded ? BaseMapLoader.WorldY(_loader.Heights.AltitudeAt(at.x, at.y)) : 0f;
+            _loader != null && _loader.IsLoaded ? _loader.WorldY(_loader.Heights.AltitudeAt(at.x, at.y)) : 0f;
 
         private void Awake()
         {
@@ -163,9 +163,17 @@ namespace Mogul.Presentation.Viewing
         {
             if (!_started)
             {
-                SetView(_settings != null ? _settings.StartView : CameraSettingsAsset.DefaultStartView);
+                SetView(StartView);
             }
         }
+
+        /// <summary>
+        /// The view a new game opens with: the loaded map's own start view from its catalogue entry
+        /// (game-play-map-selection 2.2), else the camera settings' start view.
+        /// </summary>
+        public CameraView StartView =>
+            _loader != null && _loader.StartView.HasValue ? _loader.StartView.Value
+            : _settings != null ? _settings.StartView : CameraSettingsAsset.DefaultStartView;
 
         private void LateUpdate() => Step(Time.unscaledDeltaTime);
 

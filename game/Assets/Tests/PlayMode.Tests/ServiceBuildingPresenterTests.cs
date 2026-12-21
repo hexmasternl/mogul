@@ -64,7 +64,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }
                                        && Object.FindAnyObjectByType<GameSceneController>() != null
@@ -117,7 +117,7 @@ namespace Mogul.Tests
 
         private static void AssertStandsOnItsPlinth(ServiceBuildingView view, BuiltServiceBuilding building, HeightField field)
         {
-            var floorY = MapAltitude.ToWorldY(building.FloorAltitude);
+            var floorY = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(building.FloorAltitude);
             Assert.AreEqual(floorY, view.transform.position.y, 1e-3f, "floor at the stored floor altitude");
             Assert.AreEqual(building.Centre.x, view.transform.position.x, 1e-3f);
             Assert.AreEqual(building.Centre.y, view.transform.position.z, 1e-3f);
@@ -141,7 +141,7 @@ namespace Mogul.Tests
                 for (var k = 0; k <= n; k++)
                 {
                     var p = ServiceBuildingPlacement.ToWorld(building.Centre, building.YawDegrees, math.lerp(a, b, k / (float)n));
-                    var ground = MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y));
+                    var ground = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(p.x, p.y));
                     Assert.Less(bottom, ground, $"the plinth reaches the ground at {p}");
                     // The floor is the highest ground sample on the 2 m grid; between samples the ground may rise a few cm.
                     Assert.LessOrEqual(ground, floorY + 0.1f, $"the floor is not below the ground at {p}");
@@ -170,7 +170,7 @@ namespace Mogul.Tests
                 var at = ServiceBuildingPlacement.ToWorld(building.Centre, building.YawDegrees, spot.Position);
                 Assert.AreEqual(at.x, vehicle.transform.position.x, 1e-3f, $"{vehicle.name} x");
                 Assert.AreEqual(at.y, vehicle.transform.position.z, 1e-3f, $"{vehicle.name} z");
-                Assert.AreEqual(MapAltitude.ToWorldY(building.FloorAltitude), vehicle.transform.position.y, 1e-3f, $"{vehicle.name} on the floor");
+                Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(building.FloorAltitude), vehicle.transform.position.y, 1e-3f, $"{vehicle.name} on the floor");
                 Assert.AreEqual(Mathf.Repeat(building.YawDegrees + spot.YawDegrees, 360f), vehicle.transform.eulerAngles.y, 1e-2f, $"{vehicle.name} heading");
                 Assert.IsNull(vehicle.GetComponent<IBuildingSnowView>(), "vehicles carry no snow");
             }

@@ -188,7 +188,7 @@ namespace Mogul.UI.Game
             var axis = lift.Exit - lift.Entrance;
             var length = math.length(axis);
             var at = length > LiftEnds.EntranceBehindBase ? lift.Entrance + axis / length * LiftEnds.EntranceBehindBase : lift.Entrance;
-            var ground = session.Field != null ? MapAltitude.ToWorldY(session.Field.AltitudeAt(at.x, at.y)) : 0f;
+            var ground = session.Field != null ? session.Profile.ToWorldY(session.Field.AltitudeAt(at.x, at.y)) : 0f;
             return new Vector3(at.x, ground + HeightAbove, at.y);
         }
 

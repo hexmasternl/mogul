@@ -124,25 +124,25 @@ namespace Mogul.Presentation.Selection
             var yaw = line.Frame.YawDegrees;
             var baseCentre = line.Frame.ToMap(new float2(0f, CableCarLayout.BaseAhead - CableCarLayout.BaseLength * 0.5f));
             var topCentre = line.Top + line.Frame.Forward * (CableCarLayout.TopLength * 0.5f - CableCarLayout.TopAhead);
-            SelectionColliders.Box(group, "Base station", SelectionColliders.World(baseCentre, path.BaseGroundAltitude + 6f), yaw,
+            SelectionColliders.Box(group, "Base station", SelectionColliders.World(_session.Profile, baseCentre, path.BaseGroundAltitude + 6f), yaw,
                 new Vector3(CableCarLayout.BaseWidth, 12f, CableCarLayout.BaseLength));
-            SelectionColliders.Box(group, "Top station", SelectionColliders.World(topCentre, path.TopGroundAltitude + 6f), yaw,
+            SelectionColliders.Box(group, "Top station", SelectionColliders.World(_session.Profile, topCentre, path.TopGroundAltitude + 6f), yaw,
                 new Vector3(CableCarLayout.TopWidth, 12f, CableCarLayout.TopLength));
             for (var i = 0; i < line.Towers.Count; i++)
             {
                 var p = line.Frame.ToMap(new float2(0f, line.Towers[i].Along));
-                SelectionColliders.Capsule(group, "Tower " + (i + 1), SelectionColliders.World(p, path.TowerGround[i]),
-                    SelectionColliders.World(p, path.Supports[i + 1].Saddle), MastRadius * 2f);
+                SelectionColliders.Capsule(group, "Tower " + (i + 1), SelectionColliders.World(_session.Profile, p, path.TowerGround[i]),
+                    SelectionColliders.World(_session.Profile, p, path.Supports[i + 1].Saddle), MastRadius * 2f);
             }
 
             var rope = new List<Vector3>();
             var lh = line.HorizontalLength;
             for (var a = 0f; a < lh; a += 100f)
             {
-                rope.Add(SelectionColliders.World(line.Frame.ToMap(new float2(0f, a)), path.RopeAt(a)));
+                rope.Add(SelectionColliders.World(_session.Profile, line.Frame.ToMap(new float2(0f, a)), path.RopeAt(a)));
             }
 
-            rope.Add(SelectionColliders.World(line.Top, path.RopeAt(lh)));
+            rope.Add(SelectionColliders.World(_session.Profile, line.Top, path.RopeAt(lh)));
             Spans(group, rope);
             var cabins = new[]
             {
@@ -166,7 +166,7 @@ namespace Mogul.Presentation.Selection
                     }
 
                     var p = car.CabinPosition(c);
-                    boxes[c].transform.position = SelectionColliders.World(new float2(p.x, p.z), p.y + 2f);
+                    boxes[c].transform.position = SelectionColliders.World(_session.Profile, new float2(p.x, p.z), p.y + 2f);
                 }
             }
         }
@@ -178,19 +178,19 @@ namespace Mogul.Presentation.Selection
             var b = plan.Request.Base;
             var t = plan.Request.Top;
             var yaw = math.degrees(math.atan2(t.x - b.x, t.y - b.y));
-            SelectionColliders.Box(group, "Base station", SelectionColliders.World(b, plan.BaseAltitude + 2.5f), yaw, new Vector3(7f, 5f, 9f));
-            SelectionColliders.Box(group, "Top station", SelectionColliders.World(t, plan.TopAltitude + 2.5f), yaw, new Vector3(7f, 5f, 9f));
-            var cable = new List<Vector3> { SelectionColliders.World(b, plan.BaseWheel.y) };
+            SelectionColliders.Box(group, "Base station", SelectionColliders.World(_session.Profile, b, plan.BaseAltitude + 2.5f), yaw, new Vector3(7f, 5f, 9f));
+            SelectionColliders.Box(group, "Top station", SelectionColliders.World(_session.Profile, t, plan.TopAltitude + 2.5f), yaw, new Vector3(7f, 5f, 9f));
+            var cable = new List<Vector3> { SelectionColliders.World(_session.Profile, b, plan.BaseWheel.y) };
             for (var i = 0; i < plan.Poles.Length; i++)
             {
                 var p = plan.Poles[i];
-                var foot = SelectionColliders.World(p.Position, p.GroundAltitude);
-                var head = SelectionColliders.World(p.Position, p.CableAltitude);
+                var foot = SelectionColliders.World(_session.Profile, p.Position, p.GroundAltitude);
+                var head = SelectionColliders.World(_session.Profile, p.Position, p.CableAltitude);
                 SelectionColliders.Capsule(group, "Pole " + (i + 1), foot, head, MastRadius);
                 cable.Add(head);
             }
 
-            cable.Add(SelectionColliders.World(t, plan.TopWheel.y));
+            cable.Add(SelectionColliders.World(_session.Profile, t, plan.TopWheel.y));
             Spans(group, cable);
             return group;
         }
@@ -202,17 +202,17 @@ namespace Mogul.Presentation.Selection
             var dir = math.normalizesafe(t - b, new float2(0f, 1f));
             var yaw = math.degrees(math.atan2(dir.x, dir.y));
             float Ground(float2 p) => field != null ? field.AltitudeAt(p.x, p.y) : 0f;
-            SelectionColliders.Box(group, "Base station", SelectionColliders.World(b, Ground(b) + 4f), yaw, new Vector3(10f, 8f, 16f));
-            SelectionColliders.Box(group, "Top station", SelectionColliders.World(t, Ground(t) + 4f), yaw, new Vector3(10f, 8f, 16f));
+            SelectionColliders.Box(group, "Base station", SelectionColliders.World(_session.Profile, b, Ground(b) + 4f), yaw, new Vector3(10f, 8f, 16f));
+            SelectionColliders.Box(group, "Top station", SelectionColliders.World(_session.Profile, t, Ground(t) + 4f), yaw, new Vector3(10f, 8f, 16f));
             var cable = new List<Vector3>();
             for (var i = 0; i < supports.Count; i++)
             {
                 var p = b + dir * supports[i].Along;
-                var head = SelectionColliders.World(p, supports[i].Altitude);
+                var head = SelectionColliders.World(_session.Profile, p, supports[i].Altitude);
                 cable.Add(head);
                 if (i > 0 && i < supports.Count - 1)
                 {
-                    SelectionColliders.Capsule(group, "Tower " + i, SelectionColliders.World(p, Ground(p)), head, MastRadius);
+                    SelectionColliders.Capsule(group, "Tower " + i, SelectionColliders.World(_session.Profile, p, Ground(p)), head, MastRadius);
                 }
             }
 

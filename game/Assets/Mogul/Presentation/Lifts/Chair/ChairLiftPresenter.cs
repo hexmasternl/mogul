@@ -119,14 +119,14 @@ namespace Mogul.Presentation.Lifts.Chair
             var chair = _session.Lifts.FindChairLift(liftId);
             if (chair != null && _chairInfo != null)
             {
-                _views[liftId] = ChairLiftView.Create(transform, _chairInfo, chair).gameObject;
+                _views[liftId] = ChairLiftView.Create(_session.Profile, transform, _chairInfo, chair).gameObject;
                 return;
             }
 
             var detachable = _session.Lifts.FindDetachableLift(liftId);
             if (detachable != null && _detachableInfo != null)
             {
-                _views[liftId] = DetachableLiftView.Create(transform, _detachableInfo, detachable).gameObject;
+                _views[liftId] = DetachableLiftView.Create(_session.Profile, transform, _detachableInfo, detachable).gameObject;
             }
         }
 

@@ -57,11 +57,11 @@ namespace Mogul.Presentation.Buildings.Services
                 return;
             }
 
-            Show(session.VisitorWorld, session.Field, kind, preview);
+            Show(session.VisitorWorld, session.Field, session.Profile, kind, preview);
         }
 
-        /// <summary>Draws the coverage of <paramref name="kind"/> in <paramref name="world"/> over <paramref name="field"/> (null: flat).</summary>
-        public void Show(IVisitorWorld world, HeightField field, AmenityKind kind, float2? preview = null)
+        /// <summary>Draws the coverage of <paramref name="kind"/> in <paramref name="world"/> over <paramref name="field"/> (null: flat) of a map with <paramref name="profile"/>.</summary>
+        public void Show(IVisitorWorld world, HeightField field, MapProfile profile, AmenityKind kind, float2? preview = null)
         {
             Hide();
             if (world == null)
@@ -80,7 +80,7 @@ namespace Mogul.Presentation.Buildings.Services
             var colour = Colour ?? ColourOf(kind);
             foreach (var s in sources)
             {
-                Ring(field, s, colour);
+                Ring(field, profile, s, colour);
             }
 
             Rings = sources.Count;
@@ -91,7 +91,7 @@ namespace Mogul.Presentation.Buildings.Services
                     _uncovered.Add(p);
                     if (ShowsUncovered)
                     {
-                        Marker(field, p.Position);
+                        Marker(field, profile, p.Position);
                     }
                 }
             }
@@ -116,9 +116,9 @@ namespace Mogul.Presentation.Buildings.Services
             _uncovered.Clear();
         }
 
-        private static float Y(HeightField field, float2 p) => field != null ? MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)) + 1.5f : 1.5f;
+        private static float Y(HeightField field, MapProfile profile, float2 p) => field != null ? profile.ToWorldY(field.AltitudeAt(p.x, p.y)) + 1.5f : 1.5f;
 
-        private void Ring(HeightField field, float2 centre, Color colour)
+        private void Ring(HeightField field, MapProfile profile, float2 centre, Color colour)
         {
             var go = new GameObject("Ring");
             go.transform.SetParent(_root.transform, false);
@@ -133,11 +133,11 @@ namespace Mogul.Presentation.Buildings.Services
             {
                 var a = 2f * math.PI * i / RingSegments;
                 var p = centre + new float2(math.cos(a), math.sin(a)) * AmenityCoverage.RadiusM;
-                line.SetPosition(i, new Vector3(p.x, Y(field, p), p.y));
+                line.SetPosition(i, new Vector3(p.x, Y(field, profile, p), p.y));
             }
         }
 
-        private void Marker(HeightField field, float2 at)
+        private void Marker(HeightField field, MapProfile profile, float2 at)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             go.name = "Uncovered";
@@ -152,7 +152,7 @@ namespace Mogul.Presentation.Buildings.Services
             }
 
             go.transform.SetParent(_root.transform, false);
-            go.transform.position = new Vector3(at.x, Y(field, at) + 6f, at.y);
+            go.transform.position = new Vector3(at.x, Y(field, profile, at) + 6f, at.y);
             go.transform.localScale = new Vector3(4f, 6f, 4f);
             go.GetComponent<Renderer>().sharedMaterial = AmenityView.MaterialOf("Amenity uncovered", new Color(0.9f, 0.2f, 0.15f));
         }

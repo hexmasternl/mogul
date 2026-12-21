@@ -18,6 +18,13 @@ namespace Mogul.Presentation.Terrain
     {
         [SerializeField] private BaseMapDefinition _map;
 
+        [Tooltip("The shipped maps; the entry of the loaded map gives its id, play areas and start view.")]
+        [SerializeField] private MapCatalogue _catalogue;
+
+        private MapEntry _entry;
+        private bool _entryGiven;
+        private bool _choiceApplied;
+
         [Header("Terrain quality")]
         [SerializeField] private float _treeDistance = 5000f;
         [SerializeField] private float _heightmapPixelError = 6f;
@@ -29,8 +36,58 @@ namespace Mogul.Presentation.Terrain
         public BaseMapDefinition Map
         {
             get => _map;
-            set => _map = value;
+            set
+            {
+                _map = value;
+                if (_entry != null && _entry.Map != value)
+                {
+                    _entry = null; // a map set on its own is looked up in the catalogue again
+                }
+            }
         }
+
+        public MapCatalogue Catalogue
+        {
+            get => _catalogue;
+            set => _catalogue = value;
+        }
+
+        /// <summary>
+        /// The catalogue entry of the map this loader puts in the scene (game-play-map-selection design §6). Set it
+        /// before <see cref="Load"/> to play another catalogue map: it sets <see cref="Map"/> too. Unset, it is the
+        /// catalogue's entry for <see cref="Map"/> (the default entry when no map is set); null without a catalogue.
+        /// </summary>
+        public MapEntry Entry
+        {
+            get
+            {
+                if (_entry == null && _catalogue != null)
+                {
+                    _entry = _map != null ? _catalogue.EntryFor(_map) : _catalogue.Default;
+                }
+
+                return _entry;
+            }
+            set
+            {
+                _entry = value;
+                _entryGiven = value != null;
+                if (value != null && value.Map != null)
+                {
+                    _map = value.Map;
+                }
+            }
+        }
+
+        /// <summary>The loaded map's catalogue id; the base map's id when the loader has no catalogue entry.</summary>
+        public string MapId => Entry != null && !string.IsNullOrEmpty(Entry.Id) ? Entry.Id : MapCatalogue.BaseId;
+
+        /// <summary>The loaded map's named areas and start area, or null when it has no catalogue entry (use the scene's own).</summary>
+        public Mogul.Presentation.Viewing.PlayAreaSettingsAsset PlayAreas => Entry != null ? Entry.PlayAreas : null;
+
+        /// <summary>The view a new game on the loaded map opens with, or null when it has no catalogue entry.</summary>
+        public Mogul.Simulation.Viewing.CameraView? StartView =>
+            Entry != null && Entry.StartView.Distance > 0f ? Entry.StartView : (Mogul.Simulation.Viewing.CameraView?)null;
 
         public bool IsLoaded { get; private set; }
 
@@ -51,15 +108,83 @@ namespace Mogul.Presentation.Terrain
         public float LoadSeconds { get; private set; }
 
         /// <summary>World Y of an altitude: the valley floor is at Y = 0.</summary>
-        public static float WorldY(float altitude) => altitude - MapAltitude.ValleyFloor;
+        public float WorldY(float altitude) => Profile.ToWorldY(altitude);
+
+        /// <summary>The altitude profile of the loaded map (the base map's while no map is set).</summary>
+        public MapProfile Profile => _map != null ? _map.Profile : MapProfile.Base;
 
         /// <summary>Altitude (m) at a world position, from the height field.</summary>
         public float AltitudeAt(Vector3 world) => Heights.AltitudeAt(world.x, world.z);
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => MapChoice.Reset();
+
         private void Awake() => Load();
+
+        /// <summary>
+        /// Picks the map this game is played on (game-play-map-selection design §6–7), once, before it loads: a continued
+        /// game uses the map its save's header names (<see cref="Mogul.Simulation.Saving.SaveHub.PendingLoad"/>), a new
+        /// game the one chosen on the New game screen (<see cref="MapChoice.Pending"/>, default the base map). An entry
+        /// set on the loader by code wins over both. A save whose map is not in the catalogue loads the default map
+        /// here; the save service then refuses the save with "This save's map is not available".
+        /// </summary>
+        private void ApplyChoice()
+        {
+            if (_choiceApplied)
+            {
+                return;
+            }
+
+            _choiceApplied = true;
+            var pendingSave = Mogul.Simulation.Saving.SaveHub.PendingLoad;
+            var chosen = MapChoice.Take(); // a choice is for one game only, even when a save overrides it
+            if (_entryGiven || _catalogue == null)
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(pendingSave))
+            {
+                var savedId = Mogul.Presentation.Saving.SaveService.MapIdOf(pendingSave);
+                var saved = savedId != null ? _catalogue.Find(savedId) : null;
+                if (saved != null)
+                {
+                    Entry = saved;
+                }
+
+                return;
+            }
+
+            if (chosen == null)
+            {
+                return; // no choice made: the scene's own map (the base map)
+            }
+
+            var entry = _catalogue.Resolve(chosen);
+            if (entry == null)
+            {
+                UnityEngine.Debug.LogWarning($"BaseMapLoader: no catalogue map '{chosen}'; starting on the default map.", this);
+                entry = _catalogue.Default;
+            }
+
+            if (entry != null)
+            {
+                Entry = entry;
+            }
+        }
 
         public void Load()
         {
+            if (!IsLoaded)
+            {
+                ApplyChoice();
+            }
+
+            if (_map == null && Entry != null)
+            {
+                _map = Entry.Map;
+            }
+
             if (IsLoaded || _map == null)
             {
                 if (_map == null)
@@ -99,7 +224,7 @@ namespace Mogul.Presentation.Terrain
                     var go = UnityEngine.Terrain.CreateTerrainGameObject(clone);
                     go.name = $"Tile {tx},{tz}";
                     go.transform.SetParent(transform, false);
-                    go.transform.position = BaseMapDefinition.TileOrigin(tx, tz);
+                    go.transform.position = _map.TileOrigin(tx, tz);
                     go.isStatic = true;
 
                     var terrain = go.GetComponent<UnityEngine.Terrain>();

@@ -187,7 +187,7 @@ namespace Mogul.Tests.Content
                 Assert.AreEqual(AmenityCatalogue.PassOfficeId, view.Model.DesignId);
                 CollectionAssert.IsNotEmpty(view.Renderers);
                 Assert.IsEmpty(view.GetComponentsInChildren<Collider>(true).Where(c => c.enabled), "no live colliders");
-                view.PlaceAt(new Unity.Mathematics.float2(10f, 20f), 90f, 1500f, 1498f);
+                view.PlaceAt(Mogul.Simulation.Terrain.MapProfile.Base, new Unity.Mathematics.float2(10f, 20f), 90f, 1500f, 1498f);
                 Assert.AreEqual(2f + ServiceBuildingView.PlinthBelowM, view.PlinthDepthM, 1e-4f);
                 Assert.IsNotNull(view.Model.Plinth.sharedMesh, "plinth mesh");
                 view.SetSnowLevelOverride(BuildingSnowLevel.Heavy);

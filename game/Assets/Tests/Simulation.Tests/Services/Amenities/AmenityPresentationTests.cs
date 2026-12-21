@@ -51,7 +51,7 @@ namespace Mogul.Tests.Services.Amenities
             foreach (var design in AmenityCatalogue.All)
             {
                 var view = AmenityView.Create(_parent.transform, design.Id);
-                view.PlaceAt(float2.zero, 0f, 0f, 0f);
+                view.PlaceAt(Mogul.Simulation.Terrain.MapProfile.Base, float2.zero, 0f, 0f, 0f);
                 Assert.LessOrEqual(view.Triangles, AmenityView.TriangleBudget, design.Name);
                 var bounds = view.Renderers.Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
                 Assert.LessOrEqual(bounds.size.x, design.FootprintM.x + 1.01f, design.Name + " width");
@@ -81,10 +81,10 @@ namespace Mogul.Tests.Services.Amenities
         {
             var world = new FixedVisitorWorld { Network = VisitorTestWorld.Loop() };
             var view = new AmenityCoverageView(_parent.transform);
-            view.Show(world, null, AmenityKind.Toilets, new float2(3000f, 3000f));
+            view.Show(world, null, Mogul.Simulation.Terrain.MapProfile.Base, AmenityKind.Toilets, new float2(3000f, 3000f));
             Assert.IsTrue(view.Uncovered.Any(p => p.IsLiftBase), "the lift base is uncovered far away");
             Assert.AreEqual(1, view.Rings, "the preview's ring");
-            view.Show(world, null, AmenityKind.Toilets, new float2(1000f, 100f));
+            view.Show(world, null, Mogul.Simulation.Terrain.MapProfile.Base, AmenityKind.Toilets, new float2(1000f, 100f));
             Assert.IsFalse(view.Uncovered.Any(p => p.IsLiftBase), "within 300 m of the base");
             view.Hide();
             Assert.IsFalse(view.IsShown);
@@ -97,10 +97,10 @@ namespace Mogul.Tests.Services.Amenities
             var world = new FixedVisitorWorld { Network = VisitorTestWorld.Loop() };
             world.AmenityList.Add(new VisitorAmenity(1, AmenityKind.Toilets, new float2(1000f, 290f), new float2(0f, 1f), 6, "T"));
             var view = new AmenityCoverageView(_parent.transform);
-            view.Show(world, null, AmenityKind.Toilets);
+            view.Show(world, null, Mogul.Simulation.Terrain.MapProfile.Base, AmenityKind.Toilets);
             Assert.AreEqual(1, view.Rings);
             Assert.IsFalse(view.Uncovered.Any(p => p.IsLiftBase));
-            view.Show(world, null, AmenityKind.Lockers);
+            view.Show(world, null, Mogul.Simulation.Terrain.MapProfile.Base, AmenityKind.Lockers);
             Assert.AreEqual(0, view.Rings, "locker rooms only");
         }
 

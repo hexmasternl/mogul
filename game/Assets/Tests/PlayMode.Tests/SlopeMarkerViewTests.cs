@@ -80,7 +80,7 @@ namespace Mogul.Tests
             var view = Track(SlopeMarkerView.Create(null).gameObject).GetComponent<SlopeMarkerView>();
             Assert.IsNotNull(view.Material, "the marker material is in Resources");
             var markers = SlopeMarkers.Place(session.SlopeNetwork, slope, session.Field);
-            view.Set(slope, markers);
+            view.Set(slope, markers, Mogul.Simulation.Terrain.MapProfile.Base);
 
             Assert.IsTrue(view.Sets.TryGetValue(slope.Id, out var set));
             Assert.AreEqual(slope.Id, set.Number, "the marker shows the slope's number");
@@ -94,7 +94,7 @@ namespace Mogul.Tests
             var sun = Track(new GameObject("Test sun")).AddComponent<Light>();
             sun.type = LightType.Directional;
             var marker = markers[0];
-            var foot = new Vector3(marker.Position.x, MapAltitude.ToWorldY(marker.Altitude), marker.Position.y);
+            var foot = new Vector3(marker.Position.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(marker.Altitude), marker.Position.y);
             var disc = foot + Vector3.up * SlopeMarkers.PoleHeight;
             var facing = new Vector3(marker.Facing.x, 0f, marker.Facing.y);
             var cam = Track(new GameObject("Test camera")).AddComponent<Camera>();
@@ -144,7 +144,7 @@ namespace Mogul.Tests
         {
             var (session, slope) = RedSlope();
             var view = Track(SlopeMarkerView.Create(null).gameObject).GetComponent<SlopeMarkerView>();
-            view.Set(slope, SlopeMarkers.Place(session.SlopeNetwork, slope, session.Field));
+            view.Set(slope, SlopeMarkers.Place(session.SlopeNetwork, slope, session.Field), session.Profile);
             Assert.Greater(view.PoleCount, 0);
             view.Remove(slope.Id);
             Assert.AreEqual(0, view.PoleCount);

@@ -249,6 +249,7 @@ namespace Mogul.UI.Game
             CurrentGame.Changed += UseGame;
             UseGame(CurrentGame.Session);
             SetUpSaving();
+            SetUpScenarioOutcome();
             LiftPasses = new LiftPassesPanel(_document.rootVisualElement, () => _game); // below Settings and Save
             SetUpDetails();
             WaitBadges = new LiftWaitBadges(_document.rootVisualElement, () => _game);
@@ -418,6 +419,7 @@ namespace Mogul.UI.Game
             ResortMenu?.Use(game);
             Hud.Goals.Use(game.Milestones);
             UseMaintenanceNotifications(game);
+            UseScenarioOutcome(game);
             Details?.Close();
             ResortValue?.Close();
             Milestones?.Close();
@@ -432,9 +434,17 @@ namespace Mogul.UI.Game
             Overlays?.Clear(); // a new or continued game starts with no overlay (map-overlays spec "The active overlay is not saved")
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
-                game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
+                // The name chosen on the New game screen, or "New Resort"; the slug made unique among the saved resorts.
+                var name = Mogul.Simulation.Setup.GameSetupChoice.TakeResortName();
+                var taken = _app.SaveCatalog.Slugs;
+                game.SetResort(ResortName.Validate(name) == ResortNameIssue.Ok
+                    ? new ResortIdentity(ResortName.Normalise(name), ResortSlug.MakeUnique(ResortSlug.From(ResortName.Normalise(name)), taken, null))
+                    : ResortIdentity.NewGame(taken));
                 game.UseWeatherSeed(Mogul.Simulation.Weather.WeatherService.NewSeed()); // a new game's own weather (game-play-weather design §2)
             }
+
+            // The player's achievements: one evaluation now unlocks what a continued game already meets (game-play-achievements design §4).
+            game.Achievements.Attach(_app?.Achievements);
         }
 
         /// <summary>
@@ -586,6 +596,7 @@ namespace Mogul.UI.Game
             _stopUnlockNotifications = Hud.Notifications.Listen(game.Unlocks); // "<area> is ready to buy"
             var stopBank = Hud.Notifications.Listen(game.Bank); // debt warnings, rescue, bankruptcy warning and administration with Open Bank
             var stopListening = Hud.Notifications.Listen(game.Milestones); // "Milestone reached: …" with Claim
+            var stopAchievements = Hud.Notifications.Listen(game.Achievements); // "Achievement unlocked: …" (game-play-achievements)
             var milestones = game.Milestones;
             System.Action refresh = Hud.Drawer.RefreshAction; // a reward claimed in the Goals panel hides Claim
             milestones.Changed += refresh;
@@ -593,6 +604,7 @@ namespace Mogul.UI.Game
             {
                 stopListening();
                 stopBank();
+                stopAchievements();
                 milestones.Changed -= refresh;
             };
         }

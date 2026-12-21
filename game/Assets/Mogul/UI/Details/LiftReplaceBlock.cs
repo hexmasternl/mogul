@@ -230,7 +230,7 @@ namespace Mogul.UI.Details
                 return string.Join("\n", Reasons(preview).Distinct());
             }
 
-            return session.BalanceTaler < preview.Price ? LiftUpgradesBlock.NotEnoughMoneyText : null;
+            return session.SpendableTaler < preview.Price ? LiftUpgradesBlock.NotEnoughMoneyText : null;
         }
 
         /// <summary>The line's problems in words, by the target's family.</summary>

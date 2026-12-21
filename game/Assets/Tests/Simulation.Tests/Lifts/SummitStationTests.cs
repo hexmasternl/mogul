@@ -31,7 +31,7 @@ namespace Mogul.Tests.Lifts
             Assert.IsFalse(session.ReachesSummit);
             var car = BuildSummitCar(session);
             Assert.GreaterOrEqual(car.Path.TopExitAltitude, 2780f);
-            Assert.IsTrue(car.Figures.IsSummitStation);
+            Assert.IsTrue(car.Figures.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base));
             Assert.IsTrue(session.ReachesSummit);
             Assert.IsTrue(session.IsSummitLift(car.Id));
             CollectionAssert.AreEqual(new[] { car.Id }, raised);
@@ -48,7 +48,7 @@ namespace Mogul.Tests.Lifts
         public void BelowTheSummitBand_IsNotASummitLift()
         {
             var exits = new List<(int, float2)> { (1, new float2(10f, 10f)), (2, new float2(20f, 20f)) };
-            var summits = SummitStations.Summits(exits, p => p.x < 15f ? 2450f : 2600f);
+            var summits = SummitStations.Summits(exits, p => p.x < 15f ? 2450f : 2600f, Mogul.Simulation.Terrain.MapProfile.Base);
             CollectionAssert.AreEqual(new[] { 2 }, summits.Select(s => s.LiftId).ToArray(), "2,450 m is below the band; 2,600 m is in it");
 
             var session = CableCarBuildTests.Session();

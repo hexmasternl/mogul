@@ -85,7 +85,7 @@ namespace Mogul.Tests
             }
 
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
             yield return WaitFor(() => Hud != null && Hud.BuildMenu != null && Tool != null, "the HUD and the terrain editor");
             HoldTheClock(Game);
@@ -517,7 +517,7 @@ namespace Mogul.Tests
             var field = Game.Field;
             foreach (var v in mesh.vertices.Where((_, i) => i % 7 == 0))
             {
-                var ground = Mogul.Simulation.Terrain.MapAltitude.ToWorldY(field.AltitudeAt(v.x, v.z));
+                var ground = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(v.x, v.z));
                 Assert.AreEqual(ground + SlopeNetworkView.Raise, v.y, 0.6f, "the strip lies on the smoothed ground");
                 Assert.Greater(v.y, ground, "above it, no z-fighting");
             }
@@ -742,7 +742,7 @@ namespace Mogul.Tests
             var field = Game.Field;
             foreach (var v in mesh.vertices.Where((_, i) => i % 11 == 0))
             {
-                var ground = Mogul.Simulation.Terrain.MapAltitude.ToWorldY(field.AltitudeAt(v.x, v.z));
+                var ground = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(v.x, v.z));
                 Assert.AreEqual(ground + SlopeNetworkView.Raise, v.y, 0.6f, "the zone lies on the ground");
             }
         }

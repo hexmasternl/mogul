@@ -90,7 +90,7 @@ namespace Mogul.Tests
         public IEnumerator Double_At3Point2_TurnsItsWheelsAt15Rpm_UpSideUphill()
         {
             var lift = ChairViewLines.Even(ChairLiftCatalogue.DoubleId, 600f, ChairViewLines.Slope(20f));
-            var view = Track(ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
+            var view = Track(ChairLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
             lift.Start();
             lift.SetTargetSpeed(3.2f);
             for (var i = 0; i < 80; i++)
@@ -132,11 +132,11 @@ namespace Mogul.Tests
             };
             var lift = ChairViewLines.Lift(ChairLiftCatalogue.TripleId, 600f, ChairViewLines.Slope(18f), towers);
             var info = ChairViewLines.LoadInfo();
-            var view = Track(ChairLiftView.Create(null, info, lift).gameObject).GetComponent<ChairLiftView>();
+            var view = Track(ChairLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, info, lift).gameObject).GetComponent<ChairLiftView>();
             yield return null;
 
-            Assert.AreEqual(lift.Path.BaseGroundAltitude - MapAltitude.ValleyFloor, view.BaseStation.transform.position.y, 0.01f);
-            Assert.AreEqual(lift.Path.TopGroundAltitude - MapAltitude.ValleyFloor, view.TopStation.transform.position.y, 0.01f);
+            Assert.AreEqual(lift.Path.BaseGroundAltitude - Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor, view.BaseStation.transform.position.y, 0.01f);
+            Assert.AreEqual(lift.Path.TopGroundAltitude - Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor, view.TopStation.transform.position.y, 0.01f);
             Assert.AreEqual(1200f, view.TopStation.transform.position.x, 0.01f);
             Assert.AreEqual(800f, view.TopStation.transform.position.z, 0.01f);
             Assert.AreEqual(0f, Mathf.DeltaAngle(0f, view.BaseStation.transform.eulerAngles.y), 0.01f, "facing up the line (north)");
@@ -172,7 +172,7 @@ namespace Mogul.Tests
         {
             var towers = new[] { new ChairTower(300f, 20) };
             var lift = ChairViewLines.Lift(ChairLiftCatalogue.QuadId, 600f, ChairViewLines.Slope(15f), towers);
-            var view = Track(ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
+            var view = Track(ChairLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
             yield return null;
 
             // The line runs north, so the ladder is on the mast's south (-Z) face: measure the mast on its north half.
@@ -203,7 +203,7 @@ namespace Mogul.Tests
         public IEnumerator StationRoofs_UseSnowLit_AndWhitenWithTheBuildingSnowLevel()
         {
             var lift = ChairViewLines.Even(ChairLiftCatalogue.QuadId, 600f, ChairViewLines.Slope(15f));
-            var view = Track(ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
+            var view = Track(ChairLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, ChairViewLines.LoadInfo(), lift).gameObject).GetComponent<ChairLiftView>();
             Shader.SetGlobalVector("_MogulSnowColour", Color.white);
             Shader.SetGlobalVector("_MogulSnowShadeColour", new Color(0.9f, 0.93f, 1f, 1f));
             var light = Track(new GameObject("Test Sun")).AddComponent<Light>();

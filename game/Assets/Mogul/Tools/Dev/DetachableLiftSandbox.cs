@@ -116,7 +116,7 @@ namespace Mogul.Tools.Dev
                 var lift = session.Lifts.AddDetachableLift(path);
                 lift.SetCovers(asset.Covered);
                 _lifts.Add(lift);
-                _views.Add(DetachableLiftView.Create(transform, _info, lift));
+                _views.Add(DetachableLiftView.Create(session.Profile, transform, _info, lift));
                 CorridorTrees(session.TowTerrain, path, obstacles, trees);
             }
 

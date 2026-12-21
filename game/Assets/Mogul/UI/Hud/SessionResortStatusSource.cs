@@ -37,18 +37,23 @@ namespace Mogul.UI.Hud
                 var village = game.WeatherAt(heights.Village);
                 var wind = game.WeatherAt(heights.Mid).WindKmh;
                 // The visitor figures come from the session's visitors (game-ui-hud-updates design §1).
-                return status.WithBalance(game.BalanceTaler)
+                return status.WithBalance(game.Ledger.Unlimited ? ResortStatus.UnlimitedBalance : game.BalanceTaler) // Sandbox: Unlimited
                     .WithWeather(village.AirC, game.SnowDepths.TopCm, game.SnowDepths.ValleyCm, village.Sky, wind)
                     .WithVisitors(game.VisitorsInResort, game.VisitorsOnSlopes);
             }
         }
 
-        /// <summary>Changes the balance by <paramref name="taler"/>: through the game's ledger, or the placeholder without a game.</summary>
+        /// <summary>
+        /// The debug panel's money nudge: changes the balance by <paramref name="taler"/> through the game's ledger (and makes the game
+        /// ineligible for achievements), or the placeholder without a game.
+        /// </summary>
         public void AddToBalance(long taler)
         {
             var game = _game();
             if (game != null)
             {
+                // A debug cheat changes the game: it is no longer eligible for achievements, for good (game-play-achievements design §6).
+                game.DisableAchievements();
                 if (taler >= 0)
                 {
                     game.Ledger.Receive(taler, Mogul.Simulation.Economy.Finance.FinanceCategory.OtherIncome);

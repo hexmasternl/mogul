@@ -93,7 +93,7 @@ namespace Mogul.Tools.Buildings
                 : Check.IsValid || Check.Issue != Simulation.Accommodation.Apartments.PlacementIssue.OutsideMap
                     ? Check.FloorAltitude
                     : Session.Field.AltitudeAt(Centre.x, Centre.y);
-            var world = new Vector3(Centre.x, MapAltitude.ToWorldY(floor) + 2f, Centre.y);
+            var world = new Vector3(Centre.x, Session.Profile.ToWorldY(floor) + 2f, Centre.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
             {

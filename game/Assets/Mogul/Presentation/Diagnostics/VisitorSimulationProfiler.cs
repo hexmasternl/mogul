@@ -93,7 +93,7 @@ namespace Mogul.Presentation.Diagnostics
             session.InPlayArea = _ => true;
             session.BalanceTaler = 100_000_000;
 
-            var loops = BuildLoops(session, rig.Settings.StartView.Focus, Loops, text);
+            var loops = BuildLoops(session, rig.StartView.Focus, Loops, text);
             if (loops.Count == 0)
             {
                 text.AppendLine("No T-bar loop could be built near the start view: not measured");

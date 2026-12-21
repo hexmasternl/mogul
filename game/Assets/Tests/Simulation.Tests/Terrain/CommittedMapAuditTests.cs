@@ -43,7 +43,7 @@ namespace Mogul.Tests.Terrain
             Assert.That(cover.Trees.Count, Is.GreaterThan(1000));
 
             // A copy of the data with one tree moved to open mountain ground above 2,200 m.
-            var high = FindGround(a => a > MapAltitude.Treeline + 100f);
+            var high = FindGround(a => a > Mogul.Simulation.Terrain.MapProfile.Base.Treeline + 100f);
             var tree = cover.Trees[0];
             tree.Position = high;
             cover.Trees[0] = tree;

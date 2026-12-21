@@ -49,6 +49,23 @@ namespace Mogul.Tests
             Assert.AreNotEqual(0u, snapshot.Map.HeightsCrc);
         }
 
+        /// <summary>
+        /// game-play-map-selection 2.3: a base-map game saves the catalogue id <c>base</c> and the same checksum as before
+        /// the catalogue (the CRC32 of the committed BaseHeights.bytes).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ABaseMapGame_SavesTheIdBase_AndTheUnchangedChecksum()
+        {
+            yield return NewGame();
+            yield return SaveAndWait();
+            Assert.IsTrue(Service.LastResult.Value.Succeeded, Service.LastResult.Value.Error);
+            var (header, snapshot) = SaveFormat.Decode(File.ReadAllBytes(MainFile));
+            Assert.AreEqual("base", header.MapId);
+            Assert.AreEqual("base", snapshot.Map.Id);
+            Assert.AreEqual(0xd4e37402u, snapshot.Map.HeightsCrc, "the base map's checksum is unchanged");
+            Assert.IsTrue(Service.TryRead(MainFile, out _, out var error), error);
+        }
+
         [UnityTest]
         public IEnumerator AManualSave_ShowsGameSaved()
         {

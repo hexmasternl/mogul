@@ -660,7 +660,7 @@ namespace Mogul.Tools.Services
         private Vector3 World(float2 p)
         {
             var field = Session.Field;
-            return new Vector3(p.x, MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.4f, p.y);
+            return new Vector3(p.x, Session.Profile.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.4f, p.y);
         }
 
         private GameObject Segment(float2 a, float2 b, Color colour)

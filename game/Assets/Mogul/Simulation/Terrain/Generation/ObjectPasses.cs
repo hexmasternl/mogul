@@ -41,7 +41,7 @@ namespace Mogul.Simulation.Terrain.Generation
                     }
 
                     var altitude = field.AltitudeAt(p.x, p.y);
-                    var top = MapAltitude.Treeline - 1f - s.TreelineRaggedness * (0.5f + 0.5f * TerrainNoise.Fbm(p / 260f + edgeOffset, 3));
+                    var top = s.Profile.Treeline - 1f - s.TreelineRaggedness * (0.5f + 0.5f * TerrainNoise.Fbm(p / 260f + edgeOffset, 3));
                     if (altitude >= top)
                     {
                         continue;
@@ -60,13 +60,13 @@ namespace Mogul.Simulation.Terrain.Generation
                         continue;
                     }
 
-                    var species = PickSpecies(altitude, p, speciesOffset, speciesRoll);
+                    var species = PickSpecies(altitude, p, speciesOffset, speciesRoll, s.Profile.Treeline);
                     counts[(int)species]++;
                     map.Trees.Add(new TreePlacement
                     {
                         Species = species,
                         Position = p,
-                        Scale = math.lerp(0.75f, 1.25f, shape.x) * math.lerp(1.05f, 0.85f, math.smoothstep(1500f, MapAltitude.Treeline, altitude)),
+                        Scale = math.lerp(0.75f, 1.25f, shape.x) * math.lerp(1.05f, 0.85f, math.smoothstep(s.Profile.Treeline - 700f, s.Profile.Treeline, altitude)),
                         RotationDegrees = shape.y * 360f,
                     });
                 }
@@ -104,7 +104,7 @@ namespace Mogul.Simulation.Terrain.Generation
 
                     var altitude = field.AltitudeAt(p.x, p.y);
                     var steepness = field.SteepnessAt(p.x, p.y); // the exact runtime measure, not the coarser grid
-                    var density = math.lerp(s.BoulderDensityLow, s.BoulderDensityHigh, math.smoothstep(2000f, 2400f, altitude))
+                    var density = math.lerp(s.BoulderDensityLow, s.BoulderDensityHigh, math.smoothstep(s.Profile.Treeline - 200f, s.Profile.Treeline + 200f, altitude))
                                   * (0.6f + 0.8f * math.smoothstep(15f, 38f, steepness));
                     if (roll >= density || steepness > s.BoulderMaxSteepness || clear.Excluded(p, 2f, 1.5f) || trees.AnyWithin(p, 3f))
                     {
@@ -167,8 +167,8 @@ namespace Mogul.Simulation.Terrain.Generation
         public const float EdgeCoverShare = 0.4f;
         public const float AlpineShrubShare = 0.5f;
 
-        /// <summary>Logs lie only below this altitude (design D5).</summary>
-        public const float LogMaxAltitude = 2000f;
+        /// <summary>Logs lie only below this altitude: 200 m under the treeline (2,000 m on the base map; design D5).</summary>
+        public static float LogMaxAltitude(MapProfile profile) => profile.Treeline - 200f;
 
         /// <summary>Small cover keeps this far from shacks (design D5), besides the general shack clearance.</summary>
         public const float SmallCoverShackClearance = 6f;
@@ -185,6 +185,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var field = map.Heights;
             var rng = TerrainNoise.Rng(s.Seed, SmallCoverChannel);
             var clear = new Clearance(map);
+            var logMax = LogMaxAltitude(s.Profile);
             var trees = new PointGrid(4f);
             var buckets = new Dictionary<int2, List<float2>>();
             foreach (var tree in map.Trees)
@@ -235,7 +236,7 @@ namespace Mogul.Simulation.Terrain.Generation
                     var p = tree.Position + new float2(math.cos(angle), math.sin(angle)) * rng.NextFloat(1.5f, 5f);
                     var kindRoll = rng.NextFloat();
                     var shape = rng.NextFloat2();
-                    var log = altitude < LogMaxAltitude && kindRoll < 0.22f;
+                    var log = altitude < logMax && kindRoll < 0.22f;
                     var kind = log ? (kindRoll < 0.11f ? SmallCoverKind.LogA : SmallCoverKind.LogB)
                         : kindRoll < 0.5f ? SmallCoverKind.ShrubJuniper : kindRoll < 0.75f ? SmallCoverKind.ShrubRose : SmallCoverKind.ShrubPine;
                     if (!Free(p, log ? 2.6f : 1.2f))
@@ -260,7 +261,7 @@ namespace Mogul.Simulation.Terrain.Generation
                 var count = rng.NextInt(1, 3);
                 var spin = rng.NextFloat(0f, 2f * math.PI);
                 if (rock.Kind != RockKind.Boulder || roll >= AlpineShrubShare
-                    || field.AltitudeAt(rock.Position.x, rock.Position.y) < MapAltitude.Treeline - 100f)
+                    || field.AltitudeAt(rock.Position.x, rock.Position.y) < s.Profile.Treeline - 100f)
                 {
                     continue;
                 }
@@ -355,12 +356,12 @@ namespace Mogul.Simulation.Terrain.Generation
         }
 
         /// <summary>Spruce low down, pine in the middle, larch near the treeline; patchy so kinds cluster.</summary>
-        private static TreeSpecies PickSpecies(float altitude, float2 p, float2 offset, float roll)
+        private static TreeSpecies PickSpecies(float altitude, float2 p, float2 offset, float roll, float treeline)
         {
-            var spruce = (1f - 0.8f * math.smoothstep(1500f, 2000f, altitude)) * (1f + 0.6f * TerrainNoise.Fbm(p / 180f + offset, 2));
-            var t = (altitude - 1800f) / 220f;
+            var spruce = (1f - 0.8f * math.smoothstep(treeline - 700f, treeline - 200f, altitude)) * (1f + 0.6f * TerrainNoise.Fbm(p / 180f + offset, 2));
+            var t = (altitude - (treeline - 400f)) / 220f;
             var pine = (0.3f + 0.7f * math.exp(-t * t)) * (1f + 0.6f * TerrainNoise.Fbm(p / 180f + offset + 37.1f, 2));
-            var larch = (0.15f + 0.95f * math.smoothstep(1750f, 2100f, altitude)) * (1f + 0.6f * TerrainNoise.Fbm(p / 180f + offset + 71.3f, 2));
+            var larch = (0.15f + 0.95f * math.smoothstep(treeline - 450f, treeline - 100f, altitude)) * (1f + 0.6f * TerrainNoise.Fbm(p / 180f + offset + 71.3f, 2));
             spruce = math.max(spruce, 0.01f);
             pine = math.max(pine, 0.01f);
             larch = math.max(larch, 0.01f);

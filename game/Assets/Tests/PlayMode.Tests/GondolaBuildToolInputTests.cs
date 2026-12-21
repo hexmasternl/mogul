@@ -55,7 +55,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"), touch: true);
+            ClickNewGame(touch: true);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current != null, "Game scene with the HUD");
             yield return null;
@@ -74,7 +74,7 @@ namespace Mogul.Tests
                 }
             }
 
-            return new Vector3(at.x, BaseMapLoader.WorldY(Session.TowTerrain.AltitudeAt(at.x, at.y)), at.y);
+            return new Vector3(at.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(Session.TowTerrain.AltitudeAt(at.x, at.y)), at.y);
         }
 
         /// <summary>Points the camera at a map position from above and up the slope, and returns its screen point.</summary>

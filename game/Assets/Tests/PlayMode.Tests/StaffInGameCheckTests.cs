@@ -131,7 +131,7 @@ namespace Mogul.Tests
             }
         }
 
-        private static Vector3 Ground(float2 p) => new Vector3(p.x, MapAltitude.ToWorldY(Session.Field.AltitudeAt(p.x, p.y)), p.y);
+        private static Vector3 Ground(float2 p) => new Vector3(p.x, Session.Profile.ToWorldY(Session.Field.AltitudeAt(p.x, p.y)), p.y);
 
         private static IEnumerator Capture(CameraRig rig, Camera camera, RenderTexture texture, Texture2D picture, float2 focus, float pitch,
             float distance, VisitorRenderer crowd, string file)

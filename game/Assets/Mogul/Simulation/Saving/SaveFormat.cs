@@ -20,6 +20,12 @@ namespace Mogul.Simulation.Saving
         public double GameTime;
         public string MapId = "";
 
+        /// <summary>The game's mode (format 49, game-play-new-game-setup design §6), for a save list; empty in older saves (Career).</summary>
+        public string Mode = "";
+
+        /// <summary>The scenario's name in a scenario game (format 49); empty otherwise.</summary>
+        public string ScenarioName = "";
+
         /// <summary>Body compression: <see cref="SaveFormat.Brotli"/> or <see cref="SaveFormat.Deflate"/>.</summary>
         public string Codec = SaveFormat.Deflate;
 
@@ -116,8 +122,12 @@ namespace Mogul.Simulation.Saving
         /// the injury counts and the injury random stream (game-play-ski-patrol-rescue; an older save loads with no patrol and no injuries).
         /// 47: adds each hotel's shape, sections per wing, rotation and floor altitude (game-play-hotel-build-tool; an older hotel loads
         /// Straight, rotated 0°, with the sections its rooms give split evenly, the extra one on the right, and its rooms kept).
+        /// 48: adds the game's achievement state: eligibility and the season's breakdowns, loans repaid and ski-patrol treatments
+        /// (game-play-achievements; an older save loads eligible with zero counts).
+        /// 49: adds the game's setup: mode, difficulty preset, levels and resolved numbers, and a scenario's state; the header
+        /// gains the mode and the scenario name (game-play-new-game-setup; an older save loads as Career, Normal).
         /// </summary>
-        public const int Current = 47;
+        public const int Current = 49;
         public const string Brotli = "br";
         public const string Deflate = "deflate";
 
@@ -500,7 +510,7 @@ namespace Mogul.Simulation.Saving
     /// </summary>
     public static class Migrations
     {
-        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36, V36ToV37, V37ToV38, V38ToV39, V39ToV40, V40ToV41, V41ToV42, V42ToV43, V43ToV44, V44ToV45, V45ToV46, V46ToV47 };
+        private static readonly Func<JObject, JObject>[] Steps = { V1ToV2, V2ToV3, V3ToV4, V4ToV5, V5ToV6, V6ToV7, V7ToV8, V8ToV9, V9ToV10, V10ToV11, V11ToV12, V12ToV13, V13ToV14, V14ToV15, V15ToV16, V16ToV17, V17ToV18, V18ToV19, V19ToV20, V20ToV21, V21ToV22, V22ToV23, V23ToV24, V24ToV25, V25ToV26, V26ToV27, V27ToV28, V28ToV29, V29ToV30, V30ToV31, V31ToV32, V32ToV33, V33ToV34, V34ToV35, V35ToV36, V36ToV37, V37ToV38, V38ToV39, V39ToV40, V40ToV41, V41ToV42, V42ToV43, V43ToV44, V44ToV45, V45ToV46, V46ToV47, V47ToV48, V48ToV49 };
 
         public static int Count => Steps.Length;
 
@@ -1082,5 +1092,51 @@ namespace Mogul.Simulation.Saving
         /// gets the layout derived from its rooms on restore, so the step changes nothing.
         /// </summary>
         private static JObject V46ToV47(JObject body) => body;
+
+        /// <summary>
+        /// Version 48 adds the game's achievement state (game-play-achievements design §6): a game saved before it is eligible,
+        /// with no breakdowns this season, no loans repaid and no ski-patrol treatments counted.
+        /// </summary>
+        private static JObject V47ToV48(JObject body)
+        {
+            if (body["Achievements"] == null || body["Achievements"].Type == JTokenType.Null)
+            {
+                body["Achievements"] = new JObject { ["Enabled"] = true };
+            }
+
+            return body;
+        }
+
+        /// <summary>
+        /// Version 49 adds the game's setup (game-play-new-game-setup design §6): a game saved before it is a Career game on
+        /// Normal difficulty, every value at its Normal level and every number the identity.
+        /// </summary>
+        private static JObject V48ToV49(JObject body)
+        {
+            if (body["Setup"] == null || body["Setup"].Type == JTokenType.Null)
+            {
+                var levels = new JArray();
+                foreach (var _ in Mogul.Simulation.Setup.DifficultyValues.Settings)
+                {
+                    levels.Add(nameof(Mogul.Simulation.Setup.DifficultyLevel.Normal));
+                }
+
+                body["Setup"] = new JObject
+                {
+                    ["Mode"] = nameof(Mogul.Simulation.Setup.GameMode.Career),
+                    ["Preset"] = nameof(Mogul.Simulation.Setup.DifficultyPreset.Normal),
+                    ["Levels"] = levels,
+                    ["StartingMoney"] = 1.0,
+                    ["ConstructionPrices"] = 1.0,
+                    ["VisitorDemand"] = 1.0,
+                    ["WeatherPrecipitationFactor"] = 1.0,
+                    ["WeatherTemperatureOffset"] = 0.0,
+                    ["WeatherWindFactor"] = 1.0,
+                    ["BreakdownRate"] = 1.0,
+                };
+            }
+
+            return body;
+        }
     }
 }

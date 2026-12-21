@@ -23,7 +23,7 @@ namespace Mogul.Tests.Saving
         [Test]
         public void TheCurrentVersion_IsEighteen_AndHasSeventeenMigrations()
         {
-            Assert.AreEqual(47, SaveFormat.Current);
+            Assert.AreEqual(49, SaveFormat.Current);
             Assert.AreEqual(SaveFormat.Current - 1, Migrations.Count, "one migration step per version after the first");
         }
 
@@ -349,6 +349,19 @@ namespace Mogul.Tests.Saving
             savedHotel.RightSections = 2;
             savedHotel.Rooms = 54;
             savedHotel.YawDegrees = 45f;
+
+            // format 48: the game's achievement state (game-play-achievements): an ineligible game with counts
+            snapshot.Achievements = new AchievementsSnapshot { Enabled = false, SeasonBreakdowns = 2, LoansRepaid = 1, Rescues = 7 };
+
+            // format 49: the game setup (game-play-new-game-setup): a Custom Career game
+            snapshot.Setup = SetupSnapshot.Capture(new Mogul.Simulation.Setup.GameSetup(Mogul.Simulation.Setup.GameMode.Career,
+                new Mogul.Simulation.Setup.DifficultyValues(Mogul.Simulation.Setup.DifficultyPreset.Custom,
+                    new[]
+                    {
+                        Mogul.Simulation.Setup.DifficultyLevel.Easy, Mogul.Simulation.Setup.DifficultyLevel.Normal, Mogul.Simulation.Setup.DifficultyLevel.Normal,
+                        Mogul.Simulation.Setup.DifficultyLevel.Hard, Mogul.Simulation.Setup.DifficultyLevel.Hard,
+                    },
+                    1.5, 1.0, 1.0, new Mogul.Simulation.Weather.WeatherHarshness(0.85f, 1f, 1.2f), 1.5)));
 
             SaveTestWorld.AddPresentation(snapshot);
             var header = SaveTestWorld.Header(session);

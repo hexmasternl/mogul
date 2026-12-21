@@ -40,7 +40,7 @@ namespace Mogul.Presentation.Terrain
         private readonly List<FlattenMaskView> _shown = new List<FlattenMaskView>();
 
         /// <summary>Draws <paramref name="accepted"/> (valid style) and <paramref name="refused"/> (invalid style) on <paramref name="terrain"/>.</summary>
-        public void Show(IReadOnlyList<StationLevellingPlan> accepted, IReadOnlyList<StationLevellingPlan> refused, ITowTerrain terrain)
+        public void Show(IReadOnlyList<StationLevellingPlan> accepted, IReadOnlyList<StationLevellingPlan> refused, ITowTerrain terrain, Mogul.Simulation.Terrain.MapProfile profile)
         {
             _shown.Clear();
             var count = 0;
@@ -53,7 +53,7 @@ namespace Mogul.Presentation.Terrain
                 {
                     foreach (var plan in accepted)
                     {
-                        Mask(count++).ShowRect(plan.Area, plan.Band, true, altitude, terrain.Size);
+                        Mask(count++).ShowRect(plan.Area, plan.Band, true, altitude, terrain.Size, profile);
                         trees.UnionWith(plan.Trees);
                         rocks.UnionWith(plan.Rocks);
                     }
@@ -63,7 +63,7 @@ namespace Mogul.Presentation.Terrain
                 {
                     foreach (var plan in refused)
                     {
-                        Mask(count++).ShowRect(plan.Area, plan.Band, false, altitude, terrain.Size);
+                        Mask(count++).ShowRect(plan.Area, plan.Band, false, altitude, terrain.Size, profile);
                     }
                 }
             }
@@ -86,7 +86,7 @@ namespace Mogul.Presentation.Terrain
         }
 
         /// <summary>Hides every mask and clears the marks.</summary>
-        public void Clear() => Show(null, null, null);
+        public void Clear() => Show(null, null, null, null);
 
         public void Dispose()
         {

@@ -176,3 +176,11 @@
 .hud-icon--reviews {
     background-image: url("../../Content/UI/Icons/reviews.svg");
 }
+
+.hud-icon--check {
+    background-image: url("../../Content/UI/Icons/check.svg");
+}
+
+.hud-icon--cross {
+    background-image: url("../../Content/UI/Icons/cross.svg");
+}

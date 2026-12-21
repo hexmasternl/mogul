@@ -38,6 +38,7 @@ The game is desktop-only at launch, but it is designed for touch from day one so
 - The terrain has varied slopes, ridges, valleys, forests, rocks and cliffs. Steepness decides what can be built where and how hard a piste is. Lift stations level slightly too steep ground themselves (up to 8 m of cut or fill, charged as Terrain work); the cable car top station keeps its rock plinth instead.
 - **Altitude matters**: higher areas have more reliable snow but cost more to build on and are harder to reach.
 - At the start, most of the world is **locked** (fogged or greyed out). The player unlocks areas as they progress.
+- **Several maps.** A new game starts on one of the shipped mountain ranges, picked on the New game screen. Each map has its own altitudes, climate and difficulty: **Mogul Valley** (`base`, valley 1,200 m, summit 2,800 m, alpine climate, Normal), **Pinewood Hills** (`low-range`, 800 to 1,950 m, mild and wet: +1.5 °C and 15 % more precipitation, Easy) and **Glacier Crown** (`glacier-range`, 1,600 to 3,400 m, cold: −2 °C and 10 % more precipitation, Hard). The save remembers its map. See [engine.md](engine.md) §7 (Terrain).
 
 ## 4. Core Gameplay Loop
 
@@ -189,7 +190,33 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 
 - Mogul is mainly a **sandbox with goals**. There is no hard end.
 - Milestones and objectives guide the player: "Reach 1,000 daily skiers", "Connect to the neighbouring village", "Build a gondola to the summit". The milestones, their rewards and the Goals panel are described in [milestones.md](milestones.md).
+- **Achievements** are feats the player keeps across every game (first lift, a gondola, 10,000 visitors in a season, a profitable season, …), shown on the main menu and raised as a notification when unlocked. Sandbox games and debug cheats do not count. The catalogue, metrics, eligibility, profile file and platform hook are described in [achievements.md](achievements.md).
 - The long-term goal is to develop the **whole region** into one large, connected ski resort.
+
+### Game modes and difficulty
+
+The New game screen starts with a **mode** step, then the setup (map, resort name, difficulty) or the scenario list. The mode, difficulty and scenario state are saved with the game ([engine.md](engine.md) §7) and fixed for the whole game.
+
+- **Career** (the default): the sandbox with goals above, on a chosen difficulty.
+- **Scenario**: a finite challenge with a start state, goals and a deadline that is won or lost (below).
+- **Sandbox**: unlimited money (every booking still recorded, the balance never moves), every feature available, every research project invented and every area unlocked, no debt rules or loans, no achievements. Visitors, reputation, weather and wear run as in Career on Normal.
+
+**Difficulty** is five values, each Easy, Normal or Hard (presets Easy, Normal, Hard, or Custom to mix them), applied as multipliers on top of the balance file. Normal changes nothing. The table lives in `Content/Resources/Game/difficulty.json`:
+
+| Value | Easy | Normal | Hard |
+|---|---|---|---|
+| Starting money | × 1.5 | × 1 | × 0.6 |
+| Construction prices | × 0.8 | × 1 | × 1.25 |
+| Visitor demand | × 1.2 | × 1 | × 0.85 |
+| Weather harshness (snowfall, temperature, wind) | × 1.15, −0.5 °C, × 0.85 | unchanged | × 0.85, +1 °C, × 1.2 |
+| Lift breakdown rate | × 0.5 | × 1 | × 1.5 |
+
+### Scenarios
+
+Scenarios are data: `Content/Resources/Game/scenarios.json` lists each scenario's id, name, description, map, difficulty, start state (the map's empty start or a committed start save in `Content/Scenarios/`), goals and deadline; a catalogue test checks it. Goals use the milestone metrics plus **balance** and **reputation**, are evaluated at the same moments as milestones (nightly and after builds) and are not latched: the scenario is **won** at the first evaluation where every goal is met at once, on or before the deadline, and **lost** at the day change after the deadline or when the resort goes into administration. The game then pauses on a win or lose screen: a win offers Keep playing (no deadline from then on), Try again and Main menu; a loss Try again and Main menu, and a lost save reopens on the lose screen. In a scenario the Goals panel shows the scenario's goals and days left above the milestones. The game ships two:
+
+- **Rescue a failing resort**: base map, Normal; a prebuilt resort in debt (−Tl 40,000) with a reputation of 32; reach reputation 50 and a balance of at least Tl 0 by 30 April 2028 (the end of the second season).
+- **Five thousand skiers**: base map, Normal; an empty start; reach 5,000 daily visitors by 30 April 2029 (the end of the third season).
 
 ## 14. Camera & UI
 
@@ -215,8 +242,9 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 
 - ~~Engine / technology choice~~ Decided: Unity 6.6. See [engine.md](engine.md).
 - ~~Art style~~ Decided: grounded realism with a soft edge, believable but performance-first: real shapes, materials and proportions with a tidy finish, never cartoon and never hyper-real. See the [design system](../design-system/mogul-design.md) and [look-and-feel.md](look-and-feel.md) (the detail standard and recipe for every 3D element).
-- ~~Terrain: hand-crafted mountains, procedurally generated, or based on real elevation data?~~ Decided: procedurally generated once, from a fixed seed, by an editor tool; the output is committed and every game starts on that map (valley 1,200 m, treeline 2,200 m, summit 2,800 m). See [slopes.md](slopes.md) §2 and [engine.md](engine.md) §7.
-- Fixed map or multiple maps/scenarios?
+- ~~Terrain: hand-crafted mountains, procedurally generated, or based on real elevation data?~~ Decided: procedurally generated once, from a fixed seed, by an editor tool; the output is committed and every map ships like that (the base map: valley 1,200 m, treeline 2,200 m, summit 2,800 m). See [slopes.md](slopes.md) §2 and [engine.md](engine.md) §7.
+- ~~Fixed map or multiple maps/scenarios?~~ Decided: multiple maps. A map catalogue ships three mountain ranges (Mogul Valley, Pinewood Hills, Glacier Crown) with their own altitude profile and climate preset, chosen on the New game screen (§3).
+- ~~Scenarios~~ Decided: Career, Scenario and Sandbox modes with five-value difficulty; scenarios are catalogue data with a start state, goals and a deadline, won or lost; two ship (*Rescue a failing resort*, *Five thousand skiers*). See §13. Their targets may still be tuned with the starter-resort simulation.
 - ~~Save system~~ Decided: one compressed, versioned `<slug>.mgl` per resort in the player's data folder, with a `.bak` of the previous save; saved from Resort ▸ Save, on Home ▸ Main menu and quit, and every 5 minutes; Continue loads the newest. See [engine.md](engine.md) §7 (Saving) and §12 (Versioning).
 - Cloud saves (Steam Cloud or similar): still open. The single-file format with its header is ready for it.
 - Monetisation model (premium, demo, etc.).

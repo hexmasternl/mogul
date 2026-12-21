@@ -31,7 +31,7 @@ namespace Mogul.Tests
         public IEnumerator StopFrom3Point2_SwingsForward_NeverPast10Degrees_AndIsStillWithin10Seconds()
         {
             var lift = ChairViewLines.Even(ChairLiftCatalogue.QuadId, 600f, ChairViewLines.Slope(20f));
-            var view = ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift);
+            var view = ChairLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, ChairViewLines.LoadInfo(), lift);
             _created.Add(view.gameObject);
             view.ForceChairLod = 0;
             yield return null;

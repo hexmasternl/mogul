@@ -85,7 +85,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
             return preview;
         }
 
-        public void Show(in VenuePlacementResult result, float2 centre, float yawDegrees, HeightField field, TreeGridIndex trees,
+        public void Show(in VenuePlacementResult result, float2 centre, float yawDegrees, HeightField field, MapProfile profile, TreeGridIndex trees,
             IReadOnlyList<Slope> partySlopes = null)
         {
             Centre = centre;
@@ -99,13 +99,13 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
             else
             {
                 View.gameObject.SetActive(true);
-                View.PlaceAt(result, centre, yawDegrees);
+                View.PlaceAt(profile, result, centre, yawDegrees);
             }
 
             gameObject.SetActive(true);
             ApplyTint(!result.IsValid);
-            MarkTrees(result.IsValid ? result.Trees : null, field, trees);
-            HighlightSlopes(partySlopes, field);
+            MarkTrees(result.IsValid ? result.Trees : null, field, profile, trees);
+            HighlightSlopes(partySlopes, field, profile);
         }
 
         /// <summary>True when every renderer of the building carries the invalid tint.</summary>
@@ -158,7 +158,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
             }
         }
 
-        private void HighlightSlopes(IReadOnlyList<Slope> slopes, HeightField field)
+        private void HighlightSlopes(IReadOnlyList<Slope> slopes, HeightField field, MapProfile profile)
         {
             _highlighted.Clear();
             var count = slopes != null && field != null ? slopes.Count : 0;
@@ -187,7 +187,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
                 line.positionCount = points.Count;
                 for (var p = 0; p < points.Count; p++)
                 {
-                    line.SetPosition(p, new Vector3(points[p].x, MapAltitude.ToWorldY(field.AltitudeAt(points[p].x, points[p].y)) + 0.6f, points[p].y));
+                    line.SetPosition(p, new Vector3(points[p].x, profile.ToWorldY(field.AltitudeAt(points[p].x, points[p].y)) + 0.6f, points[p].y));
                 }
             }
         }
@@ -210,7 +210,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
             return line;
         }
 
-        private void MarkTrees(int[] indices, HeightField field, TreeGridIndex trees)
+        private void MarkTrees(int[] indices, HeightField field, MapProfile profile, TreeGridIndex trees)
         {
             var count = indices != null && trees != null && field != null ? indices.Length : 0;
             MarkedTrees = count;
@@ -231,7 +231,7 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
                 if (show)
                 {
                     var p = trees.Position(indices[i]);
-                    _marks[i].transform.position = new Vector3(p.x, MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.15f, p.y);
+                    _marks[i].transform.position = new Vector3(p.x, profile.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.15f, p.y);
                 }
             }
         }

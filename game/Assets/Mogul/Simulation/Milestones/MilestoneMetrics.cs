@@ -30,15 +30,26 @@ namespace Mogul.Simulation.Milestones
         private readonly Func<IEnumerable<MilestoneLiftTop>> _tops;
         private readonly Func<int> _stars;
         private readonly Func<int> _dailyVisitors;
+        private readonly Func<long> _balance;
+        private readonly Func<double> _reputation;
 
-        public MilestoneContext(Func<int> lifts, Func<int> slopes, Func<IEnumerable<MilestoneLiftTop>> tops, Func<int> stars, Func<int> dailyVisitors)
+        public MilestoneContext(Func<int> lifts, Func<int> slopes, Func<IEnumerable<MilestoneLiftTop>> tops, Func<int> stars, Func<int> dailyVisitors,
+            Func<long> balance = null, Func<double> reputation = null)
         {
             _lifts = lifts ?? (() => 0);
             _slopes = slopes ?? (() => 0);
             _tops = tops ?? (() => Array.Empty<MilestoneLiftTop>());
             _stars = stars ?? (() => 0);
             _dailyVisitors = dailyVisitors ?? (() => 0);
+            _balance = balance ?? (() => 0L);
+            _reputation = reputation ?? (() => 0.0);
         }
+
+        /// <summary>The ledger balance (Taler), as the money pill and the statistics show it.</summary>
+        public long Balance => _balance();
+
+        /// <summary>The reputation (0 to 100), as the resort value panel shows it.</summary>
+        public double Reputation => _reputation();
 
         public int Lifts => _lifts();
 
@@ -57,7 +68,9 @@ namespace Mogul.Simulation.Milestones
             () => session.SlopeNetwork.Slopes.Count,
             () => TopsOf(session),
             () => session.ResortValue.Result.Stars,
-            () => session.Visitors.DailyVisitors.LastDayCount);
+            () => session.Visitors.DailyVisitors.LastDayCount,
+            () => session.Ledger.BalanceTaler,
+            () => session.ResortValue.Reputation.Value);
 
         private static IEnumerable<MilestoneLiftTop> TopsOf(GameSession session)
         {
@@ -139,15 +152,32 @@ namespace Mogul.Simulation.Milestones
             public long Measure(MilestoneContext context) => context.ResortValueStars;
         }
 
+        /// <summary>The ledger balance in Taler (negative in debt).</summary>
+        public sealed class Balance : IMilestoneMetric
+        {
+            public long Measure(MilestoneContext context) => context.Balance;
+        }
+
+        /// <summary>The reputation, rounded down to whole points (0 to 100).</summary>
+        public sealed class Reputation : IMilestoneMetric
+        {
+            public long Measure(MilestoneContext context) => (long)Math.Floor(context.Reputation);
+        }
+
         /// <summary>The metric of a definition.</summary>
-        public static IMilestoneMetric For(MilestoneDefinition definition) => definition.Metric switch
+        public static IMilestoneMetric For(MilestoneDefinition definition) => For(definition.Metric, definition.LiftKind);
+
+        /// <summary>The metric <paramref name="metric"/> (a lift kind only for <see cref="MilestoneMetric.HighestTopStation"/>).</summary>
+        public static IMilestoneMetric For(MilestoneMetric metric, MilestoneLiftKind liftKind = MilestoneLiftKind.Any) => metric switch
         {
             MilestoneMetric.DailyVisitors => new DailyVisitors(),
             MilestoneMetric.Lifts => new Lifts(),
             MilestoneMetric.Slopes => new Slopes(),
-            MilestoneMetric.HighestTopStation => new HighestTopStation(definition.LiftKind),
+            MilestoneMetric.HighestTopStation => new HighestTopStation(liftKind),
             MilestoneMetric.ResortValueStars => new ResortValueStars(),
-            _ => throw new ArgumentOutOfRangeException(nameof(definition), definition.Metric, "Unknown milestone metric."),
+            MilestoneMetric.Balance => new Balance(),
+            MilestoneMetric.Reputation => new Reputation(),
+            _ => throw new ArgumentOutOfRangeException(nameof(metric), metric, "Unknown milestone metric."),
         };
 
         /// <summary>The shown progress share: min(measure, target) / target.</summary>

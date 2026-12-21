@@ -15,6 +15,9 @@ namespace Mogul.Editor.Buildings
     /// </summary>
     public static class StaffGallery
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const float StepM = 1.4f;
 
         private static readonly (StaffKind Kind, VisitorSex Sex, string Clip)[] Lineup =
@@ -38,7 +41,7 @@ namespace Mogul.Editor.Buildings
                 var p = at + new float2(i * StepM, 0f);
                 var go = new GameObject($"{kind} {sex}");
                 go.transform.SetParent(root, false);
-                go.transform.SetPositionAndRotation(new Vector3(p.x, MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)), p.y),
+                go.transform.SetPositionAndRotation(new Vector3(p.x, BaseProfile.ToWorldY(field.AltitudeAt(p.x, p.y)), p.y),
                     Quaternion.Euler(0f, yawDegrees, 0f));
                 StaffFigure.On(go, kind, 900 + i, clip, sex);
             }

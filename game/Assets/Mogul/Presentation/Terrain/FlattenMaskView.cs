@@ -49,6 +49,7 @@ namespace Mogul.Presentation.Terrain
         private MaterialPropertyBlock _block;
         private (float2 Centre, float2 AxisZ, float HalfWidth, float HalfLength, float Band, bool Valid, object Ground) _shown;
         private Func<float, float, float> _altitude;
+        private MapProfile _profile;
         private float2 _mapSize;
         private bool _hasShown;
 
@@ -106,18 +107,18 @@ namespace Mogul.Presentation.Terrain
         /// Shows the mask: a square of <paramref name="side"/> m at <paramref name="centre"/> with a band of
         /// <paramref name="band"/> m around it, draped on <paramref name="field"/>, in the valid or invalid style.
         /// </summary>
-        public void Show(float2 centre, float side, float band, bool valid, HeightField field) =>
-            ShowShape(centre, new float2(0f, 1f), side * 0.5f, side * 0.5f, band, valid, field, field.AltitudeAt, new float2(field.WidthMetres, field.DepthMetres));
+        public void Show(float2 centre, float side, float band, bool valid, HeightField field, MapProfile profile) =>
+            ShowShape(centre, new float2(0f, 1f), side * 0.5f, side * 0.5f, band, valid, field, field.AltitudeAt, new float2(field.WidthMetres, field.DepthMetres), profile);
 
         /// <summary>
         /// Shows a lift station's levelling (lift-station-levelling): the turned levelled area and its band, draped on
         /// the ground <paramref name="altitude"/> gives (a map of <paramref name="mapSize"/> metres), in the same styles.
         /// </summary>
-        public void ShowRect(in OrientedRect area, float band, bool valid, Func<float, float, float> altitude, float2 mapSize) =>
-            ShowShape(area.Centre, area.AxisZ, area.HalfWidth, area.HalfLength, band, valid, altitude, altitude, mapSize);
+        public void ShowRect(in OrientedRect area, float band, bool valid, Func<float, float, float> altitude, float2 mapSize, MapProfile profile) =>
+            ShowShape(area.Centre, area.AxisZ, area.HalfWidth, area.HalfLength, band, valid, altitude, altitude, mapSize, profile);
 
         private void ShowShape(float2 centre, float2 axisZ, float halfWidth, float halfLength, float band, bool valid, object ground,
-            Func<float, float, float> altitude, float2 mapSize)
+            Func<float, float, float> altitude, float2 mapSize, MapProfile profile)
         {
             gameObject.SetActive(true);
             var key = (centre, axisZ, halfWidth, halfLength, band, valid, ground);
@@ -128,6 +129,7 @@ namespace Mogul.Presentation.Terrain
 
             _shown = key;
             _altitude = altitude;
+            _profile = profile;
             _mapSize = mapSize;
             _hasShown = true;
             IsValidStyle = valid;
@@ -146,7 +148,7 @@ namespace Mogul.Presentation.Terrain
             {
                 _hasShown = false;
                 ShowShape(_shown.Centre, _shown.AxisZ, _shown.HalfWidth, _shown.HalfLength, _shown.Band, _shown.Valid, field, field.AltitudeAt,
-                    new float2(field.WidthMetres, field.DepthMetres));
+                    new float2(field.WidthMetres, field.DepthMetres), _profile);
             }
         }
 
@@ -243,7 +245,7 @@ namespace Mogul.Presentation.Terrain
         {
             var x = math.clamp(p.x, 0f, _mapSize.x);
             var z = math.clamp(p.y, 0f, _mapSize.y);
-            return new Vector3(p.x, MapAltitude.ToWorldY(_altitude(x, z)) + Lift, p.y);
+            return new Vector3(p.x, _profile.ToWorldY(_altitude(x, z)) + Lift, p.y);
         }
 
         /// <summary>A flat strip from <paramref name="a"/> to <paramref name="b"/>, <paramref name="width"/> m wide.</summary>

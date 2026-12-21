@@ -111,7 +111,7 @@ namespace Mogul.Presentation.Buildings.Services
             var minGround = _session.Field != null
                 ? AmenityView.MinGroundAltitude(_session.Field, amenity.Design, amenity.Centre, amenity.YawDegrees)
                 : amenity.FloorAltitude;
-            view.PlaceAt(amenity.Centre, amenity.YawDegrees, amenity.FloorAltitude, minGround);
+            view.PlaceAt(_session.Profile, amenity.Centre, amenity.YawDegrees, amenity.FloorAltitude, minGround);
             var group = Selection.SelectionColliders.Group(view.transform, "Picks", Simulation.Viewing.SelectionKind.Amenity, amenity.Id);
             var size = amenity.Design.FootprintM;
             // At least 4 m high and wide so a small toilet block stays easy to tap.

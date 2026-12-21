@@ -63,7 +63,7 @@ namespace Mogul.Tests
             InputSystem.AddDevice<Mouse>();
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
             yield return WaitFor(() => Hud != null && Hud.BuildMenu != null && Tool != null, "the HUD and the terrain editor");
             HoldTheClock(Game);

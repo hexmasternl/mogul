@@ -93,6 +93,70 @@ namespace Mogul.Simulation.Economy
         /// <summary>The rounding rule every quote from this list is rounded by (price-rounding).</summary>
         public PriceRounding Rounding { get; }
 
+        /// <summary>
+        /// The game's construction prices multiplier (game-play-new-game-setup design §2, game-difficulty "Construction
+        /// prices"): every build price from this list is multiplied by it before rounding. 1 (Normal) changes nothing.
+        /// Running costs are not multiplied.
+        /// </summary>
+        public double ConstructionFactor { get; private set; } = 1.0;
+
+        /// <summary>
+        /// The one build-price function (design §2): <paramref name="rawTaler"/> times <see cref="ConstructionFactor"/>,
+        /// rounded half away from zero to whole Taler; exactly <paramref name="rawTaler"/> at 1.
+        /// </summary>
+        public long Construction(long rawTaler) =>
+            ConstructionFactor == 1.0 ? rawTaler : (long)Math.Round(rawTaler * ConstructionFactor, MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// A build quote from raw parts: each part through <see cref="Construction"/>, then the price rounding rule. Every
+        /// preview, card and booking of a build prices through here, so they agree.
+        /// </summary>
+        public Quote QuoteBuild(IReadOnlyList<QuotePart> rawParts, int trees, int rocks)
+        {
+            if (rawParts == null)
+            {
+                throw new ArgumentNullException(nameof(rawParts));
+            }
+
+            if (ConstructionFactor == 1.0)
+            {
+                return Rounding.RoundQuote(rawParts, trees, rocks);
+            }
+
+            var parts = new QuotePart[rawParts.Count];
+            for (var i = 0; i < parts.Length; i++)
+            {
+                parts[i] = new QuotePart(rawParts[i].Kind, Construction(rawParts[i].RawTaler));
+            }
+
+            return Rounding.RoundQuote(parts, trees, rocks);
+        }
+
+        /// <summary>
+        /// This list with construction prices multiplied by <paramref name="factor"/> (the same entries, running costs and
+        /// spend); this list itself when the factor is already the one it has.
+        /// </summary>
+        public PriceList WithConstructionFactor(double factor)
+        {
+            if (!(factor > 0.0) || double.IsInfinity(factor))
+            {
+                throw new ArgumentOutOfRangeException(nameof(factor), factor, "The construction factor must be above 0.");
+            }
+
+            if (factor == ConstructionFactor)
+            {
+                return this;
+            }
+
+            return new PriceList(_lifts, _buildings, PerTreeTaler, PerRockTaler, PerCubicMetreTaler, PerSquareMetreTaler, PerSlopeMetreTaler, Rounding)
+            {
+                Infrastructure = Infrastructure,
+                _parking = _parking,
+                _venueSpend = _venueSpend,
+                ConstructionFactor = factor,
+            };
+        }
+
         /// <summary>Price per whole metre of slope for preparation and markers (game-play-slope-creator design §6).</summary>
         public long PerSlopeMetreTaler { get; }
 
@@ -153,7 +217,7 @@ namespace Mogul.Simulation.Economy
         public long LinePrice(string typeId, int stations, float lengthM)
         {
             var price = Lift(typeId);
-            return stations * price.StationTaler + WholeMetres(lengthM) * price.PerMetreTaler;
+            return Construction(stations * price.StationTaler + WholeMetres(lengthM) * price.PerMetreTaler); // × the construction factor (design §2)
         }
 
         /// <summary>An upgrade's price: its share times the lift's line price, rounded to whole Tl (lift-upgrades "Upgrade price").</summary>

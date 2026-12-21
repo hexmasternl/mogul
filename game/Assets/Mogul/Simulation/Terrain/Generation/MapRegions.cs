@@ -18,6 +18,9 @@ namespace Mogul.Simulation.Terrain.Generation
         private readonly BaseMapSettings _settings;
         private readonly float _edgeNoiseOffset;
 
+        /// <summary>The altitude profile of the map these regions belong to (from its settings).</summary>
+        public MapProfile Profile => _settings.Profile;
+
         public MapRegions(BaseMapSettings settings)
         {
             _settings = settings;

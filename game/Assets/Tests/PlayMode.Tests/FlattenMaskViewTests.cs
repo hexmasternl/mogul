@@ -44,7 +44,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => CoverRemovalTests.Loader is { IsLoaded: true } && SimulationRunner.Current?.Session != null, "Game scene");
             yield return null;
             var loader = CoverRemovalTests.Loader;
@@ -55,7 +55,7 @@ namespace Mogul.Tests
 
             // A sloping spot on the mountain.
             var centre = new float2(1500f, 1500f);
-            _mask.Show(centre, 24f, 6f, true, field);
+            _mask.Show(centre, 24f, 6f, true, field, Mogul.Simulation.Terrain.MapProfile.Base);
             Assert.IsTrue(_mask.IsShowing);
             Assert.IsTrue(_mask.IsValidStyle);
             Assert.IsFalse(_mask.Dashed);
@@ -81,7 +81,7 @@ namespace Mogul.Tests
                 "the band outline is 6 m out from the square");
             var validVertices = _mask.VertexCount;
 
-            _mask.Show(centre, 24f, 6f, false, field);
+            _mask.Show(centre, 24f, 6f, false, field, Mogul.Simulation.Terrain.MapProfile.Base);
             Assert.IsFalse(_mask.IsValidStyle);
             Assert.IsTrue(_mask.Dashed, "the invalid outline is dashed");
             Assert.IsTrue(_mask.Hatched, "the invalid square is hatched");

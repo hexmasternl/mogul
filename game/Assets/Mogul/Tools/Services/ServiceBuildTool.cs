@@ -558,7 +558,7 @@ namespace Mogul.Tools.Services
         {
             var session = Session;
             Preview.LotSize = LotSize;
-            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Trees);
+            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Profile, session.Trees);
             StepBar.SetStep(StepTitle, true);
             if (IsPlacingLot)
             {

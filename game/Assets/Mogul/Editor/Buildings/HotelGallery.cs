@@ -25,9 +25,12 @@ namespace Mogul.Editor.Buildings
     /// </summary>
     public static class HotelGallery
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Dev/HotelGallery.unity";
         public const string ReviewFolder = "../art/blender/buildings/hotels/";
-        public const float FloorAltitude = MapAltitude.ValleyFloor + 2f;
+        public static readonly float FloorAltitude = BaseProfile.ValleyFloor + 2f;
         public const float Yaw = 180f;
         public const float Spacing = 2f;
         public const float Width = 600f;
@@ -161,7 +164,7 @@ namespace Mogul.Editor.Buildings
             foreach (var (layout, at) in Slots())
             {
                 var view = Spawn(kit, layout, root, $"{layout.Design.Size} {layout.Design.Variant} {layout.Shape} {layout.LeftSections}+{layout.RightSections}");
-                var result = view.Place(field, regions, at, Yaw);
+                var result = view.Place(field, BaseProfile, regions, at, Yaw);
                 if (!result.IsValid)
                 {
                     throw new System.InvalidOperationException($"{view.name}: {result.Issue}");
@@ -174,14 +177,14 @@ namespace Mogul.Editor.Buildings
             foreach (var (size, variant, shape) in Rows())
             {
                 var z = 30f + rowIndex++ * RowSpacing;
-                Label(root, $"{size} · {variant} · {shape}", new Vector3(ColumnX[0], MapAltitude.ToWorldY(FloorAltitude) + 1.5f, z - 9f), 0.6f,
+                Label(root, $"{size} · {variant} · {shape}", new Vector3(ColumnX[0], BaseProfile.ToWorldY(FloorAltitude) + 1.5f, z - 9f), 0.6f,
                     new Color(0.1f, 0.15f, 0.3f));
             }
 
             foreach (var (issue, at) in Refused)
             {
                 var view = Spawn(kit, RefusedLayout, root, $"Refused: {issue}");
-                var result = view.Place(field, regions, at, Yaw);
+                var result = view.Place(field, BaseProfile, regions, at, Yaw);
                 if (result.Issue != issue)
                 {
                     throw new System.InvalidOperationException($"Expected {issue} at {at}, got {result.Issue}");
@@ -190,7 +193,7 @@ namespace Mogul.Editor.Buildings
                 if (issue == HotelPlacementIssue.OutsideMap)
                 {
                     // Place() leaves a hotel outside the map where it is; stand it there anyway to show the example.
-                    view.transform.SetPositionAndRotation(new Vector3(at.x, MapAltitude.ToWorldY(FloorAltitude), at.y), Quaternion.Euler(0f, Yaw, 0f));
+                    view.transform.SetPositionAndRotation(new Vector3(at.x, BaseProfile.ToWorldY(FloorAltitude), at.y), Quaternion.Euler(0f, Yaw, 0f));
                 }
 
                 view.SetSnowLevelOverride(BuildingSnowLevel.Moderate);
@@ -249,7 +252,7 @@ namespace Mogul.Editor.Buildings
 
         private static void PointCamera(Camera camera, (Vector3 Position, Vector3 Target) view)
         {
-            var lift = Vector3.up * MapAltitude.ToWorldY(FloorAltitude);
+            var lift = Vector3.up * BaseProfile.ToWorldY(FloorAltitude);
             camera.transform.position = view.Position + lift;
             camera.transform.rotation = Quaternion.LookRotation(view.Target + lift - camera.transform.position);
         }
@@ -317,7 +320,7 @@ namespace Mogul.Editor.Buildings
             {
                 for (var x = 0; x < nx; x++)
                 {
-                    vertices[z * nx + x] = new Vector3(x * field.Spacing, MapAltitude.ToWorldY(field[x, z]), z * field.Spacing);
+                    vertices[z * nx + x] = new Vector3(x * field.Spacing, BaseProfile.ToWorldY(field[x, z]), z * field.Spacing);
                 }
             }
 

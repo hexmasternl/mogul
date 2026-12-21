@@ -47,6 +47,10 @@ namespace Mogul.Simulation.Visitors
 
             // The new-resort boost raises the candidates only; the price check keeps the real reputation factor.
             var demand = phase * NewResortDemand.Factor(day, Tuning);
+            if (DemandFactor != 1f)
+            {
+                demand *= DemandFactor; // the game's visitor demand (game-play-new-game-setup design §2); skipped on Normal
+            }
 
             var hour = (float)HourOf(time);
             var stayFrom = sameDay ? math.max(Tuning.StayArrivalFromHour, hour) : Tuning.StayArrivalFromHour;

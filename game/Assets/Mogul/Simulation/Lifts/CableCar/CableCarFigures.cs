@@ -30,7 +30,6 @@ namespace Mogul.Simulation.Lifts.CableCar
             RideTime = TravelTime;
             Capacity = (float)CableCarProfile.Capacity(type.CabinSize, pathLength, speed, type.DwellSeconds);
             TopExitAltitude = topExitAltitude;
-            IsSummitStation = topExitAltitude >= MapAltitude.SummitBand;
         }
 
         public string TypeId { get; }
@@ -74,20 +73,19 @@ namespace Mogul.Simulation.Lifts.CableCar
         /// <summary>Ground altitude at the top station's exit (m).</summary>
         public float TopExitAltitude { get; }
 
-        /// <summary>Whether the top station's exit is in the summit band (2,600 m or higher).</summary>
-        public bool IsSummitStation { get; }
+        /// <summary>Whether the top station exit is in the summit band of <paramref name="profile"/> (summit-stations).</summary>
+        public bool IsSummitStation(MapProfile profile) => SummitStations.IsSummitAltitude(TopExitAltitude, profile);
 
         public bool Equals(CableCarFigures other) =>
             other != null && TypeId == other.TypeId && CabinSize == other.CabinSize && Length.Equals(other.Length)
             && HorizontalLength.Equals(other.HorizontalLength) && Rise.Equals(other.Rise) && AverageGradientDeg.Equals(other.AverageGradientDeg)
             && SteepestGradientDeg.Equals(other.SteepestGradientDeg) && Towers == other.Towers && LongestSpan.Equals(other.LongestSpan)
             && Speed.Equals(other.Speed) && TravelTime.Equals(other.TravelTime) && TripTime.Equals(other.TripTime)
-            && RideTime.Equals(other.RideTime) && Capacity.Equals(other.Capacity) && TopExitAltitude.Equals(other.TopExitAltitude)
-            && IsSummitStation == other.IsSummitStation;
+            && RideTime.Equals(other.RideTime) && Capacity.Equals(other.Capacity) && TopExitAltitude.Equals(other.TopExitAltitude);
 
         public override bool Equals(object obj) => obj is CableCarFigures f && Equals(f);
 
-        public override int GetHashCode() => HashCode.Combine(TypeId, Length, Rise, Towers, Speed, Capacity, IsSummitStation);
+        public override int GetHashCode() => HashCode.Combine(TypeId, Length, Rise, Towers, Speed, Capacity, TopExitAltitude);
 
         public override string ToString() =>
             $"{TypeId}: {Length:0} m, rise {Rise:0} m, {Towers} towers, travel {TravelTime:0.0} s, trip {TripTime:0.0} s, {Capacity:0} p/h";

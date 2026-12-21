@@ -137,7 +137,7 @@ namespace Mogul.Tests
             Boot();
             yield return LoadMainMenu();
             Assert.IsNull(Menu.Root.panel.visualTree.Q("hud-top"), "no HUD on the main menu");
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Hud != null, "Game scene");
             yield return Frames(2);
             foreach (var element in new[] { Hud.MoneyPill, Hud.WeatherPill, Hud.VisitorsPill, GameUi.BuildMenu.BuildButton })

@@ -79,7 +79,7 @@ namespace Mogul.Tests
             for (var i = 0; i < 10; i++)
             {
                 var lot = ParkingLotView.Create(root.transform, "Lot " + i);
-                lot.Build(field, new float2(1100f + i % 2 * 110f, 150f + i / 2 * 180f), 0f, ParkingLotTypes.Large.DefaultSizeM);
+                lot.Build(field, Mogul.Simulation.Terrain.MapProfile.Base, new float2(1100f + i % 2 * 110f, 150f + i / 2 * 180f), 0f, ParkingLotTypes.Large.DefaultSizeM);
             }
 
             var network = session.SlopeNetwork;
@@ -92,10 +92,10 @@ namespace Mogul.Tests
             }
 
             var markers = SlopeMarkerView.Create(root.transform);
-            markers.BindNetwork(network, field);
+            markers.BindNetwork(network, field, Mogul.Simulation.Terrain.MapProfile.Base);
             foreach (var slope in network.Slopes)
             {
-                markers.Set(slope, SlopeMarkers.Place(network, slope, field));
+                markers.Set(slope, SlopeMarkers.Place(network, slope, field), Mogul.Simulation.Terrain.MapProfile.Base);
             }
 
             InfrastructurePresenter.Attach(root.transform, session);

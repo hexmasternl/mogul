@@ -76,7 +76,7 @@ namespace Mogul.UI.Hud
                 return;
             }
 
-            var y = session.Field != null ? Mogul.Simulation.Terrain.MapAltitude.ToWorldY(session.Field.AltitudeAt(anchor.Value.x, anchor.Value.y)) : 0f;
+            var y = session.Field != null ? session.Profile.ToWorldY(session.Field.AltitudeAt(anchor.Value.x, anchor.Value.y)) : 0f;
             // Viewport space, mapped onto the panel's root: independent of the screen and render-texture sizes.
             var viewport = camera.WorldToViewportPoint(new Vector3(anchor.Value.x, y + 2f, anchor.Value.y));
             var root = panel.visualTree.layout;

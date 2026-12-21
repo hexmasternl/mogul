@@ -161,10 +161,10 @@ namespace Mogul.Presentation.Buildings.Lodging
         /// Stands the model where its placement put it: pivot at <paramref name="centre"/> on the floor at
         /// <paramref name="floorAltitude"/>, turned by <paramref name="yawDegrees"/>, on <paramref name="poles"/>.
         /// </summary>
-        public void PlaceAt(Unity.Mathematics.float2 centre, float yawDegrees, float floorAltitude, PoleSpec[] poles)
+        public void PlaceAt(Mogul.Simulation.Terrain.MapProfile profile, Unity.Mathematics.float2 centre, float yawDegrees, float floorAltitude, PoleSpec[] poles)
         {
             transform.SetPositionAndRotation(
-                new Vector3(centre.x, Mogul.Simulation.Terrain.MapAltitude.ToWorldY(floorAltitude), centre.y),
+                new Vector3(centre.x, profile.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             BuildPoles(poles);
             FitBanks(poles);

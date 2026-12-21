@@ -102,8 +102,8 @@ namespace Mogul.Simulation.Terrain.Generation
             var x = MapAltitude.MapSize * 0.5f;
             var z = s.Regions.ValleyEdgeZ(x) * 0.5f;
             var altitude = s.Field.AltitudeAt(x, z);
-            return new AuditCheck(ValleyReference, math.abs(altitude - MapAltitude.ValleyFloor) <= 15f,
-                $"{altitude:0.0} m at the valley centre (1,200 ± 15)");
+            return new AuditCheck(ValleyReference, math.abs(altitude - s.Profile.ValleyFloor) <= 15f,
+                $"{altitude:0.0} m at the valley centre ({s.Profile.ValleyFloor:0} ± 15)");
         }
 
         public static AuditCheck CheckSummit(AuditSamples s)
@@ -124,8 +124,8 @@ namespace Mogul.Simulation.Terrain.Generation
             }
 
             var onMountain = s.Regions.Classify(at.x, at.y) == MapRegion.Mountain;
-            return new AuditCheck(Summit, best >= 2790f && best <= 2810f && onMountain,
-                $"{best:0.0} m at ({at.x:0}, {at.y:0}){(onMountain ? "" : ", not on the mountain")} (2,790–2,810)");
+            return new AuditCheck(Summit, math.abs(best - s.Profile.Summit) <= 10f && onMountain,
+                $"{best:0.0} m at ({at.x:0}, {at.y:0}){(onMountain ? "" : ", not on the mountain")} ({s.Profile.Summit - 10f:0}–{s.Profile.Summit + 10f:0})");
         }
 
         public static AuditCheck CheckValleyFlat(AuditSamples s)
@@ -149,7 +149,7 @@ namespace Mogul.Simulation.Terrain.Generation
                     tooSteep++;
                 }
 
-                if (math.abs(s.Altitude[i] - MapAltitude.ValleyFloor) > 15f)
+                if (math.abs(s.Altitude[i] - s.Profile.ValleyFloor) > 15f)
                 {
                     offLevel++;
                 }
@@ -159,7 +159,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var share = count == 0 ? 0f : (float)gentle / count;
             var ok = area >= 1.2f && share >= 0.9f && tooSteep == 0 && offLevel == 0;
             return new AuditCheck(ValleyFlat, ok,
-                $"{area:0.00} km² (≥ 1.2), {share:P1} at ≤ 5° (≥ 90%), {tooSteep} samples > 10°, {offLevel} samples off 1,200 ± 15 m");
+                $"{area:0.00} km² (≥ 1.2), {share:P1} at ≤ 5° (≥ 90%), {tooSteep} samples > 10°, {offLevel} samples off {s.Profile.ValleyFloor:0} ± 15 m");
         }
 
         public static AuditCheck CheckValleyEmpty(AuditSamples s, IReadOnlyList<float2> objects)
@@ -225,8 +225,13 @@ namespace Mogul.Simulation.Terrain.Generation
 
             float Share(int n) => total == 0 ? 0f : (float)n / total;
             var ok = Share(under15) >= 0.15f && Share(mid) >= 0.30f && Share(steep) >= 0.15f && Share(sheer) >= 0.02f;
+            if (!s.HoldsBaseSteepnessMix)
+            {
+                ok = true; // reported, not held: the base map's mix is not a rule for other maps (design §4)
+            }
+
             return new AuditCheck(SteepnessMix, ok,
-                $"<15°: {Share(under15):P1} (≥ 15%), 15–30°: {Share(mid):P1} (≥ 30%), 30–45°: {Share(steep):P1} (≥ 15%), >45°: {Share(sheer):P1} (≥ 2%)");
+                $"<15°: {Share(under15):P1} (≥ 15%), 15–30°: {Share(mid):P1} (≥ 30%), 30–45°: {Share(steep):P1} (≥ 15%), >45°: {Share(sheer):P1} (≥ 2%){(s.HoldsBaseSteepnessMix ? "" : "; reported only, held on the base map")}");
         }
 
         public static AuditCheck CheckSteeperUpHigh(AuditSamples s)
@@ -240,7 +245,7 @@ namespace Mogul.Simulation.Terrain.Generation
                 }
 
                 var steep = s.Steepness[i] > 30f;
-                if (s.Altitude[i] > MapAltitude.Treeline)
+                if (s.Altitude[i] > s.Profile.Treeline)
                 {
                     above++;
                     aboveSteep += steep ? 1 : 0;
@@ -254,7 +259,7 @@ namespace Mogul.Simulation.Terrain.Generation
 
             var upper = above == 0 ? 0f : (float)aboveSteep / above;
             var lower = below == 0 ? 0f : (float)belowSteep / below;
-            return new AuditCheck(SteeperUpHigh, upper > lower, $"> 30°: {upper:P1} above 2,200 m vs {lower:P1} below");
+            return new AuditCheck(SteeperUpHigh, upper > lower, $"> 30°: {upper:P1} above {s.Profile.Treeline:0} m vs {lower:P1} below");
         }
 
         public static AuditCheck CheckCliffDrop(AuditSamples s)
@@ -340,7 +345,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var queue = new Queue<int>();
             for (var i = 0; i < s.Count; i++)
             {
-                if (usable[i] && s.Altitude[i] >= MapAltitude.Treeline && s.Region[i] == MapRegion.Mountain)
+                if (usable[i] && s.Altitude[i] >= s.Profile.Treeline && s.Region[i] == MapRegion.Mountain)
                 {
                     seen[i] = true;
                     queue.Enqueue(i);
@@ -402,6 +407,15 @@ namespace Mogul.Simulation.Terrain.Generation
 
         public HeightField Field { get; }
         public MapRegions Regions { get; }
+
+        /// <summary>The altitude profile the checks measure against (the map settings' profile).</summary>
+        public MapProfile Profile => Regions.Profile;
+
+        /// <summary>
+        /// Whether the steepness mix is held to the base map's percentages (design §4): only on the base map's profile;
+        /// other maps report their mix without being held to it.
+        /// </summary>
+        public bool HoldsBaseSteepnessMix => Profile.SameAs(MapProfile.Base);
         public float Spacing { get; }
         public int Size { get; }
         public int Count { get; }

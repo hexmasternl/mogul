@@ -129,6 +129,12 @@ namespace Mogul.Simulation.Saving
         /// <summary>Milestone states and the daily visitor count (format 31, game-play-milestones; older saves: nothing completed).</summary>
         public MilestonesSnapshot Milestones = new MilestonesSnapshot();
 
+        /// <summary>Achievement eligibility and counters (format 48, game-play-achievements; older saves: eligible, zero counts).</summary>
+        public AchievementsSnapshot Achievements = new AchievementsSnapshot();
+
+        /// <summary>Mode, difficulty and scenario state (format 49, game-play-new-game-setup; older saves: Career, Normal).</summary>
+        public SetupSnapshot Setup = new SetupSnapshot();
+
         /// <summary>Slope grooming, groomer kinds and the night run (format 32, game-play-piste-grooming; older saves: null, migrated on restore).</summary>
         public GroomingSnapshot Grooming;
 

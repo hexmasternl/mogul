@@ -1,4 +1,5 @@
 using System;
+using Mogul.Simulation.Terrain;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Weather
@@ -39,6 +40,41 @@ namespace Mogul.Simulation.Weather
             low = math.lerp(Low[i], Low[i + 1], t);
             precipitationChance = math.lerp(PrecipDays[i] / DaysInMonth[i], PrecipDays[i + 1] / DaysInMonth[i + 1], t);
             fresh2400PerMonth = math.lerp(Fresh2400[i], Fresh2400[i + 1], t);
+        }
+
+        /// <summary>
+        /// The table's climate with a map's preset on top (game-play-map-selection design §5): the offset is added to the
+        /// high and the low, the factor scales the fresh-snow figure. The precipitation chance is left as it is, so the
+        /// pattern sequence of a seed is the same on every map. A neutral preset gives the table's values.
+        /// </summary>
+        public static void Climate(float seasonDay, in ClimatePreset preset, out float high, out float low, out float precipitationChance,
+            out float fresh2400PerMonth)
+        {
+            Climate(seasonDay, out high, out low, out precipitationChance, out fresh2400PerMonth);
+            if (preset.IsNeutral)
+            {
+                return;
+            }
+
+            high += preset.TemperatureOffset;
+            low += preset.TemperatureOffset;
+            fresh2400PerMonth *= preset.PrecipitationFactor;
+        }
+
+        /// <summary>
+        /// A map's climate preset with the game's weather harshness on top (game-play-new-game-setup design §2,
+        /// game-difficulty "Weather harshness"): the offsets add and the precipitation factors multiply. The preset itself
+        /// for Normal harshness, so a Normal game's weather is bit for bit the map's. (The wind factor is applied to the
+        /// wind by <see cref="WeatherService"/>.)
+        /// </summary>
+        public static ClimatePreset WithHarshness(in ClimatePreset preset, in WeatherHarshness harshness)
+        {
+            if (harshness.TemperatureOffset == 0f && harshness.PrecipitationFactor == 1f)
+            {
+                return preset;
+            }
+
+            return new ClimatePreset(preset.TemperatureOffset + harshness.TemperatureOffset, preset.PrecipitationFactor * harshness.PrecipitationFactor);
         }
 
         /// <summary>The table row for a month (11 = November … 4 = April): high, low, precipitation days.</summary>

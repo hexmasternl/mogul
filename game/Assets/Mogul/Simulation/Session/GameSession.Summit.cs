@@ -23,7 +23,7 @@ namespace Mogul.Simulation.Session
 
         /// <summary>The built lifts whose top station is a summit station, in build order, with their exits.</summary>
         public List<(int LiftId, float2 Exit)> SummitLifts() =>
-            SummitStations.Summits(SummitStations.TopExits(Lifts), p => TowTerrain.AltitudeAt(p.x, p.y));
+            SummitStations.Summits(SummitStations.TopExits(Lifts), p => TowTerrain.AltitudeAt(p.x, p.y), Profile);
 
         /// <summary>Whether any built lift reaches the summit.</summary>
         public bool ReachesSummit => SummitLifts().Count > 0;

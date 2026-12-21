@@ -159,8 +159,8 @@ namespace Mogul.Simulation.Lifts.CableCar
 
         public bool IsValid => Issues.Count == 0;
 
-        /// <summary>Whether the top station would be a summit station (its exit at 2,600 m or higher).</summary>
-        public bool IsSummitStation => Path != null && Path.TopExitAltitude >= MapAltitude.SummitBand;
+        /// <summary>Whether the top station would be a summit station (its exit in the summit band of <paramref name="profile"/>).</summary>
+        public bool IsSummitStation(MapProfile profile) => Path != null && SummitStations.IsSummitAltitude(Path.TopExitAltitude, profile);
 
         /// <summary>The ground other lifts must keep clear of once it is built: the station and tower footprints and the approaches.</summary>
         public OrientedRect[] Occupied

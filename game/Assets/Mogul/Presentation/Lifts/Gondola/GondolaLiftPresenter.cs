@@ -82,7 +82,7 @@ namespace Mogul.Presentation.Lifts.Gondola
             _session = null;
         }
 
-        private void OnBuilt(GondolaLift lift) => _views.Add(GondolaLiftView.Create(transform, _info, lift));
+        private void OnBuilt(GondolaLift lift) => _views.Add(GondolaLiftView.Create(_session.Profile, transform, _info, lift));
 
         /// <summary>A gondola's cabins were spread again (Extra carriers): its view is drawn anew with the new cabins.</summary>
         private void OnRebuilt(int liftId)

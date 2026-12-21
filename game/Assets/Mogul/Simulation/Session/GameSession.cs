@@ -27,11 +27,14 @@ namespace Mogul.Simulation.Session
         /// <param name="removedRocks">The removed-rock set <paramref name="towTerrain"/> reads; a new set when null.</param>
         /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
         public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null,
-            MapCover cover = null, ISet<int> removedRocks = null, Mogul.Simulation.Economy.BalanceParameters balance = null)
+            MapCover cover = null, ISet<int> removedRocks = null, Mogul.Simulation.Economy.BalanceParameters balance = null,
+            MapProfile profile = null, Mogul.Simulation.Setup.GameSetup setup = null)
         {
+            Profile = profile ?? MapProfile.Base;
+            Weather = new Mogul.Simulation.Weather.WeatherService(Mogul.Simulation.Weather.WeatherService.LegacySeed, Profile.Climate);
             Balance = balance ?? Mogul.Simulation.Economy.BalanceCatalogue.Shipped;
-            Prices = Balance.Prices;
-            Ledger = new Mogul.Simulation.Economy.Ledger(Balance.Start.BalanceTaler);
+            UseSetup(setup); // the price list with the construction factor (game-play-new-game-setup design §2)
+            Ledger = new Mogul.Simulation.Economy.Ledger(StartingBalanceTaler(Balance, Setup));
             TowTerrain = towTerrain ?? throw new ArgumentNullException(nameof(towTerrain));
             _removedTrees = removedTrees ?? throw new ArgumentNullException(nameof(removedTrees));
             _removedRocks = removedRocks ?? new HashSet<int>();
@@ -59,16 +62,21 @@ namespace Mogul.Simulation.Session
             Visitors.WaitForBus = (v, line, from, to) => Shuttle.Wait(v, line, from, to); // visitors queue at stops (game-play-parking-roads-shuttle)
             InitProgression();
             InitMilestones();
+            InitAchievements();
+            ApplySandbox(); // unlimited money, everything open (game-play-new-game-setup design §5); nothing in other modes
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
         /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
-        public static GameSession FromMap(HeightField field, MapCover cover, Mogul.Simulation.Economy.BalanceParameters balance = null)
+        /// <param name="profile">The altitude profile of the map; the base map's when null.</param>
+        /// <param name="setup">The game's mode and difficulty; Career, Normal when null.</param>
+        public static GameSession FromMap(HeightField field, MapCover cover, Mogul.Simulation.Economy.BalanceParameters balance = null,
+            MapProfile profile = null, Mogul.Simulation.Setup.GameSetup setup = null)
         {
             var removed = new HashSet<int>();
             var removedRocks = new HashSet<int>();
             return new GameSession(new MapTowTerrain(field, cover, removed, removedRocks), removed, field, TreeGridIndex.FromCover(cover),
-                cover, removedRocks, balance);
+                cover, removedRocks, balance, profile, setup);
         }
 
         private readonly ISet<int> _removedRocks;
@@ -76,6 +84,13 @@ namespace Mogul.Simulation.Session
 
         /// <summary>The map's cover (a reference to the loaded one); null in sessions without a map.</summary>
         public MapCover Cover { get; }
+
+        /// <summary>
+        /// The altitude profile of the map this game was started on (game-play-map-selection design §1): every
+        /// altitude rule (treeline, summit band, world Y) reads it from here. The base map's in sessions made without one.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("The map's own profile, from the map the save names.")]
+        public MapProfile Profile { get; }
 
         /// <summary>Indices into <c>MapCover.Rocks</c> removed by terrain edits.</summary>
         public IEnumerable<int> RemovedRocks => _removedRocks;
@@ -417,6 +432,7 @@ namespace Mogul.Simulation.Session
             StepDemolitions(); // slopes closing for demolition go once their last skier is off
             StepProgression(before, Calendar.GameSeconds);
             StepMilestones(before, Calendar.GameSeconds); // after the night's reputation update and the visitor day count
+            StepAchievements(before, Calendar.GameSeconds); // after the milestones (game-play-achievements design §4)
             CheckSummitIfLiftsChanged();
         }
 

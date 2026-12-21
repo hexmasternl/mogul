@@ -146,6 +146,7 @@ namespace Mogul.Simulation.Session
             }
 
             PlayArea.AreaRevealed += OnAreaRevealed;
+            RevealAllForSandbox(); // a Sandbox game has the whole map open (sandbox-mode "Whole map open")
             _unlocks.Refresh();
             return PlayArea;
         }
@@ -169,7 +170,7 @@ namespace Mogul.Simulation.Session
                 return AreaPurchaseResult.RequirementsNotMet;
             }
 
-            var paid = Ledger.Charge(LandQuote(offer), Mogul.Simulation.Economy.Finance.FinanceCategory.LandAndPermits);
+            var paid = Ledger.Charge(LandQuote(offer, Prices), Mogul.Simulation.Economy.Finance.FinanceCategory.LandAndPermits);
             if (!paid.IsOk)
             {
                 return AreaPurchaseResult.TooExpensive;
@@ -180,9 +181,16 @@ namespace Mogul.Simulation.Session
             return AreaPurchaseResult.Ok;
         }
 
-        /// <summary>The land and permit price of an offer as a one-line quote, rounded (already round in the balance file).</summary>
-        public static Quote LandQuote(AreaOffer offer) =>
-            BalanceCatalogue.Shipped.Rounding.RoundQuote(new[] { new QuotePart(QuotePartKind.Land, offer.PriceTaler) }, 0, 0);
+        /// <summary>
+        /// The land and permit price of an offer as a one-line quote, multiplied by the game's construction prices and
+        /// rounded (game-difficulty "Construction prices"; already round in the balance file). Without a price list: the
+        /// shipped one, unmultiplied.
+        /// </summary>
+        public static Quote LandQuote(AreaOffer offer, PriceList prices = null) =>
+            (prices ?? BalanceCatalogue.Shipped.Prices).QuoteBuild(new[] { new QuotePart(QuotePartKind.Land, offer.PriceTaler) }, 0, 0);
+
+        /// <summary>What buying <paramref name="offer"/> costs in this game: the price the Expansion panel shows and the purchase books.</summary>
+        public long LandPriceTaler(AreaOffer offer) => LandQuote(offer, Prices).TotalTaler;
 
         private void OnAreaRevealed(string id)
         {

@@ -121,7 +121,7 @@ namespace Mogul.Presentation.Demolition
                 var built = _session?.ParkingLots.Find(move.Structure.Id);
                 if (lot != null && built != null)
                 {
-                    lot.Build(_session.Field, built.Centre, built.YawDegrees, built.SizeM);
+                    lot.Build(_session.Field, _session.Profile, built.Centre, built.YawDegrees, built.SizeM);
                 }
 
                 return;

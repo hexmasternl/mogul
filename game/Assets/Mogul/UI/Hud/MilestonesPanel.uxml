@@ -12,6 +12,11 @@
                 <ui:Button name="milestones-close" text="✕" class="mogul-button details-panel__close" />
             </ui:VisualElement>
             <ui:ScrollView name="milestones-body" class="panel__body milestones__body">
+                <ui:VisualElement name="milestones-scenario" class="milestones__scenario" style="display: none;">
+                    <ui:Label name="milestones-scenario-heading" text="Scenario" class="h3 details-panel__section milestones__heading milestones__heading--first" picking-mode="Ignore" />
+                    <ui:Label name="milestones-scenario-deadline" class="label milestones__row-detail milestones__scenario-deadline" picking-mode="Ignore" />
+                    <ui:VisualElement name="milestones-scenario-goals" class="milestones__group" />
+                </ui:VisualElement>
                 <ui:Label name="milestones-active-heading" text="Active" class="h3 details-panel__section milestones__heading milestones__heading--first" picking-mode="Ignore" />
                 <ui:VisualElement name="milestones-active" class="milestones__group" />
                 <ui:Label name="milestones-completed-heading" text="Completed" class="h3 details-panel__section milestones__heading" picking-mode="Ignore" />

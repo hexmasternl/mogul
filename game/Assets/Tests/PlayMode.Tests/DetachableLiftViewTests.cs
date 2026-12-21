@@ -70,7 +70,7 @@ namespace Mogul.Tests
         }
 
         private DetachableLiftView View(DetachableLift lift) =>
-            Track(DetachableLiftView.Create(null, DetachableViewLines.LoadInfo(), lift).gameObject).GetComponent<DetachableLiftView>();
+            Track(DetachableLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, DetachableViewLines.LoadInfo(), lift).gameObject).GetComponent<DetachableLiftView>();
 
         /// <summary>The world matrix chair <paramref name="chair"/> was drawn with by the last PlaceChairs (forced LOD 0).</summary>
         private static Matrix4x4 MatrixOf(DetachableLiftView view, int chair)
@@ -126,8 +126,8 @@ namespace Mogul.Tests
             var view = View(lift);
             yield return null;
 
-            Assert.AreEqual(lift.Path.BaseGroundAltitude - MapAltitude.ValleyFloor, view.BaseTerminal.transform.position.y, 0.01f);
-            Assert.AreEqual(lift.Path.TopGroundAltitude - MapAltitude.ValleyFloor, view.TopTerminal.transform.position.y, 0.01f);
+            Assert.AreEqual(lift.Path.BaseGroundAltitude - Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor, view.BaseTerminal.transform.position.y, 0.01f);
+            Assert.AreEqual(lift.Path.TopGroundAltitude - Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor, view.TopTerminal.transform.position.y, 0.01f);
             Assert.AreEqual(1200f, view.TopTerminal.transform.position.x, 0.01f);
             Assert.AreEqual(1200f, view.TopTerminal.transform.position.z, 0.01f);
             Assert.AreEqual(0f, Mathf.DeltaAngle(0f, view.BaseTerminal.transform.eulerAngles.y), 0.01f, "facing up the line");

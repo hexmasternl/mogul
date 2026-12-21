@@ -87,7 +87,7 @@ namespace Mogul.Presentation.Buildings.Lodging
 
             var view = Instantiate(prefab, transform);
             view.name = $"Lodging {lodging.Id} ({lodging.DesignId})";
-            view.PlaceAt(lodging.Centre, lodging.YawDegrees, lodging.FloorAltitude, lodging.Poles);
+            view.PlaceAt(_session.Profile, lodging.Centre, lodging.YawDegrees, lodging.FloorAltitude, lodging.Poles);
             view.SetNightLights(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation,
                 Lighting.NightLightRenderers.LodgingFamily, lodging.Id));
             AddPicks(view.transform, lodging);
@@ -96,12 +96,12 @@ namespace Mogul.Presentation.Buildings.Lodging
         }
 
         /// <summary>A pick box over the footprint and height (structure-details "Selecting any structure").</summary>
-        private static void AddPicks(Transform view, BuiltLodging lodging)
+        private void AddPicks(Transform view, BuiltLodging lodging)
         {
             var group = Selection.SelectionColliders.Group(view, "Picks", Simulation.Viewing.SelectionKind.Lodging, lodging.Id);
             var size = lodging.Design.FootprintM;
             var height = lodging.Design.Levels * 3f + 3f;
-            var centre = Selection.SelectionColliders.World(lodging.Centre, lodging.FloorAltitude + height * 0.5f);
+            var centre = Selection.SelectionColliders.World(_session.Profile, lodging.Centre, lodging.FloorAltitude + height * 0.5f);
             Selection.SelectionColliders.Box(group, "Footprint", centre, lodging.YawDegrees, new Vector3(size.x, height, size.y));
         }
 

@@ -50,7 +50,7 @@ namespace Mogul.Tests
             Assert.AreEqual(6, plan.ClearedTrees.Length);
             var set = TowLiftViewTests.LoadSet();
 
-            _preview = TowLiftView.CreatePreview(null, set, plan, terrain, i => Tree(terrain, i));
+            _preview = TowLiftView.CreatePreview(Mogul.Simulation.Terrain.MapProfile.Base, null, set, plan, terrain, i => Tree(terrain, i));
             yield return null;
 
             Assert.IsTrue(_preview.IsPreview);
@@ -77,7 +77,7 @@ namespace Mogul.Tests
             Assert.IsFalse(plan.IsValid);
             var set = TowLiftViewTests.LoadSet();
 
-            _preview = TowLiftView.CreatePreview(null, set, plan, terrain, i => Tree(terrain, i));
+            _preview = TowLiftView.CreatePreview(Mogul.Simulation.Terrain.MapProfile.Base, null, set, plan, terrain, i => Tree(terrain, i));
             yield return null;
 
             Assert.AreEqual(plan.Issues.Count, _preview.Warnings.Count);
@@ -101,7 +101,7 @@ namespace Mogul.Tests
         {
             var (session, terrain, _) = Session();
             var set = TowLiftViewTests.LoadSet();
-            var warm = TowLiftView.CreatePreview(null, set, session.PlanTowLine(TowLiftCatalogue.Button, new float2(500f, 300f), new float2(500f, 340f)), terrain);
+            var warm = TowLiftView.CreatePreview(Mogul.Simulation.Terrain.MapProfile.Base, null, set, session.PlanTowLine(TowLiftCatalogue.Button, new float2(500f, 300f), new float2(500f, 340f)), terrain);
             warm.Dispose(); // first use loads the prefab assets; count after that
             yield return null;
 
@@ -112,7 +112,7 @@ namespace Mogul.Tests
 
             foreach (var top in new[] { 340f, 300f + 300f * math.cos(math.radians(15f)) })
             {
-                var preview = TowLiftView.CreatePreview(null, set, session.PlanTowLine(TowLiftCatalogue.Button, new float2(500f, 300f), new float2(500f, top)), terrain, i => Tree(terrain, i));
+                var preview = TowLiftView.CreatePreview(Mogul.Simulation.Terrain.MapProfile.Base, null, set, session.PlanTowLine(TowLiftCatalogue.Button, new float2(500f, 300f), new float2(500f, top)), terrain, i => Tree(terrain, i));
                 yield return null;
                 Assert.Greater(GameObjects(), before.Item1);
                 preview.Dispose();

@@ -172,7 +172,7 @@ namespace Mogul.Tests
             yield return Frames(2);
 
             var actions = Menu.Root.Q("actions").Query<Button>(className: "menu-action").ToList();
-            Assert.AreEqual(4, actions.Count);
+            Assert.AreEqual(5, actions.Count);
             foreach (var action in actions)
             {
                 var label = action.Q<Label>($"{action.name}-label");

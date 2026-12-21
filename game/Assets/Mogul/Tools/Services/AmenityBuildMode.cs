@@ -335,7 +335,7 @@ namespace Mogul.Tools.Services
             _checkedCentre = Centre;
             _checkedYaw = YawDegrees;
             Checks++;
-            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Trees);
+            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Profile, session.Trees);
             Coverage?.Show(session, Design.Kind, Centre);
             StepBar.SetStep(AmenityIssueText.Step(Design), true);
             StepBar.SetFigures(AmenityIssueText.FiguresLine(Design, Check.IsValid && Check.Trees != null ? Check.Trees.Length : 0));
@@ -402,7 +402,7 @@ namespace Mogul.Tools.Services
                 return false;
             }
 
-            var world = new Vector3(Centre.x, MapAltitude.ToWorldY(Session.Field.AltitudeAt(Centre.x, Centre.y)) + 1f, Centre.y);
+            var world = new Vector3(Centre.x, Session.Profile.ToWorldY(Session.Field.AltitudeAt(Centre.x, Centre.y)) + 1f, Centre.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
             {

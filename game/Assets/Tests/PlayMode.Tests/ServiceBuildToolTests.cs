@@ -53,7 +53,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current != null, "Game scene with the HUD");
             yield return null;
@@ -184,7 +184,7 @@ namespace Mogul.Tests
             Assert.IsTrue(Tool.Check.IsValid);
             Assert.AreEqual(check.FloorAltitude, Tool.Check.FloorAltitude, 1e-4f);
             var view = Tool.Preview.View;
-            Assert.AreEqual(MapAltitude.ToWorldY(check.FloorAltitude), view.transform.position.y, 1e-3f, "floor at the checked floor height");
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(check.FloorAltitude), view.transform.position.y, 1e-3f, "floor at the checked floor height");
             Assert.AreEqual(spot.x, view.transform.position.x, 1e-3f);
             Assert.AreEqual(Tool.YawDegrees, view.transform.eulerAngles.y, 1e-2f);
             Assert.IsNotNull(view.Plinth.sharedMesh, "with its plinth");
@@ -322,7 +322,7 @@ namespace Mogul.Tests
 
                 var view = Presenter.ViewOf(building.Id);
                 Assert.IsNotNull(view, design.Name + " stands in the world");
-                Assert.AreEqual(MapAltitude.ToWorldY(building.FloorAltitude), view.transform.position.y, 1e-3f);
+                Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(building.FloorAltitude), view.transform.position.y, 1e-3f);
                 CollectionAssert.AreEqual(vehicles, view.Vehicles.Select(v => v.Kind).ToArray(), design.Name + " vehicles parked in the world");
                 Assert.IsFalse(view.IsPreview);
                 built.Add(spot);

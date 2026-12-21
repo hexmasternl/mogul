@@ -26,7 +26,7 @@ namespace Mogul.Tests.Terrain
         public void Road_ReachesAboveTheTreeline()
         {
             var top = Road.Points.Max(p => Map.Heights.AltitudeAt(p.x, p.y));
-            Assert.Greater(top, MapAltitude.Treeline);
+            Assert.Greater(top, Mogul.Simulation.Terrain.MapProfile.Base.Treeline);
         }
 
         [Test]

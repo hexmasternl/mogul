@@ -18,6 +18,7 @@ namespace Mogul.Simulation.Session
             var maintenance = new MaintenanceSystem(this);
             maintenance.LiftBrokeDown += OnLiftStopped;
             maintenance.LiftClosedForSafety += OnLiftStopped;
+            maintenance.LiftBrokeDown += CountBreakdown; // the season's breakdowns (game-play-achievements)
             return maintenance;
         }
 

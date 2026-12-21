@@ -1,4 +1,5 @@
 using System;
+using Mogul.Simulation.Terrain;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Weather
@@ -20,9 +21,37 @@ namespace Mogul.Simulation.Weather
         private Season _season;
         private Season _previous;
 
-        public WeatherService(ulong seed) => Seed = seed;
+        public WeatherService(ulong seed) : this(seed, ClimatePreset.Neutral)
+        {
+        }
+
+        /// <summary>A map's weather: the table with the map's climate preset on top (game-play-map-selection design §5).</summary>
+        public WeatherService(ulong seed, ClimatePreset climate) : this(seed, climate, WeatherHarshness.Normal)
+        {
+        }
+
+        /// <summary>
+        /// A map's weather with the game's weather harshness on top (game-play-new-game-setup design §2): the harshness's
+        /// temperature offset and precipitation factor stack on the climate preset, its wind factor scales every wind.
+        /// Normal harshness gives exactly the map's weather.
+        /// </summary>
+        public WeatherService(ulong seed, ClimatePreset climate, WeatherHarshness harshness)
+        {
+            Seed = seed;
+            Climate = climate;
+            Harshness = harshness;
+            _effective = WeatherPhysics.WithHarshness(climate, harshness);
+        }
+
+        private readonly ClimatePreset _effective;
+
+        /// <summary>The game's weather harshness; Normal changes nothing.</summary>
+        public WeatherHarshness Harshness { get; }
 
         public ulong Seed { get; }
+
+        /// <summary>The map's climate preset; neutral on the base map, which gives the table's weather.</summary>
+        public ClimatePreset Climate { get; }
 
         /// <summary>A random seed for a new game.</summary>
         public static ulong NewSeed()
@@ -93,6 +122,11 @@ namespace Mogul.Simulation.Weather
                 : type == PrecipitationType.Sleet ? precipitation * WeatherPhysics.SnowRatio(air) * 0.5f
                 : 0f;
             var windHere = wind * d.WindScale * (0.85f + 0.3f * r1) * WeatherPhysics.WindFactor(altitude);
+            if (Harshness.WindFactor != 1f)
+            {
+                windHere *= Harshness.WindFactor; // the game's weather harshness (game-play-new-game-setup design §2)
+            }
+
             var gust = windHere * (1.3f + 0.5f * r2);
             var direction = math.fmod(d.WindDirection + (r3 - 0.5f) * 40f + 360f, 360f);
             var visibility = WeatherPhysics.Visibility(type, precipitation, altitude, cloud, cloudBase);
@@ -143,7 +177,7 @@ namespace Mogul.Simulation.Weather
                 else
                 {
                     _previous = _season;
-                    _season = new Season(seasonYear, Mix(Seed ^ (ulong)seasonYear * 0x9E3779B97F4A7C15UL));
+                    _season = new Season(seasonYear, Mix(Seed ^ (ulong)seasonYear * 0x9E3779B97F4A7C15UL), _effective);
                 }
             }
 
@@ -157,10 +191,13 @@ namespace Mogul.Simulation.Weather
             private readonly DayWeather[] _days = new DayWeather[SeasonDays];
             private readonly bool[] _done = new bool[SeasonDays];
 
-            public Season(int year, ulong seed)
+            private readonly ClimatePreset _climate;
+
+            public Season(int year, ulong seed, ClimatePreset climate)
             {
                 Year = year;
                 SeasonSeed = seed;
+                _climate = climate;
                 var rng = new SplitMix(seed);
                 var pattern = WeatherPattern.HighPressure;
                 var i = 0;
@@ -223,7 +260,7 @@ namespace Mogul.Simulation.Weather
             {
                 var seed = Mix(SeasonSeed + (ulong)(day + 1) * 0xD1B54A32D192ED03UL);
                 var pattern = day < 0 ? WeatherPattern.HighPressure : _patterns[day];
-                WeatherPhysics.Climate(day, out var high, out var low, out _, out var fresh2400);
+                WeatherPhysics.Climate(day, _climate, out var high, out var low, out _, out var fresh2400);
                 var offset = pattern switch
                 {
                     WeatherPattern.HighPressure => 0.5f,
@@ -242,7 +279,8 @@ namespace Mogul.Simulation.Weather
                 var water = 0f;
                 if (Hash01(seed, 99, 6) < wetChance)
                 {
-                    var mean = (high + low) * 0.5f;
+                    // The table's mean, so the preset's factor alone scales the water.
+                    var mean = (high + low) * 0.5f - _climate.TemperatureOffset;
                     var perDay = fresh2400 / (11f * 1.75f * WeatherPhysics.SnowRatio(mean - 7.2f));
                     var factor = pattern switch
                     {

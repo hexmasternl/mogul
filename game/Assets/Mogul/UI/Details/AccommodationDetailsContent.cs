@@ -184,8 +184,9 @@ namespace Mogul.UI.Details
                 return;
             }
 
-            var check = session.CanAfford(EnableOptionCommand.QuoteOf(option));
-            _confirm.Ask("Turn on " + price.Name + "? Price " + HudFormat.Taler(price.PriceTaler) + ".", "Turn on", () =>
+            var quote = EnableOptionCommand.QuoteOf(option, session.Prices); // × the game's construction prices
+            var check = session.CanAfford(quote);
+            _confirm.Ask("Turn on " + price.Name + "? Price " + HudFormat.Taler(quote.TotalTaler) + ".", "Turn on", () =>
             {
                 new EnableOptionCommand(Building, option).Execute(_session());
                 Refresh();
@@ -204,7 +205,7 @@ namespace Mogul.UI.Details
             name.AddToClassList("body");
             name.AddToClassList("details-panel__value");
             name.style.unityTextAlign = UnityEngine.TextAnchor.MiddleLeft;
-            var cost = new Label(HudFormat.Taler(price.PriceTaler) + " · " + StructureFactsBlock.PerHour(price.RunningPerHourTaler))
+            var cost = new Label(HudFormat.Taler(EnableOptionCommand.QuoteOf(option, _session()?.Prices).TotalTaler) + " · " + StructureFactsBlock.PerHour(price.RunningPerHourTaler))
             {
                 name = "option-cost-" + option, pickingMode = PickingMode.Ignore,
             };

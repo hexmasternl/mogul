@@ -44,7 +44,7 @@ namespace Mogul.Simulation.Terrain.Generation
             report.Checks.Add(CheckShacks(s, cover));
         }
 
-        /// <summary>At least 40% of the mountain below 2,200 m lies in a stand (within 10 m of a tree).</summary>
+        /// <summary>At least 40% of the mountain below the treeline lies in a stand (within 10 m of a tree).</summary>
         public static AuditCheck CheckForestShare(AuditSamples s, MapCover cover)
         {
             var trees = new PointGrid(16f);
@@ -52,7 +52,7 @@ namespace Mogul.Simulation.Terrain.Generation
             int belt = 0, forest = 0;
             for (var i = 0; i < s.Count; i++)
             {
-                if (s.Region[i] != MapRegion.Mountain || s.Altitude[i] >= MapAltitude.Treeline)
+                if (s.Region[i] != MapRegion.Mountain || s.Altitude[i] >= s.Profile.Treeline)
                 {
                     continue;
                 }
@@ -65,7 +65,7 @@ namespace Mogul.Simulation.Terrain.Generation
             }
 
             var share = belt == 0 ? 0f : (float)forest / belt;
-            return new AuditCheck(ForestShare, share >= 0.4f, $"{share:P1} of the mountain below 2,200 m is forest (≥ 40%)");
+            return new AuditCheck(ForestShare, share >= 0.4f, $"{share:P1} of the mountain below {s.Profile.Treeline:0} m is forest (≥ 40%)");
         }
 
         public static AuditCheck CheckTreeKinds(MapCover cover)
@@ -79,18 +79,18 @@ namespace Mogul.Simulation.Terrain.Generation
 
         public static AuditCheck CheckTreeline(AuditSamples s, MapCover cover)
         {
-            var above = cover.Trees.Where(t => s.Field.AltitudeAt(t.Position.x, t.Position.y) > MapAltitude.Treeline).ToList();
+            var above = cover.Trees.Where(t => s.Field.AltitudeAt(t.Position.x, t.Position.y) > s.Profile.Treeline).ToList();
             var highest = cover.Trees.Count == 0 ? 0f : cover.Trees.Max(t => s.Field.AltitudeAt(t.Position.x, t.Position.y));
             return new AuditCheck(Treeline, above.Count == 0,
-                $"{above.Count} trees above 2,200 m{(above.Count > 0 ? $", e.g. at {above[0].Position}" : "")}; highest at {highest:0} m");
+                $"{above.Count} trees above {s.Profile.Treeline:0} m{(above.Count > 0 ? $", e.g. at {above[0].Position}" : "")}; highest at {highest:0} m");
         }
 
         public static AuditCheck CheckForestThins(AuditSamples s, MapCover cover)
         {
-            var upper = PerHectare(s, cover.Trees.Select(t => t.Position), 2100f, 2200f);
-            var lower = PerHectare(s, cover.Trees.Select(t => t.Position), 1700f, 1900f);
+            var upper = PerHectare(s, cover.Trees.Select(t => t.Position), s.Profile.Treeline - 100f, s.Profile.Treeline);
+            var lower = PerHectare(s, cover.Trees.Select(t => t.Position), s.Profile.Treeline - 500f, s.Profile.Treeline - 300f);
             return new AuditCheck(ForestThins, lower > 0f && upper <= lower * 0.5f,
-                $"{upper:0.0} trees/ha at 2,100–2,200 m vs {lower:0.0} at 1,700–1,900 m (≤ half)");
+                $"{upper:0.0} trees/ha at {s.Profile.Treeline - 100f:0}–{s.Profile.Treeline:0} m vs {lower:0.0} at {s.Profile.Treeline - 500f:0}–{s.Profile.Treeline - 300f:0} m (≤ half)");
         }
 
         public static AuditCheck CheckTreeExclusions(AuditSamples s, MapCover cover)
@@ -130,10 +130,10 @@ namespace Mogul.Simulation.Terrain.Generation
         public static AuditCheck CheckBoulderAltitude(AuditSamples s, MapCover cover)
         {
             var boulders = cover.Rocks.Where(r => r.Kind == RockKind.Boulder).Select(r => r.Position).ToList();
-            var above = PerHectare(s, boulders, MapAltitude.Treeline, float.MaxValue);
-            var below = PerHectare(s, boulders, float.MinValue, MapAltitude.Treeline);
+            var above = PerHectare(s, boulders, s.Profile.Treeline, float.MaxValue);
+            var below = PerHectare(s, boulders, float.MinValue, s.Profile.Treeline);
             return new AuditCheck(BoulderAltitude, above > below,
-                $"{above:0.00} boulders/ha above 2,200 m vs {below:0.00} below ({boulders.Count} boulders)");
+                $"{above:0.00} boulders/ha above {s.Profile.Treeline:0} m vs {below:0.00} below ({boulders.Count} boulders)");
         }
 
         public static AuditCheck CheckRockExclusions(AuditSamples s, MapCover cover)
@@ -177,7 +177,7 @@ namespace Mogul.Simulation.Terrain.Generation
         {
             var road = cover.Road;
             var top = road == null ? 0f : road.Points.Max(p => s.Field.AltitudeAt(p.x, p.y));
-            return new AuditCheck(RoadReach, top > MapAltitude.Treeline, $"road tops out at {top:0} m (> 2,200)");
+            return new AuditCheck(RoadReach, top > s.Profile.Treeline, $"road tops out at {top:0} m (> {s.Profile.Treeline:0})");
         }
 
         public static AuditCheck CheckRoadGradient(AuditSamples s, MapCover cover)

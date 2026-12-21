@@ -1,0 +1,430 @@
+/* New game screen (game-play-map-selection design §8; spec map-selection). Tokens only. A panel centred over the main
+   menu with the usual panel look: dusk title bar with the gold h2 title, a surface-200 body of sections, and a bottom
+   bar with Back (secondary) and Next or Start (brand primary). Mode cards and map cards show focus as the brand ring and
+   selection as the ring plus a check badge and a surface-300 fill. The map cards are surface-100 cards on the panel; the whole card is
+   the hit target. The selected card shows a 3px brand ring and a brand check badge on its picture, so the selection
+   is never colour alone. Buttons are 48 px (not 44) because layout snaps to physical pixels at the panel scale. */
+
+.new-game-screen {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8); /* full-screen menu margin */
+}
+
+.new-game {
+    flex-shrink: 1;
+    width: 960px;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.new-game__panel {
+    flex-shrink: 1;
+}
+
+.new-game__header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.new-game__title {
+    margin: 0;
+    padding: 0;
+}
+
+/* The body scrolls down when a step's sections are taller than the panel (1280 x 720 and narrow windows). */
+.new-game__body {
+    flex-shrink: 1;
+    flex-grow: 0;
+}
+
+.new-game__sections {
+    flex-shrink: 0;
+}
+
+.new-game__section {
+    flex-shrink: 0;
+    margin: 0 0 var(--space-4) 0;
+}
+
+.new-game--hidden {
+    display: none;
+}
+
+/* A one-line note on the panel (no scenarios yet): body text in ink-muted. */
+.new-game__note {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+/* ---------- Mode cards: Career, Scenario, Sandbox in a row that wraps; the whole card is the hit target ---------- */
+
+.mode-cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: var(--space-1); /* room for the 3px ring */
+}
+
+.mode-card {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-grow: 1;
+    flex-basis: 240px;
+    margin: 0 var(--space-4) var(--space-2) 0;
+    padding: 2px; /* + 1px border = the 3px ring's room, so selecting a card does not shift its content */
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-100);
+    -unity-text-align: upper-left;
+}
+
+.mode-card:hover,
+.mode-card:active {
+    background-color: var(--color-surface-100);
+    border-color: var(--color-ink-muted);
+}
+
+/* Focus: the 3px brand ring alone; selection adds the surface-300 fill and the check badge (never ring alone). */
+.mode-card:focus {
+    border-width: 3px;
+    padding: 0;
+    border-color: var(--color-brand);
+}
+
+.mode-card--selected,
+.mode-card--selected:hover,
+.mode-card--selected:active {
+    border-width: 3px;
+    padding: 0;
+    border-color: var(--color-brand);
+    background-color: var(--color-surface-300);
+}
+
+.mode-card__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-4) 0 var(--space-4);
+}
+
+.mode-card__name {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink);
+}
+
+.mode-card__description {
+    margin: var(--space-1) 0 0 0;
+    padding: 0 var(--space-4) var(--space-4) var(--space-4);
+    white-space: normal;
+}
+
+/* Scenario cards reuse the mode card; the description sits above a facts line (map, difficulty, deadline, goals). */
+.scenario-card .mode-card__description {
+    padding-bottom: var(--space-2);
+}
+
+.scenario-card__facts {
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-4) var(--space-4);
+    white-space: normal;
+    color: var(--color-ink-muted);
+}
+
+/* ---------- Resort name ---------- */
+
+.new-game__name {
+    margin: 0;
+    max-width: 480px;
+}
+
+/* The reason a name cannot be used: a cross icon in invalid and the short reason (design system: invalid always
+   comes with an icon and a reason), caption in the invalid colour, bold. */
+.new-game__issue-row {
+    flex-direction: row;
+    align-items: center;
+    margin: var(--space-2) 0 0 0;
+}
+
+.new-game__issue-icon {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    flex-shrink: 0;
+    margin: 0 var(--space-2) 0 0;
+    background-image: url("../../Content/UI/Icons/cross.svg");
+    -unity-background-image-tint-color: var(--color-invalid);
+}
+
+.new-game__issue {
+    flex-shrink: 1;
+    margin: 0;
+    padding: 0;
+    color: var(--color-invalid);
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.new-game__save-file {
+    margin: var(--space-2) 0 0 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+/* ---------- Difficulty: a segmented row of presets, then the five values; Custom shows each value's three levels ---------- */
+
+.difficulty-values {
+    margin: var(--space-2) 0 0 0;
+}
+
+.difficulty-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 var(--space-1) 0;
+    min-height: var(--space-8);
+}
+
+.difficulty-row__text {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 280px;
+}
+
+/* Keys: label in ink-muted, a fixed column so the values line up. */
+.difficulty-row__key {
+    width: 180px;
+    margin: 0 var(--space-4) 0 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.difficulty-row__value {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink);
+    -unity-font-style: bold;
+}
+
+.difficulty-row__levels {
+    margin: var(--space-1) 0 0 0;
+}
+
+/* Section header: h3 in heading (design system "Typography"), space-2 above the cards. */
+.new-game__section-title {
+    margin: 0 0 var(--space-2) 0;
+    padding: 0;
+}
+
+/* ---------- Map cards: a row that scrolls sideways; a list that scrolls down on narrow panels ---------- */
+
+.map-cards {
+    flex-shrink: 1;
+}
+
+.map-cards .unity-scroll-view__content-container {
+    flex-direction: row;
+    padding: var(--space-1); /* room for the 3px ring of the outer cards */
+}
+
+.map-cards--vertical .unity-scroll-view__content-container {
+    flex-direction: column;
+}
+
+/* The sideways scroll bar (the base theme styles only the vertical one). */
+.map-cards .unity-scroller--horizontal {
+    height: var(--space-2);
+    margin-top: var(--space-2);
+    flex-direction: row;
+}
+
+.map-cards .unity-scroller--horizontal .unity-base-slider__dragger {
+    top: 0;
+    bottom: 0;
+    right: auto;
+}
+
+/* One card: a surface-100 card (snow by day, theme-aware at night) with the line border, radius-md, the picture on top and the facts below. */
+.map-card {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-shrink: 0;
+    width: 280px;
+    margin: 0 var(--space-4) 0 0;
+    padding: 2px; /* + 1px border = the 3px ring's room, so selecting a card does not shift its content */
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-100);
+    overflow: hidden;
+    -unity-text-align: upper-left;
+}
+
+.map-card:hover,
+.map-card:active {
+    background-color: var(--color-surface-100);
+    border-color: var(--color-ink-muted);
+}
+
+.map-cards--vertical .map-card {
+    width: auto;
+    margin: 0 0 var(--space-2) 0;
+}
+
+/* Focus: the 3px brand ring alone (design system "Layout and touch"). */
+.map-card:focus {
+    border-width: 3px;
+    padding: 0;
+    border-color: var(--color-brand);
+}
+
+/* Selected: the ring plus the check badge and a surface-300 text well, so focus and selection look different. */
+.map-card--selected,
+.map-card--selected:hover,
+.map-card--selected:active {
+    border-width: 3px;
+    padding: 0;
+    border-color: var(--color-brand);
+}
+
+.map-card--selected .map-card__text {
+    background-color: var(--color-surface-300);
+}
+
+/* The picture: 16:9, cropped to fill; sky behind it until the preview loads. */
+.map-card__preview {
+    height: 158px;
+    flex-shrink: 0;
+    background-color: var(--color-sky);
+    -unity-background-scale-mode: scale-and-crop;
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: var(--space-2);
+}
+
+.map-cards--vertical .map-card__preview {
+    height: 120px;
+}
+
+/* The check badge: a brand disc (32 px) with the on-brand check icon (24 px) and a 2px snow outline, top right. */
+.map-card__check {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px; /* half the badge: a 999px radius turns into an ellipse */
+    border-width: 2px;
+    border-color: var(--color-snow);
+    background-color: var(--color-brand);
+    align-items: center;
+    justify-content: center;
+}
+
+.map-card__check-icon {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    background-image: url("../../Content/UI/Icons/check.svg");
+    -unity-background-image-tint-color: var(--color-on-brand);
+}
+
+.map-card__text {
+    padding: var(--space-2) var(--space-4) var(--space-4) var(--space-4);
+}
+
+/* The name: h3, ink on the card (heading colour is for section headers on the panel). */
+.map-card__name {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink);
+    white-space: normal;
+}
+
+.map-card__description {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    white-space: normal;
+    min-height: 48px; /* two lines, so cards in a row line up */
+}
+
+.map-card__chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: var(--space-2) 0 0 0;
+}
+
+/* Chips: surface-300 well, radius-sm, `label` text in ink. */
+.map-card__chip {
+    margin: 0 var(--space-2) var(--space-1) 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-300);
+    color: var(--color-ink);
+}
+
+.map-card__altitudes {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+/* ---------- Bottom bar: Back left, Start right ---------- */
+
+.new-game__actions {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 0 var(--space-4) var(--space-4) var(--space-4);
+}
+
+.new-game__button {
+    min-width: 120px;
+    height: 48px;
+    min-height: 48px;
+}
+
+/* Start: the brand primary. A brand focus ring would vanish on the brand fill, so focus shows an ink ring. */
+.new-game__start {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-on-brand);
+}
+
+.new-game__start:hover {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+}
+
+.new-game__start:focus {
+    border-color: var(--color-ink);
+}
+
+/* Pressed: the button sinks a little and shows the 3px ink ring (no gold on buttons). */
+.new-game__start:active {
+    background-color: var(--color-brand);
+    border-width: 3px;
+    border-color: var(--color-ink);
+    scale: 0.96 0.96;
+}
+
+.new-game__start:disabled {
+    background-color: var(--color-surface-200);
+    border-color: var(--color-line);
+    color: var(--color-ink-muted);
+}
+
+
+/* Scenario cards stack in a column: room for the 3px ring, no row margin on the right. */
+.scenario-cards {
+    padding: var(--space-1);
+}
+
+.scenario-cards .mode-card {
+    margin-right: 0;
+}

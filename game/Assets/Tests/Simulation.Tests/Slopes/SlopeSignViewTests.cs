@@ -49,10 +49,10 @@ namespace Mogul.Tests.Slopes
             var view = SlopeMarkerView.Create(null);
             try
             {
-                view.BindNetwork(session.SlopeNetwork, field);
+                view.BindNetwork(session.SlopeNetwork, field, Mogul.Simulation.Terrain.MapProfile.Base);
                 foreach (var slope in session.SlopeNetwork.Slopes)
                 {
-                    view.Set(slope, SlopeMarkers.Place(session.SlopeNetwork, slope, field));
+                    view.Set(slope, SlopeMarkers.Place(session.SlopeNetwork, slope, field), Mogul.Simulation.Terrain.MapProfile.Base);
                 }
 
                 view.Draw();

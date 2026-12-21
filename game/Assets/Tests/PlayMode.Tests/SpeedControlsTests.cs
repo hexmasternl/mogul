@@ -217,7 +217,7 @@ namespace Mogul.Tests
         {
             Boot(catalog: new Mogul.UI.Shell.FileSaveCatalog()); // Continue reads the save folder
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
             Click(Group.ButtonOf(GameSpeed.Fast));
             yield return Frames(2);

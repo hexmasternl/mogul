@@ -31,6 +31,7 @@ namespace Mogul.Simulation.Session
             Visitors.TreatmentFees = Balance.Rescue;
             Visitors.InjuryConditions = new SessionInjuryConditions(this);
             ResortValue.NightPenalty = rescue.TakeNightPenalty; // after the nightly move (design §6)
+            rescue.RescueCompleted += CountRescue; // ski-patrol treatments (game-play-achievements)
             return rescue;
         }
 

@@ -26,7 +26,7 @@ namespace Mogul.Tests.Terrain
                 {
                     var px = x * Spacing;
                     var pz = z * Spacing;
-                    field[x, z] = MapAltitude.ValleyFloor + aboveValley(px, regions.DistanceAboveValleyEdge(px, pz));
+                    field[x, z] = Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor + aboveValley(px, regions.DistanceAboveValleyEdge(px, pz));
                 }
             }
 

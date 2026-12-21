@@ -58,7 +58,7 @@ namespace Mogul.Tests.Infrastructure
             var view = ParkingLotView.Create(null, "lot");
             try
             {
-                view.Build(field, centre, yaw, size);
+                view.Build(field, Mogul.Simulation.Terrain.MapProfile.Base, centre, yaw, size);
                 var surface = view.Surface;
                 Assert.LessOrEqual(size.x / surface.CellsX, ParkingLotSurface.MaxCellM + 1e-3f, "cells of at most 5 m");
                 Assert.LessOrEqual(size.y / surface.CellsZ, ParkingLotSurface.MaxCellM + 1e-3f);
@@ -94,7 +94,7 @@ namespace Mogul.Tests.Infrastructure
             var view = ParkingLotView.Create(null, "lot");
             try
             {
-                view.Build(field, lot.Centre, yaw, size);
+                view.Build(field, Mogul.Simulation.Terrain.MapProfile.Base, lot.Centre, yaw, size);
                 Assert.AreEqual(lot.Spaces, view.BayCount, "one drawn bay per space");
 
                 // Each side line is a quad of 4 vertices; its middle in the ground plane is the mean of the 4.

@@ -61,7 +61,7 @@ namespace Mogul.Tests
             Assert.AreEqual("Mogul/PaletteDetail", info.Palette.shader.name, "cabins and towers on the palette detail material");
             Assert.IsTrue(info.Palette.enableInstancing, "cabins are drawn instanced");
             var lift = GondolaSandboxReview.Longest();
-            var view = GondolaLiftView.Create(null, info, lift);
+            var view = GondolaLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, info, lift);
             view.enabled = false;
             _view = view.gameObject;
             var kit = info.Get(lift.Type.Id);
@@ -108,7 +108,7 @@ namespace Mogul.Tests
             _bench = new ModelVillageBenchmark("gondola-line") { Count = 1 };
             _bench.Setup((i, at) =>
             {
-                view = GondolaLiftView.Create(null, info, lift);
+                view = GondolaLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, info, lift);
                 view.enabled = false;
                 return view.gameObject;
             });

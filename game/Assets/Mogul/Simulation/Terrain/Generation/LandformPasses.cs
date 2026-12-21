@@ -9,8 +9,6 @@ namespace Mogul.Simulation.Terrain.Generation
     /// </summary>
     internal static class LandformPasses
     {
-        private const float Rise = MapAltitude.Summit - MapAltitude.ValleyFloor;
-
         /// <summary>Pass 1 and 2: massif, side ridges, apron ramp, rolling ground and detail noise.</summary>
         public static void Shape(GeneratedMap map)
         {
@@ -23,6 +21,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var warpOffsetB = rng.NextFloat2(-5000f, 5000f);
             var ridgeOffset = rng.NextFloat2(-5000f, 5000f);
             var apronSlope = math.tan(math.radians(s.ApronGradeDegrees));
+            var rise = s.Profile.Rise;
 
             for (var zi = 0; zi < field.SizeZ; zi++)
             {
@@ -34,7 +33,7 @@ namespace Mogul.Simulation.Terrain.Generation
                     var massif = 0f;
                     foreach (var e in s.Massif)
                     {
-                        massif = TerrainNoise.SmoothMax(massif, Element(e, p), s.MassifBlend);
+                        massif = TerrainNoise.SmoothMax(massif, Element(e, p, rise), s.MassifBlend);
                     }
 
                     // Side ridges along the east, west and north edges so the map does not end in a cut.
@@ -61,14 +60,14 @@ namespace Mogul.Simulation.Terrain.Generation
                     var detail = s.DetailAmplitude * (TerrainNoise.Ridged((p + warp) / s.DetailWavelength + detailOffset, s.DetailOctaves, 2.03f, s.DetailGain) - 0.45f)
                                  * heightFactor * heightFactor;
 
-                    field[xi, zi] = MapAltitude.ValleyFloor + math.max(0f, baseHeight + rolling + detail);
+                    field[xi, zi] = map.Settings.Profile.ValleyFloor + math.max(0f, baseHeight + rolling + detail);
                 }
             }
         }
 
         private static float Square(float v) => v * v;
 
-        private static float Element(MassifElement e, float2 p)
+        private static float Element(MassifElement e, float2 p, float rise)
         {
             var angle = math.radians(e.RotationDegrees);
             var c = math.cos(angle);
@@ -76,7 +75,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var d = p - e.Centre;
             var local = new float2(c * d.x + sn * d.y, -sn * d.x + c * d.y);
             var t = math.length(local / e.Radius);
-            return t >= 1f ? 0f : e.RelativeHeight * Rise * math.pow(1f - t, e.Exponent);
+            return t >= 1f ? 0f : e.RelativeHeight * rise * math.pow(1f - t, e.Exponent);
         }
 
         /// <summary>Rises at the apron gradient from the valley edge, then levels off smoothly.</summary>
@@ -126,10 +125,10 @@ namespace Mogul.Simulation.Terrain.Generation
                     continue;
                 }
 
-                var steps = (h - MapAltitude.ValleyFloor + stepOffset) / s.CliffStep;
+                var steps = (h - map.Settings.Profile.ValleyFloor + stepOffset) / s.CliffStep;
                 var floor = math.floor(steps);
                 var terraced = (floor + math.smoothstep(s.CliffSharpness, 1f, steps - floor)) * s.CliffStep
-                               + MapAltitude.ValleyFloor - stepOffset;
+                               + map.Settings.Profile.ValleyFloor - stepOffset;
                 field.Heights[i] = math.lerp(h, terraced, mask * s.CliffStrength);
                 map.CliffMask[i] = mask;
             }
@@ -193,11 +192,11 @@ namespace Mogul.Simulation.Terrain.Generation
         public static void NormaliseSummit(GeneratedMap map)
         {
             var (_, max) = map.Heights.Range();
-            var scale = Rise / math.max(1f, max - MapAltitude.ValleyFloor);
+            var scale = map.Settings.Profile.Rise / math.max(1f, max - map.Settings.Profile.ValleyFloor);
             var h = map.Heights.Heights;
             for (var i = 0; i < h.Length; i++)
             {
-                h[i] = MapAltitude.ValleyFloor + (h[i] - MapAltitude.ValleyFloor) * scale;
+                h[i] = map.Settings.Profile.ValleyFloor + (h[i] - map.Settings.Profile.ValleyFloor) * scale;
             }
         }
 
@@ -231,7 +230,7 @@ namespace Mogul.Simulation.Terrain.Generation
                     }
 
                     var micro = s.ValleyMicroRelief * noise.snoise(p / 120f + microOffset) * (1f - math.saturate(above / 50f));
-                    var target = MapAltitude.ValleyFloor + ApronRamp(above, apronSlope, s.ApronRampLength) + micro;
+                    var target = map.Settings.Profile.ValleyFloor + ApronRamp(above, apronSlope, s.ApronRampLength) + micro;
                     var current = field[xi, zi];
                     var fixedHeight = math.lerp(target, current, keep);
                     field[xi, zi] = math.lerp(current, fixedHeight, sideWeight);
@@ -278,7 +277,7 @@ namespace Mogul.Simulation.Terrain.Generation
                 {
                     var z = zi * field.Spacing;
                     var above = map.Regions.DistanceAboveValleyEdge(x, z);
-                    var apron = MapAltitude.ValleyFloor + ApronRamp(above, apronSlope, s.ApronRampLength);
+                    var apron = map.Settings.Profile.ValleyFloor + ApronRamp(above, apronSlope, s.ApronRampLength);
                     var climb = topHeight - grade * (top - z);
                     var curve = TerrainNoise.SmoothMax(apron, climb, s.FootJoinBlend);
                     var current = field[xi, zi];

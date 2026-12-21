@@ -166,7 +166,7 @@ namespace Mogul.Presentation.Visitors
                 Add(new VisitorRenderInstance
                 {
                     Id = v.Id,
-                    Position = new Vector3(p.x, BaseMapLoader.WorldY(ground), p.y),
+                    Position = new Vector3(p.x, session.Profile.ToWorldY(ground), p.y),
                     Yaw = yaw,
                     HeightScale = look.Look.HeightScale,
                     Character = look.Character,
@@ -232,7 +232,7 @@ namespace Mogul.Presentation.Visitors
             item = new VisitorRenderInstance
             {
                 Id = v.Id,
-                Position = new Vector3(spot.x, BaseMapLoader.WorldY(floor), spot.y),
+                Position = new Vector3(spot.x, session.Profile.ToWorldY(floor), spot.y),
                 Yaw = yaw,
                 HeightScale = look.Look.HeightScale,
                 Character = look.Character,
@@ -269,7 +269,7 @@ namespace Mogul.Presentation.Visitors
             else
             {
                 var ground = session.Field != null ? session.Field.AltitudeAt(v.Position.x, v.Position.y) : 0f;
-                position = new Vector3(v.Position.x, BaseMapLoader.WorldY(ground) - SitInSnowDepth, v.Position.y);
+                position = new Vector3(v.Position.x, session.Profile.ToWorldY(ground) - SitInSnowDepth, v.Position.y);
                 _yaw.TryGetValue(v.Id, out yaw);
             }
 

@@ -22,6 +22,9 @@ namespace Mogul.Editor.Buildings
     /// </summary>
     public static class ApartmentGallery
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Dev/ApartmentGallery.unity";
         public const string ReviewFolder = "../art/blender/buildings/apartments/";
         public const float SlopeDegrees = 5f;
@@ -102,7 +105,7 @@ namespace Mogul.Editor.Buildings
                 {
                     var view = Spawn(set, design, root);
                     view.name = $"{view.name} ({level})";
-                    var result = view.Place(field, Slot(i, level), Yaw);
+                    var result = view.Place(field, BaseProfile, Slot(i, level), Yaw);
                     if (!result.IsValid)
                     {
                         throw new System.InvalidOperationException($"{design.Id} at {level}: {result.Issue}");
@@ -114,7 +117,7 @@ namespace Mogul.Editor.Buildings
 
             var invalid = Spawn(set, ApartmentCatalogue.Get(ApartmentSize.Medium, ApartmentVariant.Regular), root);
             invalid.name = "Invalid placement";
-            var issue = invalid.Place(field, InvalidSlot, Yaw);
+            var issue = invalid.Place(field, BaseProfile, InvalidSlot, Yaw);
             invalid.SetSnowLevelOverride(BuildingSnowLevel.Moderate);
             Label(root, $"Can't build here: {Reason(issue.Issue)}",
                 new Vector3(InvalidSlot.x + 16f, invalid.transform.position.y + 12f, InvalidSlot.y));
@@ -123,7 +126,7 @@ namespace Mogul.Editor.Buildings
             {
                 var slot = Slot(ApartmentCatalogue.All.Count - 1, level) + new float2(26f, 0f);
                 Label(root, level.ToString(), new Vector3(slot.x,
-                    MapAltitude.ToWorldY(field.AltitudeAt(slot.x, slot.y)) + 3f, slot.y));
+                    BaseProfile.ToWorldY(field.AltitudeAt(slot.x, slot.y)) + 3f, slot.y));
             }
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -161,8 +164,8 @@ namespace Mogul.Editor.Buildings
 
         private static void PointCamera(Camera camera, (Vector3 Position, Vector3 Target) view)
         {
-            camera.transform.position = view.Position + Vector3.up * (BaseAltitude - MapAltitude.ValleyFloor);
-            var target = view.Target + Vector3.up * (BaseAltitude - MapAltitude.ValleyFloor);
+            camera.transform.position = view.Position + Vector3.up * (BaseAltitude - BaseProfile.ValleyFloor);
+            var target = view.Target + Vector3.up * (BaseAltitude - BaseProfile.ValleyFloor);
             camera.transform.rotation = Quaternion.LookRotation(target - camera.transform.position);
         }
 
@@ -228,7 +231,7 @@ namespace Mogul.Editor.Buildings
             {
                 for (var x = 0; x < nx; x++)
                 {
-                    vertices[z * nx + x] = new Vector3(x * step, MapAltitude.ToWorldY(field[x * step, z * step]), z * step);
+                    vertices[z * nx + x] = new Vector3(x * step, BaseProfile.ToWorldY(field[x * step, z * step]), z * step);
                 }
             }
 

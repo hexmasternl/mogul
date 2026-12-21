@@ -115,10 +115,10 @@ namespace Mogul.Simulation.Session
         }
 
         public Quote QuoteBusStop() =>
-            Prices.Rounding.RoundQuote(new[] { new QuotePart(QuotePartKind.Building, Prices.Infrastructure.BusStopTaler) }, 0, 0);
+            Prices.QuoteBuild(new[] { new QuotePart(QuotePartKind.Building, Prices.Infrastructure.BusStopTaler) }, 0, 0);
 
         public Quote QuoteBus() =>
-            Prices.Rounding.RoundQuote(new[] { new QuotePart(QuotePartKind.Building, Prices.Infrastructure.BusTaler) }, 0, 0);
+            Prices.QuoteBuild(new[] { new QuotePart(QuotePartKind.Building, Prices.Infrastructure.BusTaler) }, 0, 0);
 
         internal Affordability ChargeInfrastructure(Quote fresh, Quote shown, string itemId = null) => ChargeBuild(fresh, shown, itemId);
 

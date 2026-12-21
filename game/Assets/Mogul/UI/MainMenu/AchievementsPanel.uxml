@@ -1,0 +1,21 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="AchievementsPanel.uss" />
+    <!-- Achievements panel (game-play-achievements design §9; achievements-panel spec): a full-height panel over the main
+         menu, centred in the safe area. Title bar: title, "7 / 24 unlocked" and Back. The list scrolls by wheel, scroll bar
+         and touch drag; rows are added in code in catalogue order. -->
+    <ui:VisualElement name="achievements-screen" class="achievements-screen">
+        <ui:VisualElement name="achievements-frame" class="panel-frame achievements">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+            <ui:VisualElement name="achievements-panel" class="panel achievements__panel" focusable="true">
+                <ui:VisualElement name="achievements-title-bar" class="panel__title-bar achievements__header">
+                    <ui:VisualElement class="achievements__heading" picking-mode="Ignore">
+                        <ui:Label name="achievements-title" text="Achievements" class="h2 panel__title achievements__title" picking-mode="Ignore" />
+                        <ui:Label name="achievements-count" text="0 / 0 unlocked" class="label achievements__count" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Button name="achievements-back" text="Back" class="mogul-button achievements__back" />
+                </ui:VisualElement>
+                <ui:ScrollView name="achievements-list" mode="Vertical" horizontal-scroller-visibility="Hidden" class="panel__body achievements__list" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

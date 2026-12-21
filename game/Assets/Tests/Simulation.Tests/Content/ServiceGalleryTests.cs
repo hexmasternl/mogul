@@ -38,7 +38,7 @@ namespace Mogul.Tests.Content
                 var result = ServiceBuildingPlacement.Evaluate(field, null, design, ServiceGallery.BuildingSlot(i), ServiceGallery.Yaw, null, null);
                 Assert.IsTrue(result.IsValid, $"{design.Id}: {result.Issue}");
                 var view = views.Single(v => v.DesignId == design.Id);
-                Assert.AreEqual(MapAltitude.ToWorldY(result.FloorAltitude), view.transform.position.y, 1e-3f);
+                Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(result.FloorAltitude), view.transform.position.y, 1e-3f);
                 Assert.Greater(view.PlinthDepth, 0f, "stands on its plinth");
                 Assert.AreEqual(BuildingSnowLevel.Moderate, view.SnowLevelOverride);
             }
@@ -71,7 +71,7 @@ namespace Mogul.Tests.Content
             var camera = All<Camera>().Single();
             Assert.AreEqual(ServiceGallery.CameraFieldOfView, camera.fieldOfView, 1e-3f);
             var field = ServiceGallery.Field();
-            var target = new Vector3(ServiceGallery.Target.x, MapAltitude.ToWorldY(field.AltitudeAt(ServiceGallery.Target.x, ServiceGallery.Target.y)), ServiceGallery.Target.y);
+            var target = new Vector3(ServiceGallery.Target.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(ServiceGallery.Target.x, ServiceGallery.Target.y)), ServiceGallery.Target.y);
             Assert.AreEqual(ServiceGallery.CameraDistance, Vector3.Distance(camera.transform.position, target), 0.01f, "default distance");
             Assert.AreEqual(ServiceGallery.CameraPitch, camera.transform.eulerAngles.x, 0.01f, "default pitch");
             Assert.AreEqual(150f, ServiceGallery.CameraDistance);

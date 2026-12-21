@@ -173,12 +173,12 @@ namespace Mogul.Presentation.Buildings.Services
         }
 
         /// <summary>Checks the placement (nothing built, no trees) and, inside the map, stands the school there. Galleries and tests.</summary>
-        public SkiSchoolPlacementResult Place(HeightField field, float2 centre, float yawDegrees)
+        public SkiSchoolPlacementResult Place(HeightField field, MapProfile profile, float2 centre, float yawDegrees)
         {
             var result = SkiSchoolPlacement.Evaluate(field, centre, yawDegrees, null, null);
             if (result.Issue != SkiPlacementIssue.OutsideMap)
             {
-                PlaceAt(centre, yawDegrees, result.FloorAltitude, result.MinGroundAltitude, field);
+                PlaceAt(profile, centre, yawDegrees, result.FloorAltitude, result.MinGroundAltitude, field);
             }
 
             return result;
@@ -188,10 +188,10 @@ namespace Mogul.Presentation.Buildings.Services
         /// Floor at <paramref name="floorAltitude"/>, the plinth down to <see cref="PlinthBelowM"/> below
         /// <paramref name="minGroundAltitude"/>; with <paramref name="field"/> the Heavy banks are fitted to the ground.
         /// </summary>
-        public void PlaceAt(float2 centre, float yawDegrees, float floorAltitude, float minGroundAltitude, HeightField field = null)
+        public void PlaceAt(MapProfile profile, float2 centre, float yawDegrees, float floorAltitude, float minGroundAltitude, HeightField field = null)
         {
             transform.SetPositionAndRotation(
-                new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y),
+                new Vector3(centre.x, profile.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             BuildPlinth(math.max(0f, floorAltitude - minGroundAltitude) + PlinthBelowM);
             FitBanks(field, floorAltitude);

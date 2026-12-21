@@ -45,7 +45,7 @@ namespace Mogul.Tests
             Boot();
             _texture = UseScreenSize(width, height);
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraControlsPanel != null
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true } && CameraRig.Current != null, "Game scene");
             yield return Frames(3);
@@ -125,7 +125,7 @@ namespace Mogul.Tests
             Boot(catalog: new FileSaveCatalog());
             _texture = UseScreenSize(1920, 1080);
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null && GameUi.CameraControlsPanel != null
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }, "Game scene");
             yield return Frames(3);

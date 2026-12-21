@@ -128,13 +128,13 @@ namespace Mogul.Tests
             {
                 for (var x = 0; x < 301; x++)
                 {
-                    field[x, z] = MapAltitude.ValleyFloor + 0.5f + 0.35f * math.sin(x * 2f / 23f) + 0.15f * math.cos(z * 2f / 17f);
+                    field[x, z] = Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor + 0.5f + 0.35f * math.sin(x * 2f / 23f) + 0.15f * math.cos(z * 2f / 17f);
                 }
             }
 
             var view = Make(Layout(HotelSize.Small, HotelVariant.Regular, HotelShape.Angled, 2, 1));
             var at = new float2(300f, 300f);
-            var result = view.Place(field, new AllValley(), at, 30f);
+            var result = view.Place(field, Mogul.Simulation.Terrain.MapProfile.Base, new AllValley(), at, 30f);
             Assert.IsTrue(result.IsValid, result.Issue.ToString());
             yield return null;
 
@@ -145,11 +145,11 @@ namespace Mogul.Tests
                                                                        && vertices[i].y < -1e-3f).ToArray();
             Assert.Greater(stone.Length, 0, "plinth bottom vertices");
             var floorY = view.transform.position.y;
-            Assert.AreEqual(MapAltitude.ToWorldY(result.FloorAltitude), floorY, 1e-3f, "floor at the highest ground point");
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(result.FloorAltitude), floorY, 1e-3f, "floor at the highest ground point");
             foreach (var i in stone)
             {
                 var world = view.transform.TransformPoint(vertices[i]);
-                var ground = MapAltitude.ToWorldY(field.AltitudeAt(world.x, world.z));
+                var ground = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(world.x, world.z));
                 Assert.LessOrEqual(world.y, ground, $"plinth bottom at {world} is below the ground {ground}");
             }
 
@@ -157,7 +157,7 @@ namespace Mogul.Tests
             var bottom = floorY + stone.Select(i => vertices[i].y).Min();
             foreach (var p in result.Outline)
             {
-                Assert.Less(bottom, MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)));
+                Assert.Less(bottom, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(p.x, p.y)));
             }
 
             var tops = Enumerable.Range(0, vertices.Length).Where(i => (uvs[i] - HotelAssembler.StoneUv).sqrMagnitude < 1e-8f

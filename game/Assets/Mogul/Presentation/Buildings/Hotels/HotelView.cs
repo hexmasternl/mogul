@@ -108,7 +108,7 @@ namespace Mogul.Presentation.Buildings.Hotels
         /// Checks the placement and, inside the map, moves the hotel there (floor at the highest ground point) and
         /// rebuilds it with its plinth. Returns the check for the preview.
         /// </summary>
-        public HotelPlacementResult Place(HeightField field, IMapRegions regions, float2 position, float yawDegrees)
+        public HotelPlacementResult Place(HeightField field, MapProfile profile, IMapRegions regions, float2 position, float yawDegrees)
         {
             var result = HotelPlacement.Evaluate(field, regions, Layout, position, yawDegrees);
             if (result.Issue != HotelPlacementIssue.OutsideMap)
@@ -125,7 +125,7 @@ namespace Mogul.Presentation.Buildings.Hotels
 
                 _position = position;
                 _yaw = yawDegrees;
-                transform.SetPositionAndRotation(new Vector3(position.x, MapAltitude.ToWorldY(result.FloorAltitude), position.y),
+                transform.SetPositionAndRotation(new Vector3(position.x, profile.ToWorldY(result.FloorAltitude), position.y),
                     Quaternion.Euler(0f, yawDegrees, 0f));
                 Rebuild();
             }

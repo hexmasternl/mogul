@@ -133,16 +133,16 @@ namespace Mogul.Presentation.Slopes
         }
 
         /// <summary>A zone preview or placed zone: a ring, red when invalid, with a link mark (an inner ring and dot) when connected.</summary>
-        public void ShowZone(bool start, float2 centre, float diameter, bool connected, bool valid, HeightField field)
+        public void ShowZone(bool start, float2 centre, float diameter, bool connected, bool valid, HeightField field, MapProfile mapProfile)
         {
             var ring = start ? _startRing : _endRing;
             var link = start ? _startLink : _endLink;
-            SlopeMeshes.Ring(ring.sharedMesh, centre, diameter * 0.5f, 1.5f, field, MarkRaise);
+            SlopeMeshes.Ring(ring.sharedMesh, centre, diameter * 0.5f, 1.5f, field, mapProfile, MarkRaise);
             SlopeMeshes.SetColour(ring.GetComponent<Renderer>(), valid ? ZoneColour : InvalidColour);
             ring.gameObject.SetActive(true);
             if (connected)
             {
-                SlopeMeshes.Disc(link.sharedMesh, centre, 3f, field, MarkRaise);
+                SlopeMeshes.Disc(link.sharedMesh, centre, 3f, field, mapProfile, MarkRaise);
             }
 
             link.gameObject.SetActive(connected);
@@ -155,28 +155,28 @@ namespace Mogul.Presentation.Slopes
         }
 
         /// <summary>The strip, mask, centre line, segment edges, handles and markers of a planned slope.</summary>
-        public void ShowSlope(SlopePlan plan, IReadOnlyList<float2> bends, int selected, float handleRadius, HeightField field)
+        public void ShowSlope(SlopePlan plan, IReadOnlyList<float2> bends, int selected, float handleRadius, HeightField field, MapProfile mapProfile)
         {
             var profile = plan.Profile;
             var points = SlopeMeshes.Thin(profile.Points, 2);
             var half = plan.Width * 0.5f;
-            SlopeMeshes.Ribbon(_strip.sharedMesh, points, 0, points.Length - 1, -half, half, field, StripRaise);
-            SlopeMeshes.Ribbon(_mask.sharedMesh, points, 0, points.Length - 1, -half, half, field, MaskRaise);
-            SlopeMeshes.Ribbon(_line.sharedMesh, points, 0, points.Length - 1, -LineWidth * 0.5f, LineWidth * 0.5f, field, LineRaise);
+            SlopeMeshes.Ribbon(_strip.sharedMesh, points, 0, points.Length - 1, -half, half, field, mapProfile, StripRaise);
+            SlopeMeshes.Ribbon(_mask.sharedMesh, points, 0, points.Length - 1, -half, half, field, mapProfile, MaskRaise);
+            SlopeMeshes.Ribbon(_line.sharedMesh, points, 0, points.Length - 1, -LineWidth * 0.5f, LineWidth * 0.5f, field, mapProfile, LineRaise);
             _strip.gameObject.SetActive(true);
             _mask.gameObject.SetActive(true);
             _line.gameObject.SetActive(true);
-            ShowEdges(profile, half, field);
-            ShowSections(profile, plan.Sections, half, field);
+            ShowEdges(profile, half, field, mapProfile);
+            ShowSections(profile, plan.Sections, half, field, mapProfile);
 
             var steepest = profile.Steepest;
-            SlopeMeshes.Ring(_steepest.sharedMesh, profile.PointAt(steepest.Middle), math.max(4f, half * 0.4f), 1.2f, field, MarkRaise);
+            SlopeMeshes.Ring(_steepest.sharedMesh, profile.PointAt(steepest.Middle), math.max(4f, half * 0.4f), 1.2f, field, mapProfile, MarkRaise);
             SlopeMeshes.SetColour(_steepest.GetComponent<Renderer>(), PisteTint(steepest.Colour));
             _steepest.gameObject.SetActive(true);
 
             if (plan.Issues.Count > 0)
             {
-                SlopeMeshes.Ring(_problem.sharedMesh, profile.PointAt(plan.Issues[0].Along), half + 3f, 2f, field, MarkRaise + 0.05f);
+                SlopeMeshes.Ring(_problem.sharedMesh, profile.PointAt(plan.Issues[0].Along), half + 3f, 2f, field, mapProfile, MarkRaise + 0.05f);
                 _problem.gameObject.SetActive(true);
             }
             else
@@ -184,7 +184,7 @@ namespace Mogul.Presentation.Slopes
                 _problem.gameObject.SetActive(false);
             }
 
-            ShowHandles(bends, selected, handleRadius, field);
+            ShowHandles(bends, selected, handleRadius, field, mapProfile);
         }
 
         public void HideSlope()
@@ -205,7 +205,7 @@ namespace Mogul.Presentation.Slopes
             _zoneSelectedRing.gameObject.SetActive(false);
             _zoneHandle.gameObject.SetActive(false);
             ZoneHandleShown = null;
-            ShowMergePoint(null, 0f, null);
+            ShowMergePoint(null, 0f, null, null);
             foreach (var h in _handles)
             {
                 h.gameObject.SetActive(false);
@@ -220,7 +220,7 @@ namespace Mogul.Presentation.Slopes
         /// <summary>
         /// Marks the merge point on the preview: a double ring (outer ring and dot), so not by colour alone; null hides it.
         /// </summary>
-        public void ShowMergePoint(float2? point, float radius, HeightField field)
+        public void ShowMergePoint(float2? point, float radius, HeightField field, MapProfile mapProfile)
         {
             if (_mergeMark == null)
             {
@@ -232,8 +232,8 @@ namespace Mogul.Presentation.Slopes
             var show = point.HasValue && field != null;
             if (show)
             {
-                SlopeMeshes.Ring(_mergeMark.sharedMesh, point.Value, math.max(5f, radius), 1.5f, field, MarkRaise + 0.1f);
-                SlopeMeshes.Disc(_mergeDot.sharedMesh, point.Value, 2.5f, field, MarkRaise + 0.1f);
+                SlopeMeshes.Ring(_mergeMark.sharedMesh, point.Value, math.max(5f, radius), 1.5f, field, mapProfile, MarkRaise + 0.1f);
+                SlopeMeshes.Disc(_mergeDot.sharedMesh, point.Value, 2.5f, field, mapProfile, MarkRaise + 0.1f);
             }
 
             _mergeMark.gameObject.SetActive(show);
@@ -250,7 +250,7 @@ namespace Mogul.Presentation.Slopes
         /// The official start and end points as bars across the strip and the end sections as stripes
         /// (slope-creator "End sections shown on the preview"); the plain blue mask between them is the middle section.
         /// </summary>
-        private void ShowSections(SlopeProfile profile, SlopeSections sections, float half, HeightField field)
+        private void ShowSections(SlopeProfile profile, SlopeSections sections, float half, HeightField field, MapProfile mapProfile)
         {
             if (sections == null)
             {
@@ -260,27 +260,27 @@ namespace Mogul.Presentation.Slopes
             }
 
             var stripes = new List<CombineInstance>();
-            AddStripes(stripes, profile, sections.OfficialStart, sections.MiddleStart, half, field);
-            AddStripes(stripes, profile, sections.MiddleEnd, sections.OfficialEnd, half, field);
+            AddStripes(stripes, profile, sections.OfficialStart, sections.MiddleStart, half, field, mapProfile);
+            AddStripes(stripes, profile, sections.MiddleEnd, sections.OfficialEnd, half, field, mapProfile);
             Combine(_endSections, stripes);
 
             var bars = new List<CombineInstance>();
-            AddPiece(bars, profile, sections.OfficialStart - 0.9f, sections.OfficialStart + 0.9f, -half - 2f, half + 2f, field, SectionRaise + 0.05f);
-            AddPiece(bars, profile, sections.OfficialEnd - 0.9f, sections.OfficialEnd + 0.9f, -half - 2f, half + 2f, field, SectionRaise + 0.05f);
+            AddPiece(bars, profile, sections.OfficialStart - 0.9f, sections.OfficialStart + 0.9f, -half - 2f, half + 2f, field, mapProfile, SectionRaise + 0.05f);
+            AddPiece(bars, profile, sections.OfficialEnd - 0.9f, sections.OfficialEnd + 0.9f, -half - 2f, half + 2f, field, mapProfile, SectionRaise + 0.05f);
             Combine(_officialPoints, bars);
             OfficialStartShown = profile.PointAt(sections.OfficialStart);
             OfficialEndShown = profile.PointAt(sections.OfficialEnd);
         }
 
-        private static void AddStripes(List<CombineInstance> into, SlopeProfile profile, float from, float to, float half, HeightField field)
+        private static void AddStripes(List<CombineInstance> into, SlopeProfile profile, float from, float to, float half, HeightField field, MapProfile mapProfile)
         {
             for (var d = from; d < to - 0.5f; d += StripeEvery)
             {
-                AddPiece(into, profile, d, math.min(to, d + StripeLength), -half, half, field, SectionRaise);
+                AddPiece(into, profile, d, math.min(to, d + StripeLength), -half, half, field, mapProfile, SectionRaise);
             }
         }
 
-        private static void AddPiece(List<CombineInstance> into, SlopeProfile profile, float from, float to, float left, float right, HeightField field, float raise)
+        private static void AddPiece(List<CombineInstance> into, SlopeProfile profile, float from, float to, float left, float right, HeightField field, MapProfile mapProfile, float raise)
         {
             from = math.clamp(from, 0f, profile.Length);
             to = math.clamp(to, 0f, profile.Length);
@@ -293,7 +293,7 @@ namespace Mogul.Presentation.Slopes
             }
 
             var piece = new Mesh();
-            SlopeMeshes.Ribbon(piece, profile.Points, a, b, left, right, field, raise);
+            SlopeMeshes.Ribbon(piece, profile.Points, a, b, left, right, field, mapProfile, raise);
             into.Add(new CombineInstance { mesh = piece, transform = Matrix4x4.identity });
         }
 
@@ -318,7 +318,7 @@ namespace Mogul.Presentation.Slopes
         /// The selected placed zone in step 3: an outer ring (so not by colour alone) and, when it can move, a centre
         /// handle of <paramref name="handleRadius"/> metres (44 px on screen at mobile scale). Null hides both.
         /// </summary>
-        public void ShowSelectedZone(float2? centre, float diameter, bool movable, float handleRadius, HeightField field)
+        public void ShowSelectedZone(float2? centre, float diameter, bool movable, float handleRadius, HeightField field, MapProfile mapProfile)
         {
             if (centre == null)
             {
@@ -328,11 +328,11 @@ namespace Mogul.Presentation.Slopes
                 return;
             }
 
-            SlopeMeshes.Ring(_zoneSelectedRing.sharedMesh, centre.Value, diameter * 0.5f + 3f, 2f, field, MarkRaise + 0.08f);
+            SlopeMeshes.Ring(_zoneSelectedRing.sharedMesh, centre.Value, diameter * 0.5f + 3f, 2f, field, mapProfile, MarkRaise + 0.08f);
             _zoneSelectedRing.gameObject.SetActive(true);
             if (movable)
             {
-                SlopeMeshes.Disc(_zoneHandle.sharedMesh, centre.Value, handleRadius, field, MarkRaise + 0.1f);
+                SlopeMeshes.Disc(_zoneHandle.sharedMesh, centre.Value, handleRadius, field, mapProfile, MarkRaise + 0.1f);
                 ZoneHandleShown = centre.Value;
             }
             else
@@ -344,7 +344,7 @@ namespace Mogul.Presentation.Slopes
         }
 
         /// <summary>Each segment's colour on both edges: one mesh per colour and side, built from that colour's runs.</summary>
-        private void ShowEdges(SlopeProfile profile, float half, HeightField field)
+        private void ShowEdges(SlopeProfile profile, float half, HeightField field, MapProfile mapProfile)
         {
             for (var colour = 0; colour < 4; colour++)
             {
@@ -362,7 +362,7 @@ namespace Mogul.Presentation.Slopes
                         var from = IndexAt(profile, segment.Start);
                         var to = IndexAt(profile, segment.End);
                         var piece = new Mesh();
-                        SlopeMeshes.Ribbon(piece, profile.Points, from, to, side > 0f ? half - EdgeWidth : -half, side > 0f ? half : -half + EdgeWidth, field,
+                        SlopeMeshes.Ribbon(piece, profile.Points, from, to, side > 0f ? half - EdgeWidth : -half, side > 0f ? half : -half + EdgeWidth, field, mapProfile,
                             EdgeRaise);
                         combine.Add(new CombineInstance { mesh = piece, transform = Matrix4x4.identity });
                     }
@@ -385,7 +385,7 @@ namespace Mogul.Presentation.Slopes
             }
         }
 
-        private void ShowHandles(IReadOnlyList<float2> bends, int selected, float radius, HeightField field)
+        private void ShowHandles(IReadOnlyList<float2> bends, int selected, float radius, HeightField field, MapProfile mapProfile)
         {
             while (_handles.Count < bends.Count)
             {
@@ -397,7 +397,7 @@ namespace Mogul.Presentation.Slopes
                 var on = i < bends.Count;
                 if (on)
                 {
-                    SlopeMeshes.Disc(_handles[i].sharedMesh, bends[i], radius, field, MarkRaise + 0.1f);
+                    SlopeMeshes.Disc(_handles[i].sharedMesh, bends[i], radius, field, mapProfile, MarkRaise + 0.1f);
                 }
 
                 _handles[i].gameObject.SetActive(on);
@@ -406,7 +406,7 @@ namespace Mogul.Presentation.Slopes
             HandleCount = bends.Count;
             if (selected >= 0 && selected < bends.Count)
             {
-                SlopeMeshes.Ring(_selectedRing.sharedMesh, bends[selected], radius * 1.6f, radius * 0.35f, field, MarkRaise + 0.12f);
+                SlopeMeshes.Ring(_selectedRing.sharedMesh, bends[selected], radius * 1.6f, radius * 0.35f, field, mapProfile, MarkRaise + 0.12f);
                 _selectedRing.gameObject.SetActive(true);
             }
             else

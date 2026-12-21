@@ -96,7 +96,7 @@ namespace Mogul.Presentation.Buildings.Services
             var minGround = _session.Field != null
                 ? RetailView.MinGroundAltitude(_session.Field, building.Design, building.Centre, building.YawDegrees)
                 : building.FloorAltitude;
-            view.PlaceAt(building.Centre, building.YawDegrees, building.FloorAltitude, minGround);
+            view.PlaceAt(_session.Profile, building.Centre, building.YawDegrees, building.FloorAltitude, minGround);
             AddPicks(view, building);
             _views.Add(view);
             ViewAdded?.Invoke(view, building);

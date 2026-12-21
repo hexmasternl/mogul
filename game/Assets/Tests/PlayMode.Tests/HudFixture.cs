@@ -25,7 +25,7 @@ namespace Mogul.Tests
         {
             Boot(mobile);
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }
                                        && Hud != null, "Game scene with the HUD");

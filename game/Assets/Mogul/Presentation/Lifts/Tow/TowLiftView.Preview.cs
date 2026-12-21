@@ -48,10 +48,10 @@ namespace Mogul.Presentation.Lifts.Tow
         /// A preview of a plan (no lift). <paramref name="treePosition"/> maps a cover tree index to its map
         /// position for the cleared-tree rings; <paramref name="terrain"/> gives the ground for rings and signs.
         /// </summary>
-        public static TowLiftView CreatePreview(Transform parent, TowLiftPrefabSet set, TowLinePlan plan, ITowTerrain terrain,
+        public static TowLiftView CreatePreview(Mogul.Simulation.Terrain.MapProfile profile, Transform parent, TowLiftPrefabSet set, TowLinePlan plan, ITowTerrain terrain,
             Func<int, float2> treePosition = null)
         {
-            var view = Create(parent, set, plan, null, terrain);
+            var view = Create(profile, parent, set, plan, null, terrain);
             view.ApplyPreview(terrain, treePosition);
             return view;
         }

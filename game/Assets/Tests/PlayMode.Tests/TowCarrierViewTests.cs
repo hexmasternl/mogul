@@ -32,7 +32,7 @@ namespace Mogul.Tests
             var terrain = new SlopeTowTerrain(bump: bump);
             var plan = TowLiftViewTests.Plan(type, terrain, length);
             var lift = new TowLift(1, plan);
-            var view = TowLiftView.Create(null, TowLiftViewTests.LoadSet(), plan, lift, terrain);
+            var view = TowLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, TowLiftViewTests.LoadSet(), plan, lift, terrain);
             _created.Add(view.gameObject);
             lift.Start();
             lift.SetTargetSpeed(type.MaxSpeed);

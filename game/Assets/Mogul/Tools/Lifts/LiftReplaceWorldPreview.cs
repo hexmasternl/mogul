@@ -25,16 +25,19 @@ namespace Mogul.Tools.Lifts
         private readonly Transform _parent;
         private readonly TowLiftPrefabSet _ghosts;
         private readonly Func<ITowTerrain> _terrain;
+        private readonly Func<MapProfile> _profile;
         private readonly Func<CableCarModelInfo> _cableCarInfo;
         private readonly List<GameObject> _markers = new List<GameObject>();
         private GameObject _root;
         private Mesh _warningMesh;
 
-        public LiftReplaceWorldPreview(Transform parent, TowLiftPrefabSet ghosts, Func<ITowTerrain> terrain, Func<CableCarModelInfo> cableCarInfo)
+        public LiftReplaceWorldPreview(Transform parent, TowLiftPrefabSet ghosts, Func<ITowTerrain> terrain, Func<MapProfile> profile,
+            Func<CableCarModelInfo> cableCarInfo)
         {
             _parent = parent;
             _ghosts = ghosts;
             _terrain = terrain;
+            _profile = profile;
             _cableCarInfo = cableCarInfo;
         }
 
@@ -60,7 +63,7 @@ namespace Mogul.Tools.Lifts
             {
                 if (_ghosts != null)
                 {
-                    TowLine = TowLiftView.CreatePreview(_parent, _ghosts, preview.TowPlan, terrain);
+                    TowLine = TowLiftView.CreatePreview(_profile(), _parent, _ghosts, preview.TowPlan, terrain);
                 }
 
                 return;
@@ -72,7 +75,7 @@ namespace Mogul.Tools.Lifts
             var info = _cableCarInfo();
             if (car?.Path != null && info != null)
             {
-                CableCarLine = CableCarView.CreatePreview(_root.transform, info, car.Path, terrain.AltitudeAt);
+                CableCarLine = CableCarView.CreatePreview(_profile(), _root.transform, info, car.Path, terrain.AltitudeAt);
                 foreach (var renderer in CableCarLine.GetComponentsInChildren<Renderer>(true))
                 {
                     if (renderer != CableCarLine.Ropes)
@@ -127,7 +130,7 @@ namespace Mogul.Tools.Lifts
             _warningMesh ??= TowLiftView.CreateWarningMesh();
             var go = new GameObject("Warning");
             go.transform.SetParent(_root.transform, false);
-            go.transform.localPosition = new Vector3(at.x, terrain.AltitudeAt(at.x, at.y) + TowLiftView.WarningHeight - MapAltitude.ValleyFloor, at.y);
+            go.transform.localPosition = new Vector3(at.x, terrain.AltitudeAt(at.x, at.y) + TowLiftView.WarningHeight - _profile().ValleyFloor, at.y);
             go.AddComponent<MeshFilter>().sharedMesh = _warningMesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = _ghosts.Marker;

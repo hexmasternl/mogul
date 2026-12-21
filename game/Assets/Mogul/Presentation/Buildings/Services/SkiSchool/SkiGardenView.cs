@@ -116,16 +116,16 @@ namespace Mogul.Presentation.Buildings.Services
         /// the ground of <paramref name="field"/>. Safe to call again (previews): the draping always starts from the
         /// prefab's meshes.
         /// </summary>
-        public void PlaceOn(HeightField field, float2 centre, float yawDegrees)
+        public void PlaceOn(HeightField field, MapProfile profile, float2 centre, float yawDegrees)
         {
             Centre = centre;
             YawDegrees = yawDegrees;
-            var rootY = GroundY(field, centre.x, centre.y);
+            var rootY = GroundY(field, profile, centre.x, centre.y);
             transform.SetPositionAndRotation(new Vector3(centre.x, rootY, centre.y), Quaternion.Euler(0f, yawDegrees, 0f));
             CollectPieces();
             foreach (var (filter, source, draped) in _draped)
             {
-                Drape(field, filter, source, draped, rootY);
+                Drape(field, profile, filter, source, draped, rootY);
             }
 
             foreach (var (board, local) in _boardFeet)
@@ -135,14 +135,14 @@ namespace Mogul.Presentation.Buildings.Services
                 var side = board.right;
                 side.y = 0f;
                 side = side.sqrMagnitude > 1e-6f ? side.normalized * BoardLegHalfSpreadM : Vector3.zero;
-                var ground = math.min(GroundY(field, foot.x - side.x, foot.z - side.z), GroundY(field, foot.x + side.x, foot.z + side.z));
-                ground = math.min(ground, GroundY(field, foot.x, foot.z));
+                var ground = math.min(GroundY(field, profile, foot.x - side.x, foot.z - side.z), GroundY(field, profile, foot.x + side.x, foot.z + side.z));
+                ground = math.min(ground, GroundY(field, profile, foot.x, foot.z));
                 board.position = new Vector3(foot.x, ground + (foot.y - rootY), foot.z);
             }
         }
 
         /// <summary>World Y of the ground at a map point.</summary>
-        public static float GroundY(HeightField field, float x, float z) => MapAltitude.ToWorldY(field.AltitudeAt(x, z));
+        public static float GroundY(HeightField field, MapProfile profile, float x, float z) => profile.ToWorldY(field.AltitudeAt(x, z));
 
         private void CollectPieces()
         {
@@ -188,14 +188,14 @@ namespace Mogul.Presentation.Buildings.Services
             }
         }
 
-        private static void Drape(HeightField field, MeshFilter filter, Mesh source, Mesh draped, float rootY)
+        private static void Drape(HeightField field, MapProfile profile, MeshFilter filter, Mesh source, Mesh draped, float rootY)
         {
             var t = filter.transform;
             var vertices = source.vertices;
             for (var i = 0; i < vertices.Length; i++)
             {
                 var world = t.TransformPoint(vertices[i]);
-                world.y += GroundY(field, world.x, world.z) - rootY;
+                world.y += GroundY(field, profile, world.x, world.z) - rootY;
                 vertices[i] = t.InverseTransformPoint(world);
             }
 
