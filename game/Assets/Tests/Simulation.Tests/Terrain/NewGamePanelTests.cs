@@ -146,13 +146,16 @@ namespace Mogul.Tests.Terrain
             var closed = 0;
             panel.StartRequested += s => started = s;
             panel.Closed += () => closed++;
+            panel.Next(); // Career: the setup step
             panel.Maps.Select("low-range");
 
             panel.Confirm();
             Assert.IsNotNull(started);
             Assert.AreEqual("low-range", started.MapId);
 
-            panel.Close();
+            panel.Back(); // to the mode step
+            Assert.AreEqual(0, closed);
+            panel.Back();
             Assert.AreEqual(1, closed);
             Assert.IsFalse(panel.IsOpen);
         }

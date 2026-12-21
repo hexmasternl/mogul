@@ -27,8 +27,9 @@ namespace Mogul.Tests
             yield return LoadMainMenu();
             Click(Q("new-game"));
             Assert.IsTrue(Menu.NewGame.IsOpen);
-            Menu.NewGame.Game = setup;
-            Menu.NewGame.Confirm();
+            Menu.NewGame.Next(); // Career is selected
+            Menu.NewGame.SetDifficulty(setup?.Difficulty ?? DifficultyValues.Normal);
+            Menu.NewGame.StartGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }
                                        && Hud != null && GameUi.Game != null, "Game scene with a session");

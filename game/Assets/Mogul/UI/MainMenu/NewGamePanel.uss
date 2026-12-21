@@ -1,6 +1,7 @@
 /* New game screen (game-play-map-selection design §8; spec map-selection). Tokens only. A panel centred over the main
    menu with the usual panel look: dusk title bar with the gold h2 title, a surface-200 body of sections, and a bottom
-   bar with Back (secondary) and Start (brand primary). The map cards are surface-100 cards on the panel; the whole card is
+   bar with Back (secondary) and Next or Start (brand primary). Mode cards and map cards show focus as the brand ring and
+   selection as the ring plus a check badge and a surface-300 fill. The map cards are surface-100 cards on the panel; the whole card is
    the hit target. The selected card shows a 3px brand ring and a brand check badge on its picture, so the selection
    is never colour alone. Buttons are 48 px (not 44) because layout snaps to physical pixels at the panel scale. */
 
@@ -33,12 +34,159 @@
     padding: 0;
 }
 
-.new-game__sections {
+/* The body scrolls down when a step's sections are taller than the panel (1280 x 720 and narrow windows). */
+.new-game__body {
     flex-shrink: 1;
+    flex-grow: 0;
+}
+
+.new-game__sections {
+    flex-shrink: 0;
 }
 
 .new-game__section {
+    flex-shrink: 0;
+    margin: 0 0 var(--space-4) 0;
+}
+
+.new-game--hidden {
+    display: none;
+}
+
+/* A one-line note on the panel (no scenarios yet): body text in ink-muted. */
+.new-game__note {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+    white-space: normal;
+}
+
+/* ---------- Mode cards: Career, Scenario, Sandbox in a row that wraps; the whole card is the hit target ---------- */
+
+.mode-cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: var(--space-1); /* room for the 3px ring */
+}
+
+.mode-card {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-grow: 1;
+    flex-basis: 240px;
+    margin: 0 var(--space-4) var(--space-2) 0;
+    padding: 2px; /* + 1px border = the 3px ring's room, so selecting a card does not shift its content */
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-100);
+    -unity-text-align: upper-left;
+}
+
+.mode-card:hover,
+.mode-card:active {
+    background-color: var(--color-surface-100);
+    border-color: var(--color-ink-muted);
+}
+
+/* Focus: the 3px brand ring alone; selection adds the surface-300 fill and the check badge (never ring alone). */
+.mode-card:focus {
+    border-width: 3px;
+    padding: 0;
+    border-color: var(--color-brand);
+}
+
+.mode-card--selected,
+.mode-card--selected:hover,
+.mode-card--selected:active {
+    border-width: 3px;
+    padding: 0;
+    border-color: var(--color-brand);
+    background-color: var(--color-surface-300);
+}
+
+.mode-card__header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-4) 0 var(--space-4);
+}
+
+.mode-card__name {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink);
+}
+
+.mode-card__description {
+    margin: var(--space-1) 0 0 0;
+    padding: 0 var(--space-4) var(--space-4) var(--space-4);
+    white-space: normal;
+}
+
+/* ---------- Resort name ---------- */
+
+.new-game__name {
+    margin: 0;
+    max-width: 480px;
+}
+
+/* The reason a name cannot be used: caption in the invalid colour, bold, so it is not colour alone. */
+.new-game__issue {
+    margin: var(--space-2) 0 0 0;
+    padding: 0;
+    color: var(--color-invalid);
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.new-game__save-file {
+    margin: var(--space-2) 0 0 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+/* ---------- Difficulty: a segmented row of presets, then the five values; Custom shows each value's three levels ---------- */
+
+.difficulty-values {
+    margin: var(--space-2) 0 0 0;
+}
+
+.difficulty-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 var(--space-1) 0;
+    min-height: 32px;
+}
+
+.difficulty-row__text {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
     flex-shrink: 1;
+    min-width: 280px;
+}
+
+/* Keys: label in ink-muted, a fixed column so the values line up. */
+.difficulty-row__key {
+    width: 180px;
+    margin: 0 var(--space-4) 0 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.difficulty-row__value {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink);
+    -unity-font-style: bold;
+}
+
+.difficulty-row__levels {
+    margin: var(--space-1) 0 0 0;
 }
 
 /* Section header: h3 in heading (design system "Typography"), space-2 above the cards. */
@@ -103,14 +251,24 @@
     margin: 0 0 var(--space-2) 0;
 }
 
-/* Selected: the 3px brand ring (design system "Layout and touch") plus the check badge. */
-.map-card--selected,
-.map-card--selected:hover,
-.map-card--selected:active,
+/* Focus: the 3px brand ring alone (design system "Layout and touch"). */
 .map-card:focus {
     border-width: 3px;
     padding: 0;
     border-color: var(--color-brand);
+}
+
+/* Selected: the ring plus the check badge and a surface-300 text well, so focus and selection look different. */
+.map-card--selected,
+.map-card--selected:hover,
+.map-card--selected:active {
+    border-width: 3px;
+    padding: 0;
+    border-color: var(--color-brand);
+}
+
+.map-card--selected .map-card__text {
+    background-color: var(--color-surface-300);
 }
 
 /* The picture: 16:9, cropped to fill; sky behind it until the preview loads. */
@@ -209,12 +367,25 @@
     color: var(--color-on-brand);
 }
 
-.new-game__start:hover,
-.new-game__start:active {
+.new-game__start:hover {
     background-color: var(--color-brand);
     border-color: var(--color-brand);
 }
 
 .new-game__start:focus {
     border-color: var(--color-ink);
+}
+
+/* Pressed: the button sinks a little and shows the 3px ink ring (no gold on buttons). */
+.new-game__start:active {
+    background-color: var(--color-brand);
+    border-width: 3px;
+    border-color: var(--color-ink);
+    scale: 0.96 0.96;
+}
+
+.new-game__start:disabled {
+    background-color: var(--color-surface-200);
+    border-color: var(--color-line);
+    color: var(--color-ink-muted);
 }

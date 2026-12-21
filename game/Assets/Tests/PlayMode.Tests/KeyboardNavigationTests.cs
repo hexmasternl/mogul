@@ -98,6 +98,10 @@ namespace Mogul.Tests
             Submit();
             yield return null;
             Assert.IsTrue(Menu.NewGame.IsOpen, "Enter on New game opens the New game screen");
+            Assert.AreSame(Menu.NewGame.Modes[0].Root, Focused, "the selected mode card (Career) has focus");
+            Submit();
+            yield return Frames(3);
+            Assert.AreEqual(Mogul.UI.MainMenu.NewGameStep.Setup, Menu.NewGame.Step, "Enter is Next on the mode step");
             Assert.AreSame(Menu.NewGame.Maps.Selected.Root, Focused, "the selected map card has focus");
             Submit();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene, "Game scene");

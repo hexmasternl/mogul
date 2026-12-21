@@ -87,14 +87,18 @@ namespace Mogul.UI.MainMenu
         string DefaultId { get; }
     }
 
-    /// <summary>What Start begins a new game with. game-play-new-game-setup (#81) adds mode, name, difficulty and scenario.</summary>
+    /// <summary>What Start begins a new game with: the map, the mode and difficulty (and scenario), and the resort name.</summary>
     public sealed class NewGameSetup
     {
-        public NewGameSetup(string mapId, Mogul.Simulation.Setup.GameSetup game = null)
+        public NewGameSetup(string mapId, Mogul.Simulation.Setup.GameSetup game = null, string resortName = null)
         {
             MapId = mapId;
             Game = game;
+            ResortName = resortName;
         }
+
+        /// <summary>The resort's name, normalised (resort-identity rules); null for the default "New Resort".</summary>
+        public string ResortName { get; }
 
         /// <summary>The chosen map's catalogue id; null for the default map.</summary>
         public string MapId { get; }

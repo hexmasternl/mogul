@@ -1,9 +1,12 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="NewGamePanel.uss" />
-    <!-- New game screen (game-play-map-selection design §8; spec map-selection): a panel over the main menu, centred in
-         the safe area. Dusk title bar "New game"; a body of sections (the map section: one card per catalogue map, added
-         in code, in a row that scrolls sideways or a list that scrolls down on narrow windows); a bottom bar with Back
-         and Start. game-play-new-game-setup adds its options as further sections in new-game-sections. -->
+    <!-- New game screen (game-play-map-selection design §8, game-play-new-game-setup design §3; specs map-selection,
+         new-game-setup): a panel over the main menu, centred in the safe area. Dusk title bar "New game"; a body that
+         scrolls down, holding the sections of the current step; a bottom bar with Back on the left and Next (mode step) or
+         Start (setup and scenario steps) on the right.
+         Mode step: the Career, Scenario and Sandbox cards (added in code).
+         Setup step: the map cards (added in code), the resort name and, for Career only, the difficulty.
+         Scenario step: the scenario cards (filled by the scenario code, game-play-new-game-setup 4.3) and the resort name. -->
     <ui:VisualElement name="new-game-screen" class="new-game-screen">
         <ui:VisualElement name="new-game-frame" class="panel-frame new-game">
             <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
@@ -11,14 +14,37 @@
                 <ui:VisualElement name="new-game-title-bar" class="panel__title-bar new-game__header">
                     <ui:Label name="new-game-title" text="New game" class="h2 panel__title new-game__title" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement name="new-game-sections" class="panel__body new-game__sections">
-                    <ui:VisualElement name="new-game-map-section" class="new-game__section new-game__section--maps">
-                        <ui:Label name="new-game-map-heading" text="Choose a mountain" class="h3 new-game__section-title" picking-mode="Ignore" />
-                        <ui:ScrollView name="new-game-maps" mode="Horizontal" vertical-scroller-visibility="Hidden" class="map-cards" />
+                <ui:ScrollView name="new-game-body" mode="Vertical" horizontal-scroller-visibility="Hidden" class="panel__body new-game__body">
+                    <ui:VisualElement name="new-game-sections" class="new-game__sections">
+                        <ui:VisualElement name="new-game-mode-section" class="new-game__section">
+                            <ui:Label name="new-game-mode-heading" text="How do you want to play?" class="h3 new-game__section-title" picking-mode="Ignore" />
+                            <ui:VisualElement name="new-game-modes" class="mode-cards" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="new-game-map-section" class="new-game__section new-game__section--maps">
+                            <ui:Label name="new-game-map-heading" text="Choose a mountain" class="h3 new-game__section-title" picking-mode="Ignore" />
+                            <ui:ScrollView name="new-game-maps" mode="Horizontal" vertical-scroller-visibility="Hidden" class="map-cards" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="new-game-scenario-section" class="new-game__section">
+                            <ui:Label name="new-game-scenario-heading" text="Choose a scenario" class="h3 new-game__section-title" picking-mode="Ignore" />
+                            <ui:VisualElement name="new-game-scenarios" class="scenario-cards" />
+                            <ui:Label name="new-game-scenarios-empty" text="No scenarios yet." class="body new-game__note" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="new-game-name-section" class="new-game__section">
+                            <ui:Label name="new-game-name-heading" text="Resort name" class="h3 new-game__section-title" picking-mode="Ignore" />
+                            <ui:TextField name="new-game-name" max-length="60" class="new-game__name" />
+                            <ui:Label name="new-game-name-issue" class="caption new-game__issue" picking-mode="Ignore" />
+                            <ui:Label name="new-game-save-file" class="caption new-game__save-file" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="new-game-difficulty-section" class="new-game__section">
+                            <ui:Label name="new-game-difficulty-heading" text="Difficulty" class="h3 new-game__section-title" picking-mode="Ignore" />
+                            <ui:VisualElement name="new-game-difficulty-presets" class="segmented" />
+                            <ui:VisualElement name="new-game-difficulty-values" class="difficulty-values" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
-                </ui:VisualElement>
+                </ui:ScrollView>
                 <ui:VisualElement name="new-game-actions" class="new-game__actions">
                     <ui:Button name="new-game-back" text="Back" class="mogul-button new-game__button" />
+                    <ui:Button name="new-game-next" text="Next" class="mogul-button new-game__button new-game__start" />
                     <ui:Button name="new-game-start" text="Start" class="mogul-button new-game__button new-game__start" />
                 </ui:VisualElement>
             </ui:VisualElement>

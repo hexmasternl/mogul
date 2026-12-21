@@ -16,8 +16,8 @@
 
 ## 3. New game screen
 
-- [ ] 3.1 Turn `NewGamePanel` into a step flow: Mode step (Career, Scenario, Sandbox cards, Career selected, Next, Back to main menu) and Setup step (map cards when #82 is applied, otherwise `base`; resort name field; difficulty for Career only) (design §3); verify with UI tests for "Mode cards", "Back to the main menu", "Career setup" and "Sandbox setup has no difficulty".
-- [ ] 3.2 Add the resort name field with the resort-identity rules and slug check, and the difficulty control (Easy / Normal / Hard / Custom, Custom expanding five three-level rows with their values as text); verify with tests for "Valid name", "Slug already used", "Preset fills every value" and "Custom mix".
+- [x] 3.1 Turn `NewGamePanel` into a step flow: Mode step (Career, Scenario, Sandbox cards, Career selected, Next, Back to main menu) and Setup step (map cards when #82 is applied, otherwise `base`; resort name field; difficulty for Career only) (design §3); verify with UI tests for "Mode cards", "Back to the main menu", "Career setup" and "Sandbox setup has no difficulty".
+- [x] 3.2 Add the resort name field with the resort-identity rules and slug check, and the difficulty control (Easy / Normal / Hard / Custom, Custom expanding five three-level rows with their values as text); verify with tests for "Valid name", "Slug already used", "Preset fills every value" and "Custom mix".
 - [ ] 3.3 Start the game with the chosen setup; verify with a PlayMode test for "Hard career".
 - [ ] 3.4 Add keyboard extras (arrows, Enter, Escape steps back), 44 × 44 px targets and scrolling at 1280 × 720; verify by playing the flow with touch simulation only and keyboard only ("Touch only", "Escape steps back"), and run `mogul-design-critic` on the new UXML/USS.
 
