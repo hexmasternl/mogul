@@ -11,7 +11,7 @@
 - [x] 2.2 Apply starting money and construction prices through the new-game init and the shared build-price function (lifts, buildings, options, slopes, terrain work, land); verify with tests for "Easy start", "Hard T-bar" and one build of each type on Hard where preview, card and booking agree.
 - [x] 2.3 Apply visitor demand in arrival generation and breakdown rate in the breakdown roll; verify with tests for "Fewer visitors on Hard", "Easy demand", "Easy lifts" and "Hard breakdown rate".
 - [x] 2.4 Apply weather harshness in `WeatherPhysics` (precipitation, temperature offset, wind) on top of the map climate preset; verify with a fixed-seed season test for "Harsh season" and that Mild and Harsh stay deterministic.
-- [ ] 2.5 Add the "Normal changes nothing" test: the starter-resort daily money report and a fixed-seed weather season on Normal equal recorded pre-change output.
+- [x] 2.5 Add the "Normal changes nothing" test: the starter-resort daily money report and a fixed-seed weather season on Normal equal recorded pre-change output.
 - [ ] 2.6 Show the game's difficulty (preset name and five levels, read-only) in the Resort settings panel; verify with a UI test for "Shown in settings" and run `mogul-design-critic` on the changed UXML/USS.
 
 ## 3. New game screen
