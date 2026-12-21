@@ -559,6 +559,20 @@ A save takes its snapshot on the main thread and does everything else on a worke
 
 The reference save of `SaveSizeTests` (three T-bars and one 40 m flatten on the test slope) is 50.5 KB of JSON, 2.1 KB with Deflate and 1.7 KB with Brotli, far under the 100 KB target.
 
+### Catalogue maps
+
+Every catalogue map (game-play-map-selection) must keep terrain and objects within the 4 ms budget from its start view at 1080p Medium on the reference laptop, and load no more than 25 % slower than the base map. `MapMeasurements.MeasureFromCommandLine` (batch mode, without `-nographics`) loads each map through `BaseMapLoader` as a game does, counts what its start view draws, times a 1080p render of the start view's terrain tiles and backdrop, and writes `Builds/TestResults/map-measurements.txt`. Measured on the development laptop (RTX 1000 Ada laptop GPU, i7-14700HX) in batch mode, December 2026:
+
+| Map | Load (cold / warm) | Trees, rocks, small cover | Trees drawn from the start view (LOD1 / LOD2) | Terrain + backdrop render, 1080p | Committed files |
+| --- | --- | --- | --- | --- | --- |
+| `base` (Mogul Valley) | 0.24 s / 0.20 s | 54,707 · 2,033 · 24,828 | 6,829 / 2,459 | 1.8 ms | 42.8 MB |
+| `low-range` (Pinewood Hills) | 0.21 s / 0.20 s | 60,505 · 2,573 · 28,609 | 5,928 / 1,848 | 1.8 ms | 42.9 MB |
+| `glacier-range` (Glacier Crown) | 0.16 s / 0.16 s | 32,753 · 3,495 · 16,731 | 5,935 / 1,594 | 1.7 ms | 41.8 MB |
+
+All three have the same terrain (2 × 2 tiles, 4.2 million height samples) and backdrop (10,240 triangles). Both new maps load as fast as the base map or faster, and draw fewer trees from their start view than the base map does (the low range has more trees in all, but its forest sits lower and further from the start view), so they need no tuning of tree density or backdrop resolution. The render time covers terrain and backdrop only: trees are drawn with instanced draws that, without a player loop, queue up in batch mode and slow every later render (a repeat of the base map at the end of the run took 5.4 ms for that reason), so they are counted, not timed. The new maps add 84.7 MB of committed files to the repository (Git LFS for tiles, heights, small cover, snow mask, backdrop and preview).
+
+**Still for a human:** the GPU time of terrain, trees, rocks and shacks from each map's start view on the reference laptop at 1080p Medium (the budget is 4 ms), taken with the performance overlay or the Profiler in a development build. The development laptop's GPU is much faster than the reference laptop's, so the numbers above only compare the maps with each other.
+
 ## 11. Testing
 
 - **Edit-mode tests** cover the simulation, which needs no scene: the solar calculation against the table in [seasons.md](seasons.md) §3, lift capacity formulas ([lifts.md](lifts.md) §3), piste colours from steepness ([slopes.md](slopes.md) §3), route planning and network validation ([simulator.md](simulator.md) §7–8), value-for-money decisions ([financial.md](financial.md) §7) and determinism (same seed → same result).
