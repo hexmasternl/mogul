@@ -60,6 +60,8 @@ namespace Mogul.Tests
 
         [TestCase(HotelVariant.Regular, HotelShape.Straight)]
         [TestCase(HotelVariant.Luxurious, HotelShape.Angled)]
+        [TestCase(HotelVariant.Regular, HotelShape.Angled)]
+        [TestCase(HotelVariant.Luxurious, HotelShape.Straight)]
         public void WidestLarge_StaysWithinTheBudgets(HotelVariant variant, HotelShape shape)
         {
             var layout = Layout(HotelSize.Large, variant, shape, 8, 8);
@@ -71,7 +73,7 @@ namespace Mogul.Tests
                 var modules = HotelGeometry.Build(layout).Modules.Length;
                 var lod2 = Tris(meshes.Body[2]);
                 TestContext.WriteLine($"{layout}: LOD0 {lod0:N0} incl. cap, LOD1 {lod1:N0} ({(float)lod1 / lod0:P0}), LOD2 {lod2} for {modules} modules");
-                Assert.LessOrEqual(lod0, 120000);
+                Assert.LessOrEqual(lod0, 200000, "game-art-detail-hotels D2: the widest Large with Heavy snow");
                 Assert.LessOrEqual(lod1, lod0 / 4);
                 Assert.LessOrEqual(lod2, 64 * modules);
                 foreach (var body in meshes.Body)
@@ -206,6 +208,117 @@ namespace Mogul.Tests
             CollectionAssert.AreEqual(meshes, view.Meshes.Body);
             Assert.IsTrue(meshes.All(m => m != null));
         }
+        /// <summary>game-art-detail-hotels 2.2, D6: the merged body and cap keep the palette UV, the Detail UV, the
+        /// night data and the baked AO colour of every piece.</summary>
+        [Test]
+        public void MergedBody_KeepsTheDetailUv_AoColour_AndNightData()
+        {
+            var meshes = HotelAssembler.Build(Layout(HotelSize.Medium, HotelVariant.Luxurious, HotelShape.Angled, 2, 3), Kit());
+            try
+            {
+                foreach (var mesh in new[] { meshes.Body[0], meshes.Body[1], meshes.Cap[0] })
+                {
+                    var count = mesh.vertexCount;
+                    var detail = new List<Vector2>();
+                    var night = new List<Vector2>();
+                    mesh.GetUVs(1, detail);
+                    mesh.GetUVs(2, night);
+                    Assert.AreEqual(count, detail.Count, mesh.name + " Detail UV");
+                    Assert.AreEqual(count, night.Count, mesh.name + " NightLight UV");
+                    Assert.AreEqual(count, mesh.colors.Length, mesh.name + " AO colour");
+                    Assert.Greater(detail.Max(d => Mathf.Abs(d.x)), 1f, mesh.name + " Detail UV in metres");
+                    Assert.IsTrue(mesh.colors.Any(c => c.r < 0.95f), mesh.name + " baked AO");
+                }
+
+                var seeds = new List<Vector2>();
+                meshes.Body[0].GetUVs(2, seeds);
+                var lit = seeds.Where(s => s.x > 0f).ToArray();
+                Assert.Greater(lit.Length, 0, "lit glazing seeds");
+                Assert.IsTrue(lit.All(s => s.y >= 1f), "the night kind code is kept with the shifted seed");
+                Assert.Greater(lit.Select(s => Mathf.RoundToInt(s.x * 65536f)).Distinct().Count(), 200,
+                    "repeated floors and modules light differently (per-placement seed shift)");
+            }
+            finally
+            {
+                meshes.Dispose();
+            }
+        }
+
+        /// <summary>game-art-detail-hotels 2.3, D3: the Guest variant per module and floor comes from the hotel's
+        /// position and layout only, so a saved and loaded hotel (the same layout at the same position) builds the
+        /// same meshes; neighbouring floors differ and all three variants appear.</summary>
+        [Test]
+        public void GuestVariants_FollowPositionAndLayout_AndNeighbouringFloorsDiffer()
+        {
+            var layout = Layout(HotelSize.Large, HotelVariant.Regular, HotelShape.Straight, 3, 4);
+            var at = new float2(812.4f, 1290.7f);
+            var seed = HotelAssembler.FacadeSeed(layout, at);
+            Assert.AreEqual(seed, HotelAssembler.FacadeSeed(Layout(HotelSize.Large, HotelVariant.Regular, HotelShape.Straight, 3, 4), at));
+            Assert.AreNotEqual(seed, HotelAssembler.FacadeSeed(layout, at + new float2(20f, 0f)));
+            Assert.AreNotEqual(seed, HotelAssembler.FacadeSeed(Layout(HotelSize.Large, HotelVariant.Regular, HotelShape.Straight, 4, 4), at));
+            var all = new List<HotelPiece>();
+            for (var m = 0; m < 9; m++)
+            {
+                var floors = HotelAssembler.GuestVariants(seed, m, 19);
+                CollectionAssert.AreEqual(floors, HotelAssembler.GuestVariants(seed, m, 19));
+                for (var n = 1; n < floors.Length; n++)
+                {
+                    Assert.AreNotEqual(floors[n - 1], floors[n], $"module {m} floors {n - 1} and {n}");
+                }
+
+                all.AddRange(floors);
+            }
+
+            CollectionAssert.IsSupersetOf(all, HotelKitSet.GuestVariants);
+            var plain = all.Count(p => p == HotelPiece.Guest) / (float)all.Count;
+            Assert.That(plain, Is.InRange(0.3f, 0.6f), "A about half the time");
+
+            var a = HotelAssembler.Build(layout, Kit(), null, at, 30f);
+            var b = HotelAssembler.Build(layout, Kit(), null, at, 30f);
+            try
+            {
+                CollectionAssert.AreEqual(a.Body[0].vertices, b.Body[0].vertices, "same hotel, same facade");
+                CollectionAssert.AreEqual(a.Body[0].colors, b.Body[0].colors);
+            }
+            finally
+            {
+                a.Dispose();
+                b.Dispose();
+            }
+        }
+
+        /// <summary>game-art-detail-hotels 2.4, D7: LOD2 has at most 64 triangles per module and samples only shared
+        /// palette cells and detail kinds, with window columns on the glass cell.</summary>
+        [TestCase(HotelVariant.Regular, HotelShape.Straight)]
+        [TestCase(HotelVariant.Luxurious, HotelShape.Angled)]
+        public void Lod2_AtMost64TrianglesPerModule_OnSharedCells(HotelVariant variant, HotelShape shape)
+        {
+            var layout = Layout(HotelSize.Large, variant, shape, 8, 8);
+            var meshes = HotelAssembler.Build(layout, Kit());
+            try
+            {
+                var far = meshes.Body[2];
+                var modules = HotelGeometry.Build(layout).Modules.Length;
+                Assert.LessOrEqual(Tris(far), 64 * modules);
+                foreach (var uv in far.uv)
+                {
+                    var cx = uv.x * 8f - 0.5f;
+                    var cy = uv.y * 8f - 0.5f;
+                    Assert.AreEqual(Mathf.Round(cx), cx, 1e-4f, "UV0 on a palette cell centre");
+                    Assert.AreEqual(Mathf.Round(cy), cy, 1e-4f, "UV0 on a palette cell centre");
+                }
+
+                var kinds = far.colors.Select(c => Mathf.RoundToInt(c.g * 255f)).Distinct().ToArray();
+                CollectionAssert.IsSubsetOf(kinds, new[] { HotelAssembler.KindPlain, HotelAssembler.KindPlaster, HotelAssembler.KindShingle, HotelAssembler.KindGlass });
+                Assert.Contains(HotelAssembler.KindGlass, kinds, "window columns on the glass cell");
+                Assert.IsTrue(far.uv.Contains(HotelAssembler.GlassUv));
+            }
+            finally
+            {
+                meshes.Dispose();
+            }
+        }
+
     }
 }
 #endif
