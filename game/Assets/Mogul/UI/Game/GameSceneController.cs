@@ -432,7 +432,12 @@ namespace Mogul.UI.Game
             Overlays?.Clear(); // a new or continued game starts with no overlay (map-overlays spec "The active overlay is not saved")
             if (SaveHub.PendingLoad == null) // a continued game gets its saved identity from the restore
             {
-                game.SetResort(ResortIdentity.NewGame(_app.SaveCatalog.Slugs));
+                // The name chosen on the New game screen, or "New Resort"; the slug made unique among the saved resorts.
+                var name = Mogul.Simulation.Setup.GameSetupChoice.TakeResortName();
+                var taken = _app.SaveCatalog.Slugs;
+                game.SetResort(ResortName.Validate(name) == ResortNameIssue.Ok
+                    ? new ResortIdentity(ResortName.Normalise(name), ResortSlug.MakeUnique(ResortSlug.From(ResortName.Normalise(name)), taken, null))
+                    : ResortIdentity.NewGame(taken));
                 game.UseWeatherSeed(Mogul.Simulation.Weather.WeatherService.NewSeed()); // a new game's own weather (game-play-weather design §2)
             }
 

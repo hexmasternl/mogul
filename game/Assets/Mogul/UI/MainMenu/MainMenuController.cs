@@ -69,7 +69,7 @@ namespace Mogul.UI.MainMenu
 
             _newGameButton = newGame;
             newGame.clicked += OpenNewGame;
-            NewGame = new NewGamePanel(root, GetComponent<IMapCardSource>());
+            NewGame = new NewGamePanel(root, GetComponent<IMapCardSource>(), () => _app.SaveCatalog.Slugs);
             NewGame.Closed += OnNewGameClosed;
             NewGame.StartRequested += StartNewGame;
             continueButton.clicked += ContinueGame;
@@ -179,6 +179,7 @@ namespace Mogul.UI.MainMenu
             SaveHub.PendingLoad = null;
             MapChoice.Pending = setup?.MapId;
             Mogul.Simulation.Setup.GameSetupChoice.Pending = setup?.Game; // null: Career, Normal
+            Mogul.Simulation.Setup.GameSetupChoice.PendingResortName = setup?.ResortName; // null: "New Resort"
             _app.Navigator.LoadGame();
         }
 
@@ -197,6 +198,7 @@ namespace Mogul.UI.MainMenu
             _leaving = true;
             MapChoice.Pending = null; // the save's header names its map
             Mogul.Simulation.Setup.GameSetupChoice.Pending = null; // and the save holds its setup
+            Mogul.Simulation.Setup.GameSetupChoice.PendingResortName = null; // and its resort name
             SaveHub.PendingLoad = latest.Path;
             _app.Navigator.LoadGame();
         }
@@ -251,7 +253,7 @@ namespace Mogul.UI.MainMenu
             if (NewGame != null && NewGame.IsOpen)
             {
                 evt.StopPropagation();
-                NewGame.Close();
+                NewGame.Back(); // a later step goes back to the mode step; the mode step closes
                 return;
             }
 

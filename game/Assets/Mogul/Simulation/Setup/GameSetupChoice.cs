@@ -20,7 +20,25 @@ namespace Mogul.Simulation.Setup
             return setup;
         }
 
+        /// <summary>
+        /// The resort name the next new game starts with (new-game-setup "Resort name on the setup step"); null for the
+        /// default "New Resort". The Game scene gives the new game this name with its slug made unique.
+        /// </summary>
+        public static string PendingResortName { get; set; }
+
+        /// <summary>Returns <see cref="PendingResortName"/> and clears it.</summary>
+        public static string TakeResortName()
+        {
+            var name = PendingResortName;
+            PendingResortName = null;
+            return name;
+        }
+
         /// <summary>Clears the choice (play mode start, no domain reload).</summary>
-        public static void Reset() => Pending = null;
+        public static void Reset()
+        {
+            Pending = null;
+            PendingResortName = null;
+        }
     }
 }
