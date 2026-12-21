@@ -1,0 +1,10 @@
+Triangles of Detachable_Eight_BaseTerminal against the detachable-terminal budget (look-and-feel §5)
+  LOD0  Detachable_Eight_BaseTerminal_LOD0          8,806
+  LOD0  Detachable_Eight_BaseTerminal_Sign_LOD0         4
+  LOD0  Detachable_Eight_BaseTerminal_SnowCap_LOD0    1,632
+  LOD0  Detachable_Eight_Bullwheel_LOD0             1,024
+  LOD1  Detachable_Eight_BaseTerminal_LOD1          1,118
+  LOD1  Detachable_Eight_BaseTerminal_SnowCap_LOD1      236
+  LOD1  Detachable_Eight_Bullwheel_LOD1               104
+LOD0 total 11,466 / 18,000  within budget (64 %)
+LOD1 total 1,458 / 5,400  within budget (27 %)

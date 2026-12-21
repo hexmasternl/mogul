@@ -3,7 +3,7 @@
 
 Headless (regenerates detachable_lifts.blend, report.txt and the FBX files in Content/Models/Lifts/Detachable):
     blender -b --factory-startup --python art/blender/lifts/detachable/build_detachable.py
-        [-- --no-bake --no-export --no-save --review [Quad Six Eight] --types Quad,Six]
+        [-- --no-bake --no-export --no-save --review [Quad Six Eight] --old <previous kit .blend> --types Quad,Six]
 
 `--types` builds (and exports) only those types plus the shared parts, to keep one run under the time limit; the
 blend is only saved when every type is built. Parts are empties Detachable_{Type}_{Part} (Detachable_Tower_
@@ -392,6 +392,10 @@ def load_old(path=BLEND):
     with bpy.data.libraries.load(path, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n in wanted]
     col = _collection("DetachableOld")
+    for img in bpy.data.images:          # the old palette material points at the palette by a relative path
+        if img.source == "FILE" and "palette" in img.name.lower():
+            img.filepath = mb.PALETTE_PNG
+            img.reload()
     out = {}
     for ob in dst.objects:
         if ob is None:
@@ -443,10 +447,10 @@ def line_review_root(kind):
     return root, made
 
 
-def review_all(kinds=None):
+def review_all(kinds=None, old_blend=BLEND):
     import review_kit
     area = os.path.join("lifts", "detachable")
-    old = load_old()
+    old = load_old(old_blend)
     out = {}
     for kind in kinds or k.TYPES:
         for terminal in TERMINALS:
@@ -609,7 +613,7 @@ def main():
     print("REPORT\n" + rep)
     if "--review" in a:
         rk = list(dict.fromkeys(x for x in a if x in k.TYPES and a[a.index(x) - 1] != "--types"))
-        print("REVIEW", review_all(rk or kinds))
+        print("REVIEW", review_all(rk or kinds, a[a.index("--old") + 1] if "--old" in a else BLEND))
     if "--cover-check" in a:
         print("COVER", render_cover_check())
     if "--no-export" not in a:
