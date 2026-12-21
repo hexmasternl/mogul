@@ -31,7 +31,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded, "Game scene with the base map");
             yield return null;
         }
@@ -147,7 +147,7 @@ namespace Mogul.Tests
             yield return NewGame();
             var first = Snapshot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded, "second game");
             var second = Snapshot();
             Assert.That(second.trees, Is.EqualTo(first.trees));

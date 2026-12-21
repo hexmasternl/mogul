@@ -27,7 +27,7 @@ namespace Mogul.Tests
         {
             Boot(catalog: new FileSaveCatalog());
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
             Assert.AreEqual(ResortRenameResult.Renamed, Game.Rename("Alpenrose", Array.Empty<string>()));
             yield return WaitForSaves();

@@ -55,7 +55,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"), touch: true);
+            ClickNewGame(touch: true);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current != null, "Game scene with the HUD");
             yield return null;

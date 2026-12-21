@@ -41,7 +41,7 @@ namespace Mogul.Tests
             }
 
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
             yield return WaitFor(() => View != null, "the slope view");
             SimulationRunner.Current.GameSpeed = 0f;

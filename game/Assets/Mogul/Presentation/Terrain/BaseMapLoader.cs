@@ -22,6 +22,8 @@ namespace Mogul.Presentation.Terrain
         [SerializeField] private MapCatalogue _catalogue;
 
         private MapEntry _entry;
+        private bool _entryGiven;
+        private bool _choiceApplied;
 
         [Header("Terrain quality")]
         [SerializeField] private float _treeDistance = 5000f;
@@ -69,6 +71,7 @@ namespace Mogul.Presentation.Terrain
             set
             {
                 _entry = value;
+                _entryGiven = value != null;
                 if (value != null && value.Map != null)
                 {
                     _map = value.Map;
@@ -113,10 +116,70 @@ namespace Mogul.Presentation.Terrain
         /// <summary>Altitude (m) at a world position, from the height field.</summary>
         public float AltitudeAt(Vector3 world) => Heights.AltitudeAt(world.x, world.z);
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => MapChoice.Reset();
+
         private void Awake() => Load();
+
+        /// <summary>
+        /// Picks the map this game is played on (game-play-map-selection design §6–7), once, before it loads: a continued
+        /// game uses the map its save's header names (<see cref="Mogul.Simulation.Saving.SaveHub.PendingLoad"/>), a new
+        /// game the one chosen on the New game screen (<see cref="MapChoice.Pending"/>, default the base map). An entry
+        /// set on the loader by code wins over both. A save whose map is not in the catalogue loads the default map
+        /// here; the save service then refuses the save with "This save's map is not available".
+        /// </summary>
+        private void ApplyChoice()
+        {
+            if (_choiceApplied)
+            {
+                return;
+            }
+
+            _choiceApplied = true;
+            var pendingSave = Mogul.Simulation.Saving.SaveHub.PendingLoad;
+            var chosen = MapChoice.Take(); // a choice is for one game only, even when a save overrides it
+            if (_entryGiven || _catalogue == null)
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(pendingSave))
+            {
+                var savedId = Mogul.Presentation.Saving.SaveService.MapIdOf(pendingSave);
+                var saved = savedId != null ? _catalogue.Find(savedId) : null;
+                if (saved != null)
+                {
+                    Entry = saved;
+                }
+
+                return;
+            }
+
+            if (chosen == null)
+            {
+                return; // no choice made: the scene's own map (the base map)
+            }
+
+            var entry = _catalogue.Resolve(chosen);
+            if (entry == null)
+            {
+                UnityEngine.Debug.LogWarning($"BaseMapLoader: no catalogue map '{chosen}'; starting on the default map.", this);
+                entry = _catalogue.Default;
+            }
+
+            if (entry != null)
+            {
+                Entry = entry;
+            }
+        }
 
         public void Load()
         {
+            if (!IsLoaded)
+            {
+                ApplyChoice();
+            }
+
             if (_map == null && Entry != null)
             {
                 _map = Entry.Map;

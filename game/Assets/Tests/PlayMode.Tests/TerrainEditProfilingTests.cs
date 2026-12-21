@@ -29,7 +29,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => CoverRemovalTests.Loader is { IsLoaded: true } && SimulationRunner.Current?.Session != null, "Game scene");
             yield return null;
             var session = SimulationRunner.Current.Session;

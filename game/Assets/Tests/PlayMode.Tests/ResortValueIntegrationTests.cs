@@ -59,7 +59,7 @@ namespace Mogul.Tests
         {
             Boot(catalog: new FileSaveCatalog());
             yield return LoadMainMenu();
-            Click(Q("new-game"), touch);
+            ClickNewGame(touch);
             yield return WaitForGameScene();
 
             Assert.AreEqual(20.0, Value.Reputation.Value, "a new game starts at 20");

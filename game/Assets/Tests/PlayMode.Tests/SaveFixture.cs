@@ -23,7 +23,7 @@ namespace Mogul.Tests
         {
             Boot(hasSave: hasSave);
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
         }
 

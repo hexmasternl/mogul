@@ -73,7 +73,7 @@ namespace Mogul.Tests
         {
             Boot(catalog: catalog);
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }
                                        && Hud != null && GameUi.Game != null, "Game scene with a session");

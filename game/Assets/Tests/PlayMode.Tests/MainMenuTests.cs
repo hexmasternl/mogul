@@ -30,7 +30,7 @@ namespace Mogul.Tests
             Boot();
             yield return LoadMainMenu();
 
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && GameUi != null, "Game scene");
             Assert.IsNull(Menu, "main menu should no longer be shown");
             yield return null;
@@ -110,7 +110,7 @@ namespace Mogul.Tests
             Click(Menu.SettingsPanel.Root.Q<Button>("close"), touch: true);
             Assert.IsFalse(Menu.SettingsPanel.IsOpen);
 
-            Click(Q("new-game"), touch: true);
+            ClickNewGame(touch: true);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene, "Game scene");
         }
 
@@ -129,7 +129,7 @@ namespace Mogul.Tests
             AssertHitTargets(Menu.Root);
 
             Click(Menu.SettingsPanel.Root.Q<Button>("close"));
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => GameUi != null, "Game scene");
             yield return Frames(2);
             AssertHitTargets(GameUi.Root);

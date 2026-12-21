@@ -40,7 +40,7 @@ namespace Mogul.Tests
             // 1. A new game, renamed.
             Boot(catalog: new FileSaveCatalog());
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
             Assert.AreEqual(ResortRenameResult.Renamed, Game.Rename("Alpenrose", App.SaveCatalog.Slugs));
             yield return WaitForSaves();

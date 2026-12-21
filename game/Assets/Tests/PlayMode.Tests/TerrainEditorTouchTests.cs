@@ -72,7 +72,7 @@ namespace Mogul.Tests
             _touch = InputSystem.AddDevice<Touchscreen>();
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"), touch: true);
+            ClickNewGame(touch: true);
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene
                                        && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }
                                        && Hud != null && Hud.BuildMenu != null && SimulationRunner.Current?.Session != null, "Game scene");

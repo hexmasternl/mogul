@@ -223,6 +223,23 @@ namespace Mogul.Tests
         }
 
         /// <summary>
+        /// Starts a new game the way the player does (game-play-map-selection): New game on the main menu opens the New game
+        /// screen, then Start on it, on the base map unless <paramref name="mapId"/> picks another catalogue map. Start is
+        /// confirmed through the screen's API, because the just-opened screen has no layout yet for a pointer click.
+        /// </summary>
+        protected static void ClickNewGame(bool touch = false, string mapId = null)
+        {
+            Click(Q("new-game"), touch);
+            Assert.IsTrue(Menu.NewGame.IsOpen, "New game opens the New game screen");
+            if (mapId != null)
+            {
+                Assert.IsTrue(Menu.NewGame.Maps.Select(mapId), "a card for " + mapId);
+            }
+
+            Menu.NewGame.Confirm();
+        }
+
+        /// <summary>
         /// Leaves the game the way the player does (game-ui-hud-updates): the Home button, then Main menu in its
         /// "Return to the main menu?" dialog, which saves and then leaves.
         /// </summary>

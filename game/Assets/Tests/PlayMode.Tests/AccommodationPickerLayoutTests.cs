@@ -48,7 +48,7 @@ namespace Mogul.Tests
             Boot();
             _texture = UseScreenSize(1280, 720);
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }
                                        && Hud != null && Hud.BuildMenu != null && Tool != null, "Game scene with the HUD");
             yield return Frames(2);

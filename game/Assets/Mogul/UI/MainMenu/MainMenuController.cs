@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Mogul.Simulation.Saving;
+using Mogul.Simulation.Terrain;
 using Mogul.UI.Saving;
 using Mogul.UI.Settings;
 using Mogul.UI.Shell;
@@ -12,7 +13,11 @@ namespace Mogul.UI.MainMenu
     /// The title screen: MOGUL title and the actions New game, Continue, Achievements, Settings and Quit, centred on a panel
     /// over the layered, slowly moving background, with the game version in the bottom-right corner.
     /// Continue is disabled with a reason until a save exists; Quit is absent where apps do not quit.
-    /// Up/Down move focus between enabled actions; Enter activates; Escape closes settings or the Achievements panel.
+    /// New game opens the New game screen (<see cref="NewGamePanel"/>); its Start hands the chosen map to the Game scene
+    /// through <see cref="MapChoice.Pending"/>. The map cards come from an <see cref="IMapCardSource"/> on this object
+    /// (the scene's <c>MapCardSource</c>, which holds the map catalogue).
+    /// Up/Down move focus between enabled actions; Enter activates; Escape closes settings, the Achievements panel or
+    /// the New game screen.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     [DefaultExecutionOrder(-1000)] // attach the shared panel before UIDocument enables
@@ -28,6 +33,7 @@ namespace Mogul.UI.MainMenu
         private VisualElement _actions;
         private Button _settingsButton;
         private Button _achievementsButton;
+        private Button _newGameButton;
         private VisualElement _mainMenu;
         private bool _leaving;
 
@@ -37,6 +43,9 @@ namespace Mogul.UI.MainMenu
 
         /// <summary>The Achievements panel (game-play-achievements design §9).</summary>
         public AchievementsPanel Achievements { get; private set; }
+
+        /// <summary>The New game screen (game-play-map-selection design §8).</summary>
+        public NewGamePanel NewGame { get; private set; }
 
         private void Awake()
         {
@@ -58,7 +67,11 @@ namespace Mogul.UI.MainMenu
             _mainMenu = root.Q("main-menu");
             var quit = root.Q<Button>("quit");
 
-            newGame.clicked += StartNewGame;
+            _newGameButton = newGame;
+            newGame.clicked += OpenNewGame;
+            NewGame = new NewGamePanel(root, GetComponent<IMapCardSource>());
+            NewGame.Closed += OnNewGameClosed;
+            NewGame.StartRequested += StartNewGame;
             continueButton.clicked += ContinueGame;
             Message = new MessagePanel(root.Q("message-panel-instance"));
 
@@ -125,9 +138,37 @@ namespace Mogul.UI.MainMenu
                 Achievements.Closed -= OnAchievementsClosed; // the menu is gone; only stop following the profile
                 Achievements.Close();
             }
+
+            if (NewGame != null)
+            {
+                NewGame.Closed -= OnNewGameClosed;
+                NewGame.StartRequested -= StartNewGame;
+                NewGame.Close();
+            }
         }
 
-        private void StartNewGame()
+        /// <summary>New game opens the New game screen over the menu (spec map-selection); nothing starts yet.</summary>
+        private void OpenNewGame()
+        {
+            if (_leaving)
+            {
+                return;
+            }
+
+            SetActionsFocusable(false);
+            _mainMenu.style.display = DisplayStyle.None;
+            NewGame.Open();
+        }
+
+        private void OnNewGameClosed()
+        {
+            _mainMenu.style.display = DisplayStyle.Flex;
+            SetActionsFocusable(true);
+            _newGameButton.Focus();
+        }
+
+        /// <summary>Start on the New game screen: the Game scene starts a new game on the chosen map.</summary>
+        private void StartNewGame(NewGameSetup setup)
         {
             if (_leaving)
             {
@@ -136,6 +177,7 @@ namespace Mogul.UI.MainMenu
 
             _leaving = true;
             SaveHub.PendingLoad = null;
+            MapChoice.Pending = setup?.MapId;
             _app.Navigator.LoadGame();
         }
 
@@ -152,6 +194,7 @@ namespace Mogul.UI.MainMenu
             }
 
             _leaving = true;
+            MapChoice.Pending = null; // the save's header names its map
             SaveHub.PendingLoad = latest.Path;
             _app.Navigator.LoadGame();
         }
@@ -203,6 +246,13 @@ namespace Mogul.UI.MainMenu
 
         private void OnNavigationCancel(NavigationCancelEvent evt)
         {
+            if (NewGame != null && NewGame.IsOpen)
+            {
+                evt.StopPropagation();
+                NewGame.Close();
+                return;
+            }
+
             if (Achievements != null && Achievements.IsOpen)
             {
                 evt.StopPropagation();

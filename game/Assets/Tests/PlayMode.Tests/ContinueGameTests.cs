@@ -31,7 +31,7 @@ namespace Mogul.Tests
         private IEnumerator NewGameWithTheSaveFolder()
         {
             yield return MainMenuWithTheSaveFolder();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitForGameScene();
         }
 

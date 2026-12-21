@@ -25,7 +25,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && CameraRig.Current != null, "Game scene with the camera rig");
             yield return null;
@@ -76,7 +76,7 @@ namespace Mogul.Tests
             Assert.That(PlayArea.Current, Is.Null, "leaving the game clears the play area");
             Assert.That(CameraControls.Current, Is.Null, "and the camera controls");
             yield return null;
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && Loader != null && Loader.IsLoaded
                                        && CameraRig.Current != null && PlayArea.Current != null, "the second game");
             Assert.That(PlayArea.Current.Revealed.Count, Is.EqualTo(1));

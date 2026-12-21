@@ -21,7 +21,7 @@ namespace Mogul.Tests
         {
             Boot();
             yield return LoadMainMenu();
-            Click(Q("new-game"));
+            ClickNewGame();
             yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneNavigator.GameScene && SnowPresenter.Current != null &&
                                        Object.FindAnyObjectByType<BaseMapLoader>() is { IsLoaded: true }, "Game scene with snow");
             yield return null;
