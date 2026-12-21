@@ -86,6 +86,38 @@ namespace Mogul.Tests
             Object.Destroy(texture);
         }
 
+        // ---- 5.2: an unlock survives a restart (stands in for the development build check) ----
+
+        [UnityTest]
+        public IEnumerator FirstLift_StaysUnlockedAfterARestart()
+        {
+            var first = Boot();
+            var texture = UseScreenSize(1920, 1080);
+            yield return LoadMainMenu();
+            yield return Frames(2);
+
+            // The first lift is built: the game's evaluation unlocks first-lift in the player's profile on disk.
+            var context = new AchievementContext { Lifts = kind => kind == AchievementLiftKind.Any ? 1 : 0 };
+            var system = new AchievementSystem(AchievementCatalogue.All, context);
+            system.Attach(first.Achievements);
+            Assert.IsTrue(first.Achievements.IsUnlocked(AchievementCatalogue.FirstLiftId));
+            Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(SettingsDirectory, AchievementStore.FileName)), "written to disk");
+            Object.Destroy(texture);
+
+            // Restart: a new app root reads the profile from the same settings folder.
+            var second = Boot();
+            Assert.AreNotSame(first, second);
+            texture = UseScreenSize(1920, 1080);
+            yield return OpenFromTheMenu();
+
+            var row = Panel.RowOf(AchievementCatalogue.FirstLiftId);
+            Assert.IsTrue(row.IsUnlocked, "first-lift is still unlocked after the restart");
+            Assert.AreEqual(AchievementsPanel.UnlockedText, row.StateText.text);
+            Assert.IsNull(row.LockIcon);
+            Assert.AreEqual("1 / 24 unlocked", Panel.CountLabel.text);
+            Object.Destroy(texture);
+        }
+
         // ---- 4.3 layout and input ----
 
         [UnityTest]
