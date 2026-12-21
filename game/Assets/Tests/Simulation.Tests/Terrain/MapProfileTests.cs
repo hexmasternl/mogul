@@ -1,4 +1,6 @@
+using Mogul.Presentation.Terrain;
 using Mogul.Simulation.Terrain;
+using Mogul.Simulation.Terrain.Generation;
 using Mogul.Simulation.Weather;
 using NUnit.Framework;
 
@@ -74,6 +76,41 @@ namespace Mogul.Tests.Terrain
             Assert.IsTrue(MapProfile.Base.SameAs(MapProfile.Base));
             Assert.IsFalse(a.SameAs(MapProfile.Base));
             Assert.IsTrue(MapProfile.Base.Clone().SameAs(MapProfile.Base));
+        }
+
+        [Test]
+        public void SettingsCarryTheBaseProfileAndCloneIt()
+        {
+            var settings = new BaseMapSettings();
+            Assert.IsTrue(settings.Profile.SameAs(MapProfile.Base), "new settings default to the base profile");
+
+            var copy = settings.Clone();
+            copy.Profile.Treeline = 1900f;
+            Assert.AreEqual(2200f, settings.Profile.Treeline, "Clone copies the profile");
+        }
+
+        [Test]
+        public void TheBaseProfileLeavesTheSettingsHashAsItWas()
+        {
+            var settings = new BaseMapSettings();
+            var baseHash = BaseMapSettingsAsset.Hash(settings);
+            settings.Profile = null;
+            Assert.AreEqual(baseHash, BaseMapSettingsAsset.Hash(settings), "the base profile is not hashed");
+
+            settings.Profile = MapProfile.Base;
+            settings.Profile.Treeline = 1900f;
+            Assert.AreNotEqual(baseHash, BaseMapSettingsAsset.Hash(settings), "any other profile is part of the hash");
+        }
+
+        [Test]
+        public void TheSteepnessMixRuleHoldsForTheBaseProfileOnly()
+        {
+            var settings = new BaseMapSettings();
+            Assert.IsTrue(new MapRegions(settings).Profile.SameAs(MapProfile.Base));
+
+            settings.Profile = MapProfile.Base;
+            settings.Profile.Summit = 2400f;
+            Assert.IsFalse(settings.Profile.SameAs(MapProfile.Base), "another profile skips the base steepness mix");
         }
     }
 }

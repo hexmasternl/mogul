@@ -237,7 +237,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var branched = false;
             for (var attempt = 0; attempt < 16 && !branched; attempt++)
             {
-                var branchSite = Pick(candidates, c => c.Altitude >= 1650f && c.Altitude <= 2150f && c.Steepness <= 10f && c.RoadDistance >= 60f && c.RoadDistance <= 350f && c.Clear
+                var branchSite = Pick(candidates, c => c.Altitude >= s.Profile.Treeline - 550f && c.Altitude <= s.Profile.Treeline - 50f && c.Steepness <= 10f && c.RoadDistance >= 60f && c.RoadDistance <= 350f && c.Clear
                          && math.abs(c.Altitude - c.RoadAltitude) <= c.RoadDistance * 0.07f
                          && !tried.Exists(t => math.distance(t.Position, c.Position) < 80f),
                     c => c.Score, map.Shacks, 300f);
@@ -295,7 +295,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var pathSites = new List<float2>();
             for (var i = 0; i < 2; i++)
             {
-                var site = Pick(candidates, c => c.Altitude >= 1450f && c.Altitude <= 2200f && c.Steepness <= 7f && c.RoadDistance >= 80f && c.Clear,
+                var site = Pick(candidates, c => c.Altitude >= s.Profile.ValleyFloor + 250f && c.Altitude <= s.Profile.Treeline && c.Steepness <= 7f && c.RoadDistance >= 80f && c.Clear,
                     c => c.Score, map.Shacks, 400f);
                 if (site.HasValue)
                 {
@@ -304,7 +304,7 @@ namespace Mogul.Simulation.Terrain.Generation
                 }
             }
 
-            var viewpoint = Pick(candidates, c => c.Altitude >= 2350f && c.Steepness <= 22f && c.Cliff < 0.3f && c.RoadDistance >= 40f && math.distance(c.Position, roadEnd) <= 700f,
+            var viewpoint = Pick(candidates, c => c.Altitude >= s.Profile.Treeline + 150f && c.Steepness <= 22f && c.Cliff < 0.3f && c.RoadDistance >= 40f && math.distance(c.Position, roadEnd) <= 700f,
                 c => c.Altitude, map.Shacks, 0f);
 
             LevelPads(map, RoadLock(map)); // fresh lock: the branch is road too
@@ -403,7 +403,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var yaw = math.lengthsq(fall) > 0f ? math.degrees(math.atan2(fall.x, fall.y)) : 0f;
             map.Shacks.Add(new ShackPlacement
             {
-                Kind = altitude < 1800f ? ShackKind.HayBarn : ShackKind.MountainHut,
+                Kind = altitude < map.Settings.Profile.Treeline - 400f ? ShackKind.HayBarn : ShackKind.MountainHut,
                 Position = position,
                 Altitude = altitude,
                 RotationDegrees = yaw,

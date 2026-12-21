@@ -234,8 +234,8 @@ namespace Mogul.Editor.Maps
             return first + (int)(hash % (uint)count);
         }
 
-        /// <summary>The altitude profile a generated map is written over (the base map's until the settings carry one, task 1.3).</summary>
-        private static MapProfile ProfileOf(GeneratedMap map) => MapProfile.Base;
+        /// <summary>The altitude profile a generated map is written over: its settings' profile.</summary>
+        private static MapProfile ProfileOf(GeneratedMap map) => map.Settings.Profile;
 
         private static TreeInstance Instance(HeightField field, MapProfile profile, Vector3 origin, float2 position, int prototype, float scale, float yawDegrees)
         {

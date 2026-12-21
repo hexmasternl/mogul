@@ -10,9 +10,6 @@ namespace Mogul.Simulation.Terrain.Generation
     /// </summary>
     public static class BackdropBuilder
     {
-        /// <summary>The base map's profile until the settings carry one (game-play-map-selection 1.3).</summary>
-        private static readonly MapProfile Profile = MapProfile.Base;
-
         /// <summary>Vertices per ring: the inner ring follows the map edge every 16 m.</summary>
         public const int Segments = 1024;
 
@@ -42,7 +39,7 @@ namespace Mogul.Simulation.Terrain.Generation
 
                 // The inner ring: on the map's square edge, just inside it and just under the terrain.
                 var edge = centre + dir * ((half - EdgeTuck) / math.cmax(math.abs(dir)));
-                var edgeY = field.AltitudeAt(edge.x, edge.y) - Profile.ValleyFloor - EdgeTuck;
+                var edgeY = field.AltitudeAt(edge.x, edge.y) - settings.Profile.ValleyFloor - EdgeTuck;
                 vertices[s * rings] = new float3(edge.x, edgeY, edge.y);
 
                 for (var r = 1; r < rings; r++)

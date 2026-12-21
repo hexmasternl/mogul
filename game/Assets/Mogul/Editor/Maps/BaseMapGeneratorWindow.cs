@@ -145,7 +145,7 @@ namespace Mogul.Editor.Maps
             var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[SmallCover] {at:P0} {label}"));
             var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.DefinitionPath);
             var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPath);
-            var problem = !System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes(MapProfile.Base)) ? "the regenerated heights differ"
+            var problem = !System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes(map.Settings.Profile)) ? "the regenerated heights differ"
                 : SameCover(definition.BuildCover(), map) ?? null;
             if (problem != null)
             {
@@ -157,6 +157,73 @@ namespace Mogul.Editor.Maps
             BaseMapWriter.WriteSmallCover(map, definition);
             AssetDatabase.SaveAssets();
             Debug.Log($"[SmallCover] {map.SmallCover.Count} items written; trees ({map.Trees.Count}) and rocks ({map.Rocks.Count}) unchanged");
+        }
+
+        /// <summary>
+        /// Batch mode (game-play-map-selection 1.3): regenerates the map from BaseMapSettings.asset at 2 m in memory and
+        /// checks it against the committed files without writing anything: the heights byte for byte (CRC32 logged), the
+        /// trees and rocks of the tiles, the shacks, the small-cover count, the settings hash and the audit. Exits with 1
+        /// when anything differs or the audit fails.
+        /// </summary>
+        public static void VerifyCommittedFromCommandLine()
+        {
+            var asset = BaseMapWriter.LoadOrCreateSettings();
+            var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
+            settings.Spacing = 2f;
+            var watch = Stopwatch.StartNew();
+            var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[VerifyMap] {at:P0} {label} ({watch.Elapsed.TotalSeconds:F0} s)"));
+            var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.DefinitionPath);
+            var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPath);
+            var regenerated = map.Heights.ToBytes(map.Settings.Profile);
+            var committedCrc = Mogul.Simulation.Saving.Crc32.Compute(committed);
+            var regeneratedCrc = Mogul.Simulation.Saving.Crc32.Compute(regenerated);
+            Debug.Log($"[VerifyMap] profile {map.Settings.Profile}; BaseHeights.bytes CRC32 committed {committedCrc:x8}, regenerated {regeneratedCrc:x8}");
+            var report = MapAudit.Run(map);
+            Debug.Log("[VerifyMap] " + report);
+            var committedCover = definition.BuildCover();
+            var problems = new System.Collections.Generic.List<string>();
+            if (!System.Linq.Enumerable.SequenceEqual(committed, regenerated))
+            {
+                problems.Add("the regenerated heights differ from BaseHeights.bytes");
+            }
+
+            var cover = SameCover(committedCover, map);
+            if (cover != null)
+            {
+                problems.Add(cover);
+            }
+
+            if (committedCover.Shacks.Count != map.Shacks.Count
+                || !System.Linq.Enumerable.All(map.Shacks, s => committedCover.Shacks.Exists(c => math.distance(c.Position, s.Position) < 0.05f && c.Kind == s.Kind)))
+            {
+                problems.Add($"the shacks differ ({committedCover.Shacks.Count} committed, {map.Shacks.Count} generated)");
+            }
+
+            var smallCover = definition.LoadSmallCover().Count;
+            if (smallCover != map.SmallCover.Count)
+            {
+                problems.Add($"the small cover differs ({smallCover} committed, {map.SmallCover.Count} generated)");
+            }
+
+            if (definition.SettingsHash != BaseMapSettingsAsset.Hash(asset.Settings))
+            {
+                problems.Add($"the settings hash differs ({definition.SettingsHash} committed, {BaseMapSettingsAsset.Hash(asset.Settings)} now)");
+            }
+
+            if (!report.Passed)
+            {
+                problems.Add("the audit fails");
+            }
+
+            if (problems.Count > 0)
+            {
+                Debug.LogError("[VerifyMap] FAILED: " + string.Join("; ", problems));
+                EditorApplication.Exit(1);
+                return;
+            }
+
+            Debug.Log($"[VerifyMap] OK: heights identical (CRC32 {regeneratedCrc:x8}), {map.Trees.Count} trees, {map.Rocks.Count} rocks, "
+                      + $"{map.Shacks.Count} shacks, {map.SmallCover.Count} small cover items unchanged, audit passes ({watch.Elapsed.TotalSeconds:F0} s)");
         }
 
         /// <summary>Null when the committed cover holds the same trees and rocks as the map (positions within 5 cm), else why not.</summary>
@@ -193,7 +260,7 @@ namespace Mogul.Editor.Maps
             settings.Spacing = 2f;
             var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[SnowMask] {at:P0} {label}"));
             var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPath);
-            if (!System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes(MapProfile.Base)))
+            if (!System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes(map.Settings.Profile)))
             {
                 Debug.LogError("[SnowMask] The regenerated heights differ from BaseHeights.bytes; nothing was written.");
                 EditorApplication.Exit(1);
@@ -324,7 +391,7 @@ namespace Mogul.Editor.Maps
             var texture = new Texture2D(pixels, pixels, TextureFormat.RGB24, false);
             var scale = field.WidthMetres / pixels;
             var light = math.normalize(new float3(-1f, 1.4f, -0.6f));
-            var valleyFloor = MapProfile.Base.ValleyFloor; // the settings carry no profile yet (task 1.3)
+            var valleyFloor = map.Settings.Profile.ValleyFloor;
             var colours = new Color[pixels * pixels];
             for (var py = 0; py < pixels; py++)
             {

@@ -29,18 +29,17 @@ namespace Mogul.Presentation.Terrain
         public const float TileSize = MapAltitude.MapSize / TilesPerSide;
 
         /// <summary>
-        /// The altitude profile of this map (game-play-map-selection design §1). The base map's until the generator
-        /// settings carry one (task 1.3).
+        /// The altitude profile of this map (game-play-map-selection design §1), from its generator settings; the base
+        /// map's when the map has no settings asset.
         /// </summary>
-        public MapProfile Profile => _profile ??= MapProfile.Base;
-
-        [NonSerialized] private MapProfile _profile;
+        public MapProfile Profile => Settings != null && Settings.Settings?.Profile != null ? Settings.Settings.Profile : MapProfile.Base;
 
         /// <summary>World Y of the bottom of every tile (the profile's lowest stored altitude), and the height range they cover.</summary>
         public float TileBaseY => TileBaseYOf(Profile);
 
         /// <summary>World Y of the bottom of every tile of a map with <paramref name="profile"/>.</summary>
         public static float TileBaseYOf(MapProfile profile) => profile.ToWorldY(profile.StoredMin);
+
         public float TileHeight => Profile.StoredRange;
 
         [Header("Generation")]

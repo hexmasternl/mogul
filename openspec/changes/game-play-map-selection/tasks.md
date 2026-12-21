@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add `MapProfile` and `ClimatePreset` in `Mogul.Simulation.Terrain` with `MapProfile.Base` holding today's values (valley 1,200, treeline 2,200, summit band 2,600, summit 2,800, stored 1,150–2,850, weather heights 1,200 / 1,800 / 2,400 / 2,800, neutral climate); verify with an EditMode test that `MapProfile.Base` equals the old `MapAltitude` constants.
 - [x] 1.2 Give `GameSession` the profile of its map and replace every use of `MapAltitude.ValleyFloor`, `Treeline`, `SummitBand`, `Summit`, `StoredMin`, `StoredMax` and `ToWorldY` with the session's or a passed-in profile (design §1); keep `MapSize` and `SteepnessBaseline` as constants; verify the project compiles with the removed constants and the whole EditMode and PlayMode suites pass.
-- [ ] 1.3 Make `BaseMapGenerator`, `BaseMapSettings`, `LandformPasses`, `CoverPasses` and `MapAudit` take the profile from the settings (design §4), with the base map's steepness-mix rule kept for `base` only; verify regenerating the base map gives byte-identical `BaseHeights.bytes` (same CRC32) and the same objects, and `MapAudit` still passes.
+- [x] 1.3 Make `BaseMapGenerator`, `BaseMapSettings`, `LandformPasses`, `CoverPasses` and `MapAudit` take the profile from the settings (design §4), with the base map's steepness-mix rule kept for `base` only; verify regenerating the base map gives byte-identical `BaseHeights.bytes` (same CRC32) and the same objects, and `MapAudit` still passes.
 - [ ] 1.4 Make `WeatherPhysics` and `WeatherService` take the climate preset and `WeatherHeights` from the profile (design §5); add tests for the spec scenarios "Climate preset applied" and "Base map weather unchanged" (same weather for a fixed seed as before the change).
 
 ## 2. Map catalogue
