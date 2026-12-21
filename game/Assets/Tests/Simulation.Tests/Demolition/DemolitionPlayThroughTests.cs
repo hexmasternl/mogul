@@ -17,6 +17,22 @@ namespace Mogul.Tests.Demolition
     /// </summary>
     public sealed class DemolitionPlayThroughTests
     {
+        /// <summary>Sets the terrain within <paramref name="radius"/> m of <paramref name="centre"/> to the height there.</summary>
+        private static void LevelTerrace(Mogul.Simulation.Terrain.HeightField field, float2 centre, float radius)
+        {
+            var height = field.AltitudeAt(centre.x, centre.y);
+            for (var z = 0; z < field.SizeZ; z++)
+            {
+                for (var x = 0; x < field.SizeX; x++)
+                {
+                    if (math.distance(new float2(x * field.Spacing, z * field.Spacing), centre) <= radius)
+                    {
+                        field[x, z] = height;
+                    }
+                }
+            }
+        }
+
         [Test]
         public void DemolishSlope_MoveHotel_DemolishTowLiftWithRiders_SaveAndLoad()
         {
@@ -43,8 +59,12 @@ namespace Mogul.Tests.Demolition
             // 2. Move the hotel: the balance goes down by exactly the shown price; the guests keep their rooms.
             session.BalanceTaler = 50_000_000; // a hotel move costs a quarter of Tl 4,000,000, more than the rich world holds
             Assert.IsTrue(session.TryGetSpot(hotelRef, out var from, out _, out _), "the hotel has a spot");
+            // Since game-play-hotel-build-tool a moved hotel is checked with its real footprint and the hotel placement
+            // rules (at most 5° and 1.5 m height difference). The rich world is one 10° slope, so level a terrace there.
             var to = from + new float2(-80f, 40f);
+            LevelTerrace(session.Field, to, 90f);
             var moveQuote = session.QuoteMove(hotelRef, to, 90f);
+
             Assert.IsNull(moveQuote.Issue, "the new spot is allowed");
             before = session.BalanceTaler;
             var moveResult = session.Move(hotelRef, to, 90f, moveQuote.Price);
