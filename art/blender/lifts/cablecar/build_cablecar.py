@@ -179,8 +179,19 @@ def build_all(bake=True):
     show(0)
 
 
+def kit_objects():
+    """The kit collection's objects, walked through `objects` and `children` (Collection.all_objects keeps a cache that
+    crashes Blender 5.2 once the review has appended the old kit and removed its copies)."""
+    out, todo = [], [bpy.data.collections[COLLECTION]]
+    while todo:
+        c = todo.pop()
+        out += list(c.objects)
+        todo += list(c.children)
+    return out
+
+
 def show(lod, heavy=False):
-    for o in bpy.data.collections[COLLECTION].all_objects:
+    for o in kit_objects():
         if o.type == "MESH" and "_LOD" in o.name:
             hidden = mb.lod_of(o.name) != lod or (not heavy and "_SnowCap_" in o.name)
             o.hide_set(hidden)
@@ -238,7 +249,7 @@ def track_gap(pts):
 
 def materials():
     names = set()
-    for o in bpy.data.collections[COLLECTION].all_objects:
+    for o in kit_objects():
         if o.type == "MESH":
             names |= {m.name for m in o.data.materials if m}
     return sorted(names)
@@ -357,10 +368,10 @@ def report():
     lines.append("")
     mats = materials()
     check(all(n.startswith("MogulDetail") or n == k.COVER_MATERIAL for n in mats), f"materials {', '.join(mats)}")
-    missing = [o.name for o in bpy.data.collections[COLLECTION].all_objects if o.type == "MESH"
+    missing = [o.name for o in kit_objects() if o.type == "MESH"
                and (o.data.uv_layers.get(mb.DETAIL_UV) is None or o.data.color_attributes.get(mb.AO_COLOUR) is None)]
     check(not missing, f"Detail UV and AO colour on every mesh{' MISSING ' + ', '.join(missing[:6]) if missing else ''}")
-    lit = sum(1 for o in bpy.data.collections[COLLECTION].all_objects if o.type == "MESH"
+    lit = sum(1 for o in kit_objects() if o.type == "MESH"
               and o.data.attributes.get(dk.NIGHT_KIND_LAYER) is not None
               and any(a.value for a in o.data.attributes[dk.NIGHT_KIND_LAYER].data))
     check(lit == 0, f"{lit} objects tagged for night lights (stations, towers and cabins stay dark)")
@@ -413,7 +424,8 @@ def _group(name, pieces, col, location):
     for i, (src, off) in enumerate(pieces):
         if src is None:
             continue
-        made.append(_copy(src, root, col, f"{name}_{i}_LOD{mb.lod_of(src.name.split('.')[0])}", off))
+        cap = "_SnowCap" if "_SnowCap_" in src.name else ""     # review_kit shows the caps only in the Heavy views
+        made.append(_copy(src, root, col, f"{name}_{i}{cap}_LOD{mb.lod_of(src.name.split('.')[0])}", off))
     bpy.context.view_layer.update()     # world matrices for the review's bounds
     return root, made
 
@@ -536,7 +548,7 @@ def restore_slots(obj, saved):
 def export_all():
     """One FBX per part into Content/Models/Lifts/CableCar (root moved to the origin; detail slots merged; dark)."""
     col = bpy.data.collections[COLLECTION]
-    for o in col.all_objects:
+    for o in kit_objects():
         o.hide_set(False)
         o.hide_render = False
     paths = []
