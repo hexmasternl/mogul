@@ -23,7 +23,7 @@
 
 - [x] 4.1 Add the Achievements button between Continue and Settings in the main menu and the `AchievementsPanel` (UXML/USS on design-system tokens): title bar with count and Back, scrolling list in catalogue order (design §9). Verify with edit-mode UI tests: the button opens the panel; Back and Escape close it; the count matches the profile.
 - [x] 4.2 Implement the row states: unlocked with date, locked with lock icon, counted with progress bar and "<best> / <target>", hidden masked until unlocked. Verify with edit-mode UI tests for each state, including that a locked hidden row never shows its real name.
-- [ ] 4.3 Check layout and input: rows ≥ 64 reference px, Back ≥ 44×44 px, scrolling by wheel, scroll bar and touch drag, everything visible at 1280×720 and 3840×2160, nothing hover-only. Verify with edit-mode UI tests at both resolutions and a touch-only open, scroll and close.
+- [x] 4.3 Check layout and input: rows ≥ 64 reference px, Back ≥ 44×44 px, scrolling by wheel, scroll bar and touch drag, everything visible at 1280×720 and 3840×2160, nothing hover-only. Verify with edit-mode UI tests at both resolutions and a touch-only open, scroll and close.
 - [ ] 4.4 Make the badge icons for the launch set (shared badge frame, one line icon each, a "?" badge for hidden ones) and run the `mogul-design-critic` agent on the panel UXML, USS and icons; address its findings.
 
 ## 5. Documentation and wrap-up

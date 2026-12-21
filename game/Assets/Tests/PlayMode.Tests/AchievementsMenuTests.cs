@@ -85,5 +85,98 @@ namespace Mogul.Tests
             Assert.AreEqual(expected, Menu.Root.Q<Label>("achievements-caption").text);
             Object.Destroy(texture);
         }
+
+        // ---- 4.3 layout and input ----
+
+        [UnityTest]
+        public IEnumerator Layout_FitsTheScreen_At720pAnd4K_WithTallRowsAndALargeBack([Values(1280, 3840)] int width)
+        {
+            Boot();
+            var height = width * 9 / 16;
+            var texture = UseScreenSize(width, height);
+            yield return OpenFromTheMenu();
+            yield return Frames(2);
+
+            var screen = Menu.Root.panel.visualTree.worldBound;
+            AssertInside(screen, Panel.Frame.worldBound, $"the panel at {width}×{height}", 1f);
+            AssertInside(Panel.Frame.worldBound, Panel.BackButton.worldBound, "Back", 1f);
+            AssertInside(Panel.Frame.worldBound, Panel.CountLabel.worldBound, "the count", 1f);
+            Assert.GreaterOrEqual(Panel.BackButton.layout.width + 0.5f, 44f, $"Back width {Panel.BackButton.layout}");
+            Assert.GreaterOrEqual(Panel.BackButton.layout.height + 0.5f, 44f, $"Back height {Panel.BackButton.layout}");
+            foreach (var a in AchievementCatalogue.All)
+            {
+                var row = Panel.RowOf(a.Id).Root;
+                Assert.GreaterOrEqual(row.layout.height + 0.5f, AchievementsPanel.MinRowHeight, $"{a.Id} row {row.layout}");
+                Assert.LessOrEqual(row.layout.width, Panel.List.contentViewport.layout.width + 0.5f, $"{a.Id} has no horizontal overflow");
+            }
+
+            var viewport = Panel.List.contentViewport.worldBound;
+            AssertInside(screen, viewport, "the list", 1f);
+            Assert.Greater(Panel.List.contentContainer.layout.height, viewport.height, "24 rows overflow the list, so it scrolls");
+            Object.Destroy(texture);
+        }
+
+        [UnityTest]
+        public IEnumerator TheList_ScrollsByWheelAndScrollBar_AndTheLastRowComesIntoView()
+        {
+            Boot();
+            var texture = UseScreenSize(1280, 720);
+            yield return OpenFromTheMenu();
+            yield return Frames(2);
+
+            var list = Panel.List;
+            var viewport = list.contentViewport.worldBound;
+            var wheel = new Event { type = EventType.ScrollWheel, delta = new Vector2(0f, 10f), mousePosition = viewport.center };
+            using (var e = WheelEvent.GetPooled(wheel))
+            {
+                e.target = list;
+                list.SendEvent(e);
+            }
+
+            yield return Frames(3);
+            Assert.Greater(list.scrollOffset.y, 0f, "the mouse wheel scrolls the list");
+
+            Assert.IsTrue(IsShown(list.verticalScroller), "the scroll bar is shown while the list overflows");
+            list.verticalScroller.value = list.verticalScroller.highValue;
+            yield return Frames(3);
+            var last = Panel.RowOf(AchievementCatalogue.All[AchievementCatalogue.All.Count - 1].Id).Root.worldBound;
+            Assert.LessOrEqual(last.yMax, list.contentViewport.worldBound.yMax + 1f, "the scroll bar brings the last row into view");
+            Object.Destroy(texture);
+        }
+
+        [UnityTest]
+        public IEnumerator TouchOnly_OpensScrollsAndCloses()
+        {
+            Boot();
+            var texture = UseScreenSize(1280, 720);
+            yield return OpenFromTheMenu(touch: true);
+            yield return Frames(2);
+
+            // A finger on a row lands on the list's content (the rows ignore picking), where the ScrollView's own
+            // clamped touch drag scrolls it; nothing on a row takes the pointer. Synthetic touch moves are not run by
+            // UI Toolkit's drag scrolling without a capturing child, so the drag itself is left to the device check.
+            var list = Panel.List;
+            Assert.AreEqual(ScrollView.TouchScrollBehavior.Clamped, list.touchScrollBehavior, "drag and swipe scroll the list");
+            var start = Panel.RowOf(AchievementCatalogue.FirstLiftId).Root.worldBound.center;
+            var picked = list.panel.Pick(start);
+            Assert.AreEqual(list.contentContainer, picked, "a finger on a row reaches the list");
+            Click(picked, touch: true);
+            yield return Frames(2);
+            Assert.IsTrue(Panel.IsOpen, "a tap on a row leaves the panel open");
+            Assert.IsNull(list.panel.GetCapturingElement(PointerId.touchPointerIdBase), "no row holds on to the finger");
+
+            // The scroll bar is shown for a finger too and moves the list.
+            var scroller = list.verticalScroller;
+            Assert.IsTrue(IsShown(scroller));
+            scroller.value = scroller.highValue * 0.5f;
+            yield return Frames(2);
+            Assert.Greater(list.scrollOffset.y, 0f, "the list scrolls");
+
+            Click(Panel.BackButton, touch: true);
+            yield return Frames(2);
+            Assert.IsFalse(Panel.IsOpen, "a tap on Back closes the panel");
+            Assert.IsTrue(IsShown(Menu.Root.Q("main-menu")));
+            Object.Destroy(texture);
+        }
     }
 }
