@@ -29,7 +29,7 @@
 
 ## 5. Loading saves on their map
 
-- [ ] 5.1 Make Continue and save loading pick the map from the save header's map id through the catalogue, and refuse unknown ids with a "This save's map is not available" message and changed checksums with the existing message, leaving the file untouched; verify with tests for "Save on another catalogue map", "Unknown map" and "Map changed", and that a save made before this change still loads on `base`.
+- [x] 5.1 Make Continue and save loading pick the map from the save header's map id through the catalogue, and refuse unknown ids with a "This save's map is not available" message and changed checksums with the existing message, leaving the file untouched; verify with tests for "Save on another catalogue map", "Unknown map" and "Map changed", and that a save made before this change still loads on `base`.
 
 ## 6. Integration and docs
 
