@@ -80,6 +80,13 @@ namespace Mogul.Editor.Thumbnails
         /// </summary>
         public static void RenderHotels() => Render(false, id => id.StartsWith("hotel."));
 
+        /// <summary>
+        /// Re-renders only the detachable lift build pictures (game-art-detail-detachable-lifts 4.3), for batch mode:
+        /// <c>-executeMethod Mogul.Editor.Thumbnails.BuildThumbnailBaker.RenderDetachableLifts</c>.
+        /// </summary>
+        public static void RenderDetachableLifts() =>
+            Render(false, id => System.Linq.Enumerable.Any(Mogul.Simulation.Lifts.Detachable.DetachableLiftCatalogue.All, d => d.Id == id));
+
         private static void Render(bool missingOnly, System.Func<string, bool> only = null)
         {
             var async = ShaderUtil.allowAsyncCompilation;
@@ -183,6 +190,17 @@ namespace Mogul.Editor.Thumbnails
                 {
                     // The chair lift's bullwheel is its own part too (game-art-detail-chair-lifts 5.4).
                     var wheel = (GameObject)PrefabUtility.InstantiatePrefab(chairKit.Bullwheel);
+                    wheel.transform.SetParent(model.transform, false);
+                }
+
+                var detachableInfo = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Lifts.Detachable.DetachableLiftModelInfo>(
+                    Prefabs + "Lifts/Detachable/DetachableLiftModelInfo.asset");
+                var detachableKit = detachableInfo != null && detachableInfo.Kits != null
+                    && System.Linq.Enumerable.Any(detachableInfo.Kits, k => k.TypeId == id) ? detachableInfo.Get(id) : null;
+                if (detachableKit != null && detachableKit.Bullwheel != null)
+                {
+                    // The detachable bullwheel is its own part too (game-art-detail-detachable-lifts 4.3).
+                    var wheel = (GameObject)PrefabUtility.InstantiatePrefab(detachableKit.Bullwheel);
                     wheel.transform.SetParent(model.transform, false);
                 }
 

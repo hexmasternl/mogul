@@ -26,7 +26,7 @@
 
 - [x] 4.1 Re-run `DetachableLiftPrefabBuilder` with the detail material variants; keep the snow-collecting roof and the cover material
 - [x] 4.2 Hook the terminal snow cap objects up to the building snow-level switch (only if the lift presenter does not use it yet)
-- [ ] 4.3 Re-render the detachable build thumbnails and check nothing is lit
+- [x] 4.3 Re-render the detachable build thumbnails and check nothing is lit
 
 ## 5. Tests and measurement
 
