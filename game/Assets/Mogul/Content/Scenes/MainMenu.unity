@@ -130,6 +130,7 @@ GameObject:
   - component: {fileID: 229237380}
   - component: {fileID: 229237379}
   - component: {fileID: 229237378}
+  - component: {fileID: 229237381}
   m_Layer: 0
   m_Name: MainMenu
   m_TagString: Untagged
@@ -173,6 +174,47 @@ MonoBehaviour:
   m_PivotReferenceSize: 0
   m_Pivot: 0
   m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &229237381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229237377}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47226e406520451ebe1aba2a9a75188d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Mogul.UI::Mogul.UI.MainMenu.MapCardSource
+  _cards:
+  - Id: base
+    Name: Mogul Valley
+    Description: The classic range. A broad valley, forest up to the treeline and a summit above open bowls and rock walls.
+    Preview: {fileID: 2800000, guid: c4e71b199f1ff1048bcd77f4e3f05f74, type: 3}
+    Difficulty: Normal
+    ValleyFloor: 1200
+    Summit: 2800
+    TemperatureOffset: 0
+    PrecipitationFactor: 1
+  - Id: low-range
+    Name: Pinewood Hills
+    Description: A low, wooded range with a mild and wet climate. Gentle slopes everywhere, but snow is never certain.
+    Preview: {fileID: 2800000, guid: 11e8f0e4aac56c9479c3fa2795b7559e, type: 3}
+    Difficulty: Easy
+    ValleyFloor: 800
+    Summit: 1950
+    TemperatureOffset: 1.5
+    PrecipitationFactor: 1.15
+  - Id: glacier-range
+    Name: Glacier Crown
+    Description: A high, cold range of steep rock and glacier ice. Snow is sure, but the ground is hard and building is dear.
+    Preview: {fileID: 2800000, guid: 1ab760a33081fbd438d9f38a75642782, type: 3}
+    Difficulty: Hard
+    ValleyFloor: 1600
+    Summit: 3400
+    TemperatureOffset: -2
+    PrecipitationFactor: 1.1
+  _defaultId: base
 --- !u!4 &229237380
 Transform:
   m_ObjectHideFlags: 0

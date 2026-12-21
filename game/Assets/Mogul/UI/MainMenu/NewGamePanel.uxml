@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="NewGamePanel.uss" />
+    <!-- New game screen (game-play-map-selection design §8; spec map-selection): a panel over the main menu, centred in
+         the safe area. Dusk title bar "New game"; a body of sections (the map section: one card per catalogue map, added
+         in code, in a row that scrolls sideways or a list that scrolls down on narrow windows); a bottom bar with Back
+         and Start. game-play-new-game-setup adds its options as further sections in new-game-sections. -->
+    <ui:VisualElement name="new-game-screen" class="new-game-screen">
+        <ui:VisualElement name="new-game-frame" class="panel-frame new-game">
+            <ui:VisualElement class="panel-shadow" picking-mode="Ignore" />
+            <ui:VisualElement name="new-game-panel" class="panel new-game__panel" focusable="true">
+                <ui:VisualElement name="new-game-title-bar" class="panel__title-bar new-game__header">
+                    <ui:Label name="new-game-title" text="New game" class="h2 panel__title new-game__title" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="new-game-sections" class="panel__body new-game__sections">
+                    <ui:VisualElement name="new-game-map-section" class="new-game__section new-game__section--maps">
+                        <ui:Label name="new-game-map-heading" text="Choose a mountain" class="h3 new-game__section-title" picking-mode="Ignore" />
+                        <ui:ScrollView name="new-game-maps" mode="Horizontal" vertical-scroller-visibility="Hidden" class="map-cards" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="new-game-actions" class="new-game__actions">
+                    <ui:Button name="new-game-back" text="Back" class="mogul-button new-game__button" />
+                    <ui:Button name="new-game-start" text="Start" class="mogul-button new-game__button new-game__start" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

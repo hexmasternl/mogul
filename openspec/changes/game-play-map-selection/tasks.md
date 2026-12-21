@@ -23,7 +23,7 @@
 
 ## 4. New game screen
 
-- [ ] 4.1 Build `NewGamePanel` (UI Toolkit, design-system tokens, design §8): title bar, scrolling card list, Back and Start; cards show preview, name, description, climate, difficulty, valley and summit altitudes as text; the selected card has a ring and a check mark; base selected on open; verify with a UI test that it lists one card per catalogue map and selects `base`.
+- [x] 4.1 Build `NewGamePanel` (UI Toolkit, design-system tokens, design §8): title bar, scrolling card list, Back and Start; cards show preview, name, description, climate, difficulty, valley and summit altitudes as text; the selected card has a ring and a check mark; base selected on open; verify with a UI test that it lists one card per catalogue map and selects `base`.
 - [ ] 4.2 Route main menu **New game** to the panel, Back to the main menu, and Start through `MapChoice.Pending` to the Game scene, where `GameSceneController` resolves the entry (default `base`) before the map loads; verify with a PlayMode test that Start on the low range loads it with only its start area revealed (spec "Start on the low range").
 - [ ] 4.3 Add the keyboard extras (arrows move selection, Enter starts, Escape goes back), 44 × 44 px minimum targets and scrolling at 1280 × 720; verify by playing the screen with touch simulation only and with the keyboard only.
 

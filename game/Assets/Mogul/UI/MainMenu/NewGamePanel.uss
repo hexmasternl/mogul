@@ -1,0 +1,219 @@
+/* New game screen (game-play-map-selection design §8; spec map-selection). Tokens only. A panel centred over the main
+   menu with the usual panel look: dusk title bar with the gold h2 title, a surface-200 body of sections, and a bottom
+   bar with Back (secondary) and Start (brand primary). The map cards are surface-100 cards on the panel; the whole card is
+   the hit target. The selected card shows a 3px brand ring and a brand check badge on its picture, so the selection
+   is never colour alone. Buttons are 48 px (not 44) because layout snaps to physical pixels at the panel scale. */
+
+.new-game-screen {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-8); /* full-screen menu margin */
+}
+
+.new-game {
+    flex-shrink: 1;
+    width: 960px;
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.new-game__panel {
+    flex-shrink: 1;
+}
+
+.new-game__header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.new-game__title {
+    margin: 0;
+    padding: 0;
+}
+
+.new-game__sections {
+    flex-shrink: 1;
+}
+
+.new-game__section {
+    flex-shrink: 1;
+}
+
+/* Section header: h3 in heading (design system "Typography"), space-2 above the cards. */
+.new-game__section-title {
+    margin: 0 0 var(--space-2) 0;
+    padding: 0;
+}
+
+/* ---------- Map cards: a row that scrolls sideways; a list that scrolls down on narrow panels ---------- */
+
+.map-cards {
+    flex-shrink: 1;
+}
+
+.map-cards .unity-scroll-view__content-container {
+    flex-direction: row;
+    padding: var(--space-1); /* room for the 3px ring of the outer cards */
+}
+
+.map-cards--vertical .unity-scroll-view__content-container {
+    flex-direction: column;
+}
+
+/* The sideways scroll bar (the base theme styles only the vertical one). */
+.map-cards .unity-scroller--horizontal {
+    height: var(--space-2);
+    margin-top: var(--space-2);
+    flex-direction: row;
+}
+
+.map-cards .unity-scroller--horizontal .unity-base-slider__dragger {
+    top: 0;
+    bottom: 0;
+    right: auto;
+}
+
+/* One card: a surface-100 card (snow by day, theme-aware at night) with the line border, radius-md, the picture on top and the facts below. */
+.map-card {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    flex-shrink: 0;
+    width: 280px;
+    margin: 0 var(--space-4) 0 0;
+    padding: 0;
+    border-width: 1px;
+    border-radius: var(--radius-md);
+    border-color: var(--color-line);
+    background-color: var(--color-surface-100);
+    overflow: hidden;
+    -unity-text-align: upper-left;
+}
+
+.map-card:hover,
+.map-card:active {
+    background-color: var(--color-surface-100);
+    border-color: var(--color-ink-muted);
+}
+
+.map-cards--vertical .map-card {
+    width: auto;
+    margin: 0 0 var(--space-2) 0;
+}
+
+/* Selected: the 3px brand ring (design system "Layout and touch") plus the check badge. */
+.map-card--selected,
+.map-card--selected:hover,
+.map-card--selected:active,
+.map-card:focus {
+    border-width: 3px;
+    border-color: var(--color-brand);
+}
+
+/* The picture: 16:9, cropped to fill; sky behind it until the preview loads. */
+.map-card__preview {
+    height: 158px;
+    flex-shrink: 0;
+    background-color: var(--color-sky);
+    -unity-background-scale-mode: scale-and-crop;
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: var(--space-2);
+}
+
+.map-cards--vertical .map-card__preview {
+    height: 120px;
+}
+
+/* The check badge: a brand disc (32 px) with the on-brand check icon (24 px) and a 2px snow outline, top right. */
+.map-card__check {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px; /* half the badge: a 999px radius turns into an ellipse */
+    border-width: 2px;
+    border-color: var(--color-snow);
+    background-color: var(--color-brand);
+    align-items: center;
+    justify-content: center;
+}
+
+.map-card__check-icon {
+    width: var(--size-icon);
+    height: var(--size-icon);
+    background-image: url("../../Content/UI/Icons/check.svg");
+    -unity-background-image-tint-color: var(--color-on-brand);
+}
+
+.map-card__text {
+    padding: var(--space-2) var(--space-4) var(--space-4) var(--space-4);
+}
+
+/* The name: h3, ink on the card (heading colour is for section headers on the panel). */
+.map-card__name {
+    margin: 0;
+    padding: 0;
+    color: var(--color-ink);
+    white-space: normal;
+}
+
+.map-card__description {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    white-space: normal;
+    min-height: 48px; /* two lines, so cards in a row line up */
+}
+
+.map-card__chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin: var(--space-2) 0 0 0;
+}
+
+/* Chips: surface-300 well, radius-sm, `label` text in ink. */
+.map-card__chip {
+    margin: 0 var(--space-2) var(--space-1) 0;
+    padding: 2px var(--space-2);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-300);
+    color: var(--color-ink);
+}
+
+.map-card__altitudes {
+    margin: var(--space-1) 0 0 0;
+    padding: 0;
+    white-space: normal;
+}
+
+/* ---------- Bottom bar: Back left, Start right ---------- */
+
+.new-game__actions {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 0 var(--space-4) var(--space-4) var(--space-4);
+}
+
+.new-game__button {
+    min-width: 120px;
+    height: 48px;
+    min-height: 48px;
+}
+
+/* Start: the brand primary. A brand focus ring would vanish on the brand fill, so focus shows an ink ring. */
+.new-game__start {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-on-brand);
+}
+
+.new-game__start:hover,
+.new-game__start:active {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+}
+
+.new-game__start:focus {
+    border-color: var(--color-ink);
+}

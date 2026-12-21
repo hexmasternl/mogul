@@ -3,6 +3,7 @@
     <Style src="MainMenuBackground.uss" />
     <ui:Template src="../Saving/MessagePanel.uxml" name="MessagePanel" />
     <ui:Template src="AchievementsPanel.uxml" name="AchievementsPanel" />
+    <ui:Template src="NewGamePanel.uxml" name="NewGamePanel" />
     <ui:VisualElement name="screen" class="screen">
         <!-- Layered alpine scene, back to front; driven by MainMenuBackground. Decorative: never picked or focused. -->
         <ui:VisualElement name="background" class="menu-background" picking-mode="Ignore">
@@ -66,6 +67,8 @@
                 <ui:VisualElement name="overlay" class="overlay" picking-mode="Ignore" />
                 <!-- The Achievements panel (game-play-achievements design §9): full height over the menu, inside the safe area; hidden until opened. -->
                 <ui:Instance template="AchievementsPanel" name="achievements-instance" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none;" />
+                <!-- The New game screen (game-play-map-selection design §8): over the menu, inside the safe area; hidden until opened. -->
+                <ui:Instance template="NewGamePanel" name="new-game-instance" picking-mode="Ignore" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none;" />
             </ui:VisualElement>
         </mogul:SafeAreaContainer>
         <ui:Instance template="MessagePanel" name="message-panel-instance" style="position: absolute; left: 0; top: 0; right: 0; bottom: 0;" />
