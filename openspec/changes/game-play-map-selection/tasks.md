@@ -9,7 +9,7 @@
 
 ## 2. Map catalogue
 
-- [ ] 2.1 Add the `MapCatalogue` asset and `MapEntry` (id, name, description, preview, difficulty hint, climate preset, map definition, generator settings, play-area settings, start view) under `Content/Maps/MapCatalogue.asset`, holding only `base`; verify with a test that ids are unique and every entry has all fields set (spec "Catalogue contents", "Unique ids").
+- [x] 2.1 Add the `MapCatalogue` asset and `MapEntry` (id, name, description, preview, difficulty hint, climate preset, map definition, generator settings, play-area settings, start view) under `Content/Maps/MapCatalogue.asset`, holding only `base`; verify with a test that ids are unique and every entry has all fields set (spec "Catalogue contents", "Unique ids").
 - [ ] 2.2 Move play areas and the start view per map: the base map's existing `PlayAreaSettingsAsset` and start view become its catalogue entry's; verify the play-area-bounds tests still pass and a new game on `base` opens on the same view as before.
 - [ ] 2.3 Let `BaseMapLoader` load the entry handed to it (map, play areas, start view) and `SaveService.MapReference()` report that entry's id and checksum; verify a base-map game saves with id `base` and the same checksum as before the change.
 - [ ] 2.4 Replace **Mogul ▸ Generate base terrain** with **Mogul ▸ Generate map…** that generates any catalogue entry into `Content/Maps/<Id>/`, and render each map's preview image from its start view with the thumbnail tooling; verify generating `base` through the new item gives the committed files unchanged.
