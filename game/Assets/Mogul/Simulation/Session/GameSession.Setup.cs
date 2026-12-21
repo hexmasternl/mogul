@@ -28,6 +28,10 @@ namespace Mogul.Simulation.Session
             var difficulty = Setup.Difficulty;
             Prices = Balance.Prices.WithConstructionFactor(difficulty.ConstructionPrices); // the same list on Normal
             Visitors.DemandFactor = (float)difficulty.VisitorDemand; // the breakdown rate is read by the maintenance roll
+            if (!Weather.Harshness.Equals(difficulty.Weather))
+            {
+                UseWeatherSeed(Weather.Seed); // the same seed with the game's weather harshness
+            }
         }
 
         /// <summary>

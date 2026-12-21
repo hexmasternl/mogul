@@ -33,7 +33,7 @@ namespace Mogul.Simulation.Session
         /// <summary>A new game's weather: a new seed and the starting depths.</summary>
         public void UseWeatherSeed(ulong seed)
         {
-            Weather = new WeatherService(seed, Profile.Climate);
+            Weather = new WeatherService(seed, Profile.Climate, Difficulty.Weather); // the map's climate and the game's weather harshness
             _forecast = null;
         }
 

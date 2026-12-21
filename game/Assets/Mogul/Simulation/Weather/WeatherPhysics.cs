@@ -61,6 +61,22 @@ namespace Mogul.Simulation.Weather
             fresh2400PerMonth *= preset.PrecipitationFactor;
         }
 
+        /// <summary>
+        /// A map's climate preset with the game's weather harshness on top (game-play-new-game-setup design §2,
+        /// game-difficulty "Weather harshness"): the offsets add and the precipitation factors multiply. The preset itself
+        /// for Normal harshness, so a Normal game's weather is bit for bit the map's. (The wind factor is applied to the
+        /// wind by <see cref="WeatherService"/>.)
+        /// </summary>
+        public static ClimatePreset WithHarshness(in ClimatePreset preset, in WeatherHarshness harshness)
+        {
+            if (harshness.TemperatureOffset == 0f && harshness.PrecipitationFactor == 1f)
+            {
+                return preset;
+            }
+
+            return new ClimatePreset(preset.TemperatureOffset + harshness.TemperatureOffset, preset.PrecipitationFactor * harshness.PrecipitationFactor);
+        }
+
         /// <summary>The table row for a month (11 = November … 4 = April): high, low, precipitation days.</summary>
         public static (float High, float Low, float PrecipitationDays) TableRow(int month)
         {

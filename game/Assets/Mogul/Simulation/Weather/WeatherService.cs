@@ -26,11 +26,27 @@ namespace Mogul.Simulation.Weather
         }
 
         /// <summary>A map's weather: the table with the map's climate preset on top (game-play-map-selection design §5).</summary>
-        public WeatherService(ulong seed, ClimatePreset climate)
+        public WeatherService(ulong seed, ClimatePreset climate) : this(seed, climate, WeatherHarshness.Normal)
+        {
+        }
+
+        /// <summary>
+        /// A map's weather with the game's weather harshness on top (game-play-new-game-setup design §2): the harshness's
+        /// temperature offset and precipitation factor stack on the climate preset, its wind factor scales every wind.
+        /// Normal harshness gives exactly the map's weather.
+        /// </summary>
+        public WeatherService(ulong seed, ClimatePreset climate, WeatherHarshness harshness)
         {
             Seed = seed;
             Climate = climate;
+            Harshness = harshness;
+            _effective = WeatherPhysics.WithHarshness(climate, harshness);
         }
+
+        private readonly ClimatePreset _effective;
+
+        /// <summary>The game's weather harshness; Normal changes nothing.</summary>
+        public WeatherHarshness Harshness { get; }
 
         public ulong Seed { get; }
 
@@ -106,6 +122,11 @@ namespace Mogul.Simulation.Weather
                 : type == PrecipitationType.Sleet ? precipitation * WeatherPhysics.SnowRatio(air) * 0.5f
                 : 0f;
             var windHere = wind * d.WindScale * (0.85f + 0.3f * r1) * WeatherPhysics.WindFactor(altitude);
+            if (Harshness.WindFactor != 1f)
+            {
+                windHere *= Harshness.WindFactor; // the game's weather harshness (game-play-new-game-setup design §2)
+            }
+
             var gust = windHere * (1.3f + 0.5f * r2);
             var direction = math.fmod(d.WindDirection + (r3 - 0.5f) * 40f + 360f, 360f);
             var visibility = WeatherPhysics.Visibility(type, precipitation, altitude, cloud, cloudBase);
@@ -156,7 +177,7 @@ namespace Mogul.Simulation.Weather
                 else
                 {
                     _previous = _season;
-                    _season = new Season(seasonYear, Mix(Seed ^ (ulong)seasonYear * 0x9E3779B97F4A7C15UL), Climate);
+                    _season = new Season(seasonYear, Mix(Seed ^ (ulong)seasonYear * 0x9E3779B97F4A7C15UL), _effective);
                 }
             }
 
