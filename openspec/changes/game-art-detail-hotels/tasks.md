@@ -34,4 +34,4 @@ Start only after `game-art-detail-foundation` (#152) and `game-art-detail-apartm
 
 ## 5. Integration
 
-- [ ] 5.1 Run the full EditMode and PlayMode suites. Verify all pass.
+- [x] 5.1 Run the full EditMode and PlayMode suites. Verify all pass.
