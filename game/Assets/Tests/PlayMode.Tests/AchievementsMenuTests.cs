@@ -91,9 +91,12 @@ namespace Mogul.Tests
         [UnityTest]
         public IEnumerator Layout_FitsTheScreen_At720pAnd4K_WithTallRowsAndALargeBack([Values(1280, 3840)] int width)
         {
-            Boot();
+            var app = Boot();
             var height = width * 9 / 16;
             var texture = UseScreenSize(width, height);
+            app.Achievements.Unlock(AchievementCatalogue.FirstLiftId, new DateTime(2027, 3, 3, 12, 0, 0, DateTimeKind.Utc));
+            app.Achievements.Unlock(AchievementCatalogue.FirstChairliftId, new DateTime(2027, 3, 9, 12, 0, 0, DateTimeKind.Utc));
+            app.Achievements.OfferProgress(AchievementCatalogue.Lifts10Id, 4);
             yield return OpenFromTheMenu();
             yield return Frames(2);
 
@@ -105,7 +108,11 @@ namespace Mogul.Tests
             Assert.GreaterOrEqual(Panel.BackButton.layout.height + 0.5f, 44f, $"Back height {Panel.BackButton.layout}");
             foreach (var a in AchievementCatalogue.All)
             {
-                var row = Panel.RowOf(a.Id).Root;
+                var r = Panel.RowOf(a.Id);
+                Assert.IsNotNull(r.Badge.resolvedStyle.backgroundImage.vectorImage, $"{a.Id}: the badge frame");
+                Assert.IsNotNull(r.BadgeIcon.resolvedStyle.backgroundImage.vectorImage, $"{a.Id}: the badge icon {r.IconId}");
+                Assert.AreEqual(48f, r.Badge.layout.width, 0.5f, $"{a.Id}: badge size");
+                var row = r.Root;
                 Assert.GreaterOrEqual(row.layout.height + 0.5f, AchievementsPanel.MinRowHeight, $"{a.Id} row {row.layout}");
                 Assert.LessOrEqual(row.layout.width, Panel.List.contentViewport.layout.width + 0.5f, $"{a.Id} has no horizontal overflow");
             }

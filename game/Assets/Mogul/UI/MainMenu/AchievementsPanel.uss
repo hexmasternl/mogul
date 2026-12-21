@@ -98,6 +98,7 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
+    background-image: url("../../Content/UI/Icons/Achievements/badge-frame.svg");
     -unity-background-image-tint-color: var(--color-brand);
 }
 
@@ -197,3 +198,31 @@
     border-radius: 4px; /* half the bar height: a 999px radius turns into an ellipse */
     background-color: var(--color-brand);
 }
+
+/* ---------- Badge icons: one line icon per achievement (icon id = achievement id), and the ? of a hidden one ---------- */
+
+.achievement-badge__icon--first-lift { background-image: url("../../Content/UI/Icons/Achievements/first-lift.svg"); }
+.achievement-badge__icon--first-chairlift { background-image: url("../../Content/UI/Icons/Achievements/first-chairlift.svg"); }
+.achievement-badge__icon--first-detachable { background-image: url("../../Content/UI/Icons/Achievements/first-detachable.svg"); }
+.achievement-badge__icon--first-gondola { background-image: url("../../Content/UI/Icons/Achievements/first-gondola.svg"); }
+.achievement-badge__icon--first-cable-car { background-image: url("../../Content/UI/Icons/Achievements/first-cable-car.svg"); }
+.achievement-badge__icon--lifts-10 { background-image: url("../../Content/UI/Icons/Achievements/lifts-10.svg"); }
+.achievement-badge__icon--summit { background-image: url("../../Content/UI/Icons/Achievements/summit.svg"); }
+.achievement-badge__icon--slopes-20 { background-image: url("../../Content/UI/Icons/Achievements/slopes-20.svg"); }
+.achievement-badge__icon--first-black { background-image: url("../../Content/UI/Icons/Achievements/first-black.svg"); }
+.achievement-badge__icon--daily-1000 { background-image: url("../../Content/UI/Icons/Achievements/daily-1000.svg"); }
+.achievement-badge__icon--season-10000 { background-image: url("../../Content/UI/Icons/Achievements/season-10000.svg"); }
+.achievement-badge__icon--stars-5 { background-image: url("../../Content/UI/Icons/Achievements/stars-5.svg"); }
+.achievement-badge__icon--reputation-90 { background-image: url("../../Content/UI/Icons/Achievements/reputation-90.svg"); }
+.achievement-badge__icon--no-breakdowns { background-image: url("../../Content/UI/Icons/Achievements/no-breakdowns.svg"); }
+.achievement-badge__icon--profitable-season { background-image: url("../../Content/UI/Icons/Achievements/profitable-season.svg"); }
+.achievement-badge__icon--balance-10m { background-image: url("../../Content/UI/Icons/Achievements/balance-10m.svg"); }
+.achievement-badge__icon--loan-repaid { background-image: url("../../Content/UI/Icons/Achievements/loan-repaid.svg"); }
+.achievement-badge__icon--first-hotel { background-image: url("../../Content/UI/Icons/Achievements/first-hotel.svg"); }
+.achievement-badge__icon--rescues-100 { background-image: url("../../Content/UI/Icons/Achievements/rescues-100.svg"); }
+.achievement-badge__icon--all-areas { background-image: url("../../Content/UI/Icons/Achievements/all-areas.svg"); }
+.achievement-badge__icon--research-all { background-image: url("../../Content/UI/Icons/Achievements/research-all.svg"); }
+.achievement-badge__icon--seasons-5 { background-image: url("../../Content/UI/Icons/Achievements/seasons-5.svg"); }
+.achievement-badge__icon--comeback { background-image: url("../../Content/UI/Icons/Achievements/comeback.svg"); }
+.achievement-badge__icon--lifts-25 { background-image: url("../../Content/UI/Icons/Achievements/lifts-25.svg"); }
+.achievement-badge__icon--hidden { background-image: url("../../Content/UI/Icons/Achievements/hidden.svg"); }
