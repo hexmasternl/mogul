@@ -18,7 +18,7 @@ namespace Mogul.Tests.Terrain
             {
                 for (var x = 0; x < size; x++)
                 {
-                    field[x, z] = MapAltitude.ValleyFloor + z * spacing * rise;
+                    field[x, z] = Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor + z * spacing * rise;
                 }
             }
 
@@ -28,11 +28,11 @@ namespace Mogul.Tests.Terrain
         [Test]
         public void AltitudeReferenceMatchesTheMap()
         {
-            Assert.AreEqual(1200f, MapAltitude.ValleyFloor);
-            Assert.AreEqual(2800f - 1200f, MapAltitude.Summit - MapAltitude.ValleyFloor, "the mountain rises 1,600 m");
-            Assert.AreEqual(1000f, MapAltitude.Treeline - MapAltitude.ValleyFloor, "the treeline is 1,000 m up");
-            Assert.AreEqual(1200f, MapAltitude.FromWorldY(0f));
-            Assert.AreEqual(-50f, MapAltitude.ToWorldY(1150f));
+            Assert.AreEqual(1200f, Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor);
+            Assert.AreEqual(2800f - 1200f, Mogul.Simulation.Terrain.MapProfile.Base.Summit - Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor, "the mountain rises 1,600 m");
+            Assert.AreEqual(1000f, Mogul.Simulation.Terrain.MapProfile.Base.Treeline - Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor, "the treeline is 1,000 m up");
+            Assert.AreEqual(1200f, Mogul.Simulation.Terrain.MapProfile.Base.FromWorldY(0f));
+            Assert.AreEqual(-50f, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(1150f));
         }
 
         [TestCase(0f)]
@@ -96,7 +96,7 @@ namespace Mogul.Tests.Terrain
         {
             var field = Plane(30f, 33, 8f);
             field.GeneratorVersion = 7;
-            var copy = HeightField.FromBytes(field.ToBytes());
+            var copy = HeightField.FromBytes(field.ToBytes(Mogul.Simulation.Terrain.MapProfile.Base));
             Assert.AreEqual(field.SizeX, copy.SizeX);
             Assert.AreEqual(field.SizeZ, copy.SizeZ);
             Assert.AreEqual(field.Spacing, copy.Spacing);
@@ -111,7 +111,7 @@ namespace Mogul.Tests.Terrain
         public void BadBytesAreRejected()
         {
             Assert.Throws<InvalidDataException>(() => HeightField.FromBytes(new byte[40]));
-            var bytes = Plane(5f, 9, 4f).ToBytes();
+            var bytes = Plane(5f, 9, 4f).ToBytes(Mogul.Simulation.Terrain.MapProfile.Base);
             Array.Resize(ref bytes, bytes.Length - 2);
             Assert.Throws<InvalidDataException>(() => HeightField.FromBytes(bytes));
         }

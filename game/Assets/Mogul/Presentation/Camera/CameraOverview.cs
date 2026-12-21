@@ -8,18 +8,19 @@ namespace Mogul.Presentation.Viewing
 {
     /// <summary>
     /// The fixed overview pose the Game scene used before the camera rig (game-play-scene design §12): 300 m south of
-    /// the map at 1,450 m altitude, looking north with a 60° field of view, tilted so the summit sits just below the top
+    /// the map, 250 m above the valley floor (1,450 m on the base map), looking north with a 60° field of view, tilted so the summit sits just below the top
     /// of the picture. The frame-budget profiler and Mogul ▸ Capture overview still use it, with Ignore limits on, so
     /// their numbers stay comparable (navigation design §14).
     /// </summary>
     public static class CameraOverview
     {
-        public static readonly Vector3 Position = new Vector3(MapAltitude.MapSize * 0.5f, 1450f - MapAltitude.ValleyFloor, -300f);
+        /// <summary>World position of the overview camera: world Y is metres above the map's valley floor.</summary>
+        public static readonly Vector3 Position = new Vector3(MapAltitude.MapSize * 0.5f, 250f, -300f);
 
         public const float FieldOfView = 60f;
 
         /// <summary>The overview's pitch (° below the horizon; positive = down, as Unity's X rotation).</summary>
-        public static float Pitch(HeightField field)
+        public static float Pitch(HeightField field, MapProfile profile)
         {
             var summit = Vector3.zero;
             var best = float.MinValue;
@@ -31,7 +32,7 @@ namespace Mogul.Presentation.Viewing
                     if (altitude > best)
                     {
                         best = altitude;
-                        summit = new Vector3(x * field.Spacing, altitude - MapAltitude.ValleyFloor, z * field.Spacing);
+                        summit = new Vector3(x * field.Spacing, profile.ToWorldY(altitude), z * field.Spacing);
                     }
                 }
             }
@@ -42,10 +43,10 @@ namespace Mogul.Presentation.Viewing
         }
 
         /// <summary>The overview as a camera view: its centre ray meets the terrain at the focus point.</summary>
-        public static CameraView View(HeightField field)
+        public static CameraView View(HeightField field, MapProfile profile)
         {
-            var pitch = Pitch(field);
-            float Ground(float2 p) => BaseMapLoader.WorldY(field.AltitudeAt(p.x, p.y));
+            var pitch = Pitch(field, profile);
+            float Ground(float2 p) => profile.ToWorldY(field.AltitudeAt(p.x, p.y));
             var origin = (float3)Position;
             if (!CameraRigMath.RaycastGround(origin, CameraRigMath.Forward(0f, pitch), Ground, out var hit, 20000f))
             {
@@ -56,7 +57,7 @@ namespace Mogul.Presentation.Viewing
         }
 
         /// <summary>Turns on Ignore limits, widens the lens to 60° and jumps the rig to the overview.</summary>
-        public static void Apply(CameraRig rig, HeightField field)
+        public static void Apply(CameraRig rig, HeightField field, MapProfile profile)
         {
             rig.IgnoreLimits = true;
             if (rig.VirtualCamera != null)
@@ -66,7 +67,7 @@ namespace Mogul.Presentation.Viewing
                 rig.VirtualCamera.Lens = lens;
             }
 
-            rig.SetView(View(field));
+            rig.SetView(View(field, profile));
         }
     }
 }

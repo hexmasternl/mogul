@@ -23,6 +23,9 @@ namespace Mogul.Editor.Scenes
     /// </summary>
     public static class TerrainEditorGallery
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const string ReviewFolder = "../art/blender/terrain-editor/";
         private const int Width = 1600;
         private const int Height = 900;
@@ -50,7 +53,7 @@ namespace Mogul.Editor.Scenes
             {
                 // 1. The following mask on a slope: a 24 m square where the ground is 12–22° steep.
                 var slope = Find(focus, p => math.abs(field.SteepnessAt(p.x, p.y) - 17f) < 5f && TerrainFlatten.Plan(field, p, 24f, limits).DeepestChange <= limits.MaxDepth);
-                mask.Show(slope, 24f, limits.BandMin, true, field);
+                mask.Show(slope, 24f, limits.BandMin, true, field, BaseProfile);
                 preview.Hide();
                 loader.HighlightCover(null, null);
                 report.Add(Shot(camera, loader, field, slope, 90f, "mask-on-slope") + $" at {slope}, {field.SteepnessAt(slope.x, slope.y):0} deg");
@@ -64,16 +67,16 @@ namespace Mogul.Editor.Scenes
                 var pinned = TerrainFlatten.Plan(field, forest, 32f, limits);
                 var gone = Affected(pinned, trees);
                 var rocks = Enumerable.Range(0, cover.Rocks.Count).Where(i => pinned.Affects(cover.Rocks[i].Position)).ToArray();
-                mask.Show(pinned.Centre, pinned.Side, pinned.Band, true, field);
-                preview.Show(pinned);
+                mask.Show(pinned.Centre, pinned.Side, pinned.Band, true, field, BaseProfile);
+                preview.Show(pinned, BaseProfile);
                 loader.HighlightCover(gone, rocks);
                 report.Add(Shot(camera, loader, field, forest, 110f, "pinned-in-forest") + $" at {forest}, {gone.Count} trees and {rocks.Length} rocks highlighted");
 
                 // 3. An invalid mask: a 48 m square on ground so steep it would move more than 8 m.
                 var steep = Find(focus, p => TerrainFlatten.Plan(field, p, 48f, limits).DeepestChange > limits.MaxDepth + 2f);
                 var invalid = TerrainFlatten.Plan(field, steep, 48f, limits);
-                mask.Show(invalid.Centre, invalid.Side, invalid.Band, false, field);
-                preview.Show(invalid);
+                mask.Show(invalid.Centre, invalid.Side, invalid.Band, false, field, BaseProfile);
+                preview.Show(invalid, BaseProfile);
                 loader.HighlightCover(null, null);
                 report.Add(Shot(camera, loader, field, steep, 150f, "invalid-mask") + $" at {steep}, deepest change {invalid.DeepestChange:0.0} m");
 
@@ -123,7 +126,7 @@ namespace Mogul.Editor.Scenes
         private static string Shot(Camera camera, BaseMapLoader loader, HeightField field, float2 target, float distance, string name)
         {
             const float pitch = 40f;
-            var ground = new Vector3(target.x, MapAltitude.ToWorldY(field.AltitudeAt(target.x, target.y)), target.y);
+            var ground = new Vector3(target.x, BaseProfile.ToWorldY(field.AltitudeAt(target.x, target.y)), target.y);
             var rotation = Quaternion.Euler(pitch, 0f, 0f);
             camera.transform.SetPositionAndRotation(ground - rotation * Vector3.forward * distance, rotation);
             camera.fieldOfView = 40f;

@@ -154,8 +154,9 @@ namespace Mogul.UI.Game
                 var view = controls.View;
                 var focus = controls.FocusPosition;
                 var camera = controls.CameraPosition;
-                Set(_focus, string.Format(Invariant, "Focus {0:F0}, {1:F0} · {2:F0} m", focus.x, focus.z, focus.y + MapAltitude.ValleyFloor));
-                Set(_camera, string.Format(Invariant, "Camera {0:F0}, {1:F0} · {2:F0} m", camera.x, camera.z, camera.y + MapAltitude.ValleyFloor));
+                var profile = Mogul.Simulation.Session.CurrentGame.Session?.Profile ?? MapProfile.Base; // a camera without a game (galleries): base-map altitudes
+                Set(_focus, string.Format(Invariant, "Focus {0:F0}, {1:F0} · {2:F0} m", focus.x, focus.z, profile.FromWorldY(focus.y)));
+                Set(_camera, string.Format(Invariant, "Camera {0:F0}, {1:F0} · {2:F0} m", camera.x, camera.z, profile.FromWorldY(camera.y)));
                 Set(_heading, string.Format(Invariant, "Heading {0:F1}°", view.Heading));
                 Set(_pitch, string.Format(Invariant, "Pitch {0:F1}°", view.Pitch));
                 Set(_distance, string.Format(Invariant, "Distance {0:F0} m", view.Distance));

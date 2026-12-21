@@ -66,7 +66,7 @@ namespace Mogul.Editor.Balance
         {
             var map = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(MapPath)
                       ?? throw new InvalidOperationException("No base map at " + MapPath);
-            var session = GameSession.FromMap(map.LoadHeightField(), map.BuildCover());
+            var session = GameSession.FromMap(map.LoadHeightField(), map.BuildCover(), profile: map.Profile);
             var resortValue = AssetDatabase.LoadAssetAtPath<ResortValueSettingsAsset>(ResortValueSettingsAsset.AssetPath);
             if (resortValue != null)
             {

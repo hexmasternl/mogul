@@ -34,7 +34,7 @@ namespace Mogul.Tests
         }
 
         /// <summary>A simulated position (altitude) in the scene (world Y below the valley floor).</summary>
-        private static float3 World(float3 p) => new float3(p.x, Mogul.Simulation.Terrain.MapAltitude.ToWorldY(p.y), p.z);
+        private static float3 World(float3 p) => new float3(p.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(p.y), p.z);
 
         private static MechanicPresenter NewPresenter() => new GameObject("Test mechanics").AddComponent<MechanicPresenter>();
 

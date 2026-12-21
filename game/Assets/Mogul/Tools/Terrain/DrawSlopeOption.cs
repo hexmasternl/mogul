@@ -824,7 +824,7 @@ namespace Mogul.Tools.Terrain
             }
 
             var profile = LastResult.Slope.Profile;
-            var middle = SlopeMeshes.OnGround(session.Field, profile.PointAt(profile.Length * 0.5f), 4f);
+            var middle = SlopeMeshes.OnGround(session.Field, session.Profile, profile.PointAt(profile.Length * 0.5f), 4f);
             var layer = _layer?.Invoke();
             if (layer != null)
             {
@@ -1023,29 +1023,29 @@ namespace Mogul.Tools.Terrain
 
             if (Step == 1)
             {
-                View.ShowZone(true, Preview.Centre, Preview.Diameter, PreviewConnections.Count > 0, true, field);
+                View.ShowZone(true, Preview.Centre, Preview.Diameter, PreviewConnections.Count > 0, true, field, session.Profile);
                 View.HideZone(false);
             }
             else
             {
-                View.ShowZone(true, StartZone.Centre, StartZone.Diameter, HasLift(session, StartZone, true), true, field);
+                View.ShowZone(true, StartZone.Centre, StartZone.Diameter, HasLift(session, StartZone, true), true, field, session.Profile);
                 var end = Step == 2 ? Preview : EndZone;
                 View.ShowZone(false, end.Centre, end.Diameter, Step == 2 ? PreviewConnections.Count > 0 : HasLift(session, EndZone, false),
-                    Step != 2 || PreviewValid, field);
+                    Step != 2 || PreviewValid, field, session.Profile);
             }
 
             if (Step == 3 && Plan != null)
             {
-                View.ShowSlope(Plan, _bends, Selected, _handleRadius, field);
+                View.ShowSlope(Plan, _bends, Selected, _handleRadius, field, session.Profile);
                 var zone = SelectedZoneChoice;
-                View.ShowSelectedZone(SelectedZone != 0 ? zone.Centre : (float2?)null, zone.Diameter, SelectedZoneEditable, _handleRadius, field);
+                View.ShowSelectedZone(SelectedZone != 0 ? zone.Centre : (float2?)null, zone.Diameter, SelectedZoneEditable, _handleRadius, field, session.Profile);
                 var merge = MergeCandidate;
-                View.ShowMergePoint(merge?.MergePoint, math.max(_handleRadius * 1.5f, Width * 0.25f), field);
+                View.ShowMergePoint(merge?.MergePoint, math.max(_handleRadius * 1.5f, Width * 0.25f), field, session.Profile);
                 Highlight();
             }
             else
             {
-                View.ShowMergePoint(null, 0f, field);
+                View.ShowMergePoint(null, 0f, field, session.Profile);
             }
         }
 

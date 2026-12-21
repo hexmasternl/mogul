@@ -214,8 +214,8 @@ namespace Mogul.Tools.Terrain
         private void Show()
         {
             var session = Session;
-            Mask?.Show(Centre, Side, Plan.Band, _issues.Count == 0, session.Field);
-            Preview?.Show(Plan);
+            Mask?.Show(Centre, Side, Plan.Band, _issues.Count == 0, session.Field, session.Profile);
+            Preview?.Show(Plan, session.Profile);
             var loader = _loader();
             if (loader != null && loader.IsLoaded)
             {
@@ -236,7 +236,7 @@ namespace Mogul.Tools.Terrain
             var session = Session;
             if (Mask != null && session?.Field != null)
             {
-                Mask.Show(Centre, Side, Limits.BandMin, true, session.Field);
+                Mask.Show(Centre, Side, Limits.BandMin, true, session.Field, session.Profile);
             }
         }
 

@@ -59,14 +59,14 @@ namespace Mogul.Tests
 
             // The line: valley to the summit band, valid with 0–3 towers.
             var plan = session.PlanCableCarLine(type, KnownSummitLine.Base, KnownSummitLine.Top, null);
-            if (!plan.IsValid || !plan.IsSummitStation)
+            if (!plan.IsValid || !plan.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base))
             {
                 var found = CableCarSites.Find(session, type, summit: true, maxPlans: 2000);
                 plan = found.Plan;
             }
 
             Assert.IsTrue(plan.IsValid, "the line is valid: " + string.Join(", ", plan.Issues.Select(i => i.Kind)));
-            Assert.IsTrue(plan.IsSummitStation, "its top station is in the summit band");
+            Assert.IsTrue(plan.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base), "its top station is in the summit band");
             Assert.That(plan.Towers.Count, Is.InRange(0, 3), "0–3 towers");
 
             var events = new List<int>();

@@ -36,6 +36,9 @@ namespace Mogul.Editor.Thumbnails
     /// </summary>
     public static class BuildThumbnailBaker
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const string MenuPath = "Mogul/Render build thumbnails";
         public const string ThumbnailFolder = "Assets/Mogul/Content/UI/Thumbnails/";
         public const string SetPath = "Assets/Mogul/UI/Resources/UI/BuildThumbnails.asset";
@@ -410,9 +413,9 @@ namespace Mogul.Editor.Thumbnails
                 // The lot has no prefab: it is built from code over the ground (ParkingLotView), at its type's default size.
                 var field = new HeightField(21, 21, 10f);
                 var view = ParkingLotView.Create(null, lotType.Name);
-                view.Build(field, new float2(100f, 100f), 0f, lotType.DefaultSizeM);
+                view.Build(field, BaseProfile, new float2(100f, 100f), 0f, lotType.DefaultSizeM);
                 var root = view.gameObject;
-                root.transform.position -= new Vector3(100f, MapAltitude.ToWorldY(field.AltitudeAt(100f, 100f)), 100f);
+                root.transform.position -= new Vector3(100f, BaseProfile.ToWorldY(field.AltitudeAt(100f, 100f)), 100f);
                 return root;
             }
 

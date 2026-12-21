@@ -108,7 +108,7 @@ namespace Mogul.Tests.Terrain
                 var edge = vertices[s * rings];
                 var onEdge = math.min(math.min(edge.x, size - edge.x), math.min(edge.z, size - edge.z));
                 Assert.That(onEdge, Is.EqualTo(BackdropBuilder.EdgeTuck).Within(0.01f), $"segment {s} on the edge");
-                var ground = map.Heights.AltitudeAt(edge.x, edge.z) - MapAltitude.ValleyFloor;
+                var ground = map.Heights.AltitudeAt(edge.x, edge.z) - Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor;
                 Assert.That(edge.y, Is.EqualTo(ground - BackdropBuilder.EdgeTuck).Within(0.01f), $"segment {s} under the terrain edge");
 
                 // The outer rings lie well beyond the map corners.

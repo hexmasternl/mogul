@@ -77,7 +77,7 @@ namespace Mogul.Tests
             return view;
         }
 
-        private static float GroundY(HeightField field, Vector3 world) => MapAltitude.ToWorldY(field.AltitudeAt(world.x, world.z));
+        private static float GroundY(HeightField field, Vector3 world) => Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(world.x, world.z));
 
         // --- 4.1 snow ----------------------------------------------------------------------------------------------
 
@@ -180,10 +180,10 @@ namespace Mogul.Tests
             // About 1.2 m of relief: 2° along X and 1.5° along Z under a 24 × 18 m nightclub.
             var field = Plane(1.5f, 2f);
             var view = Make(id);
-            var result = view.Place(field, new AllValley(), new float2(100f, 100f), yaw);
+            var result = view.Place(field, Mogul.Simulation.Terrain.MapProfile.Base, new AllValley(), new float2(100f, 100f), yaw);
             Assert.IsTrue(result.IsValid, result.Issue.ToString());
             Assert.Greater(result.FloorAltitude - result.MinGroundAltitude, 0.9f, "the ground drops about 1.2 m under it");
-            Assert.AreEqual(MapAltitude.ToWorldY(result.FloorAltitude), view.transform.position.y, 1e-3f);
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(result.FloorAltitude), view.transform.position.y, 1e-3f);
             Assert.AreEqual(result.FloorAltitude - result.PlinthBottomAltitude, view.PlinthDepth, 1e-4f);
             var mesh = view.Plinth.sharedMesh;
             Assert.IsNotNull(mesh);
@@ -214,14 +214,14 @@ namespace Mogul.Tests
             var design = VenueCatalogue.Get(id);
             var yaw = design.FullFootprint.y * math.tan(math.radians(30f)) > VenuePlacement.MountainMaxDropM ? 90f : 180f;
             var view = Make(id);
-            var result = view.Place(field, new AllValley(), new float2(100f, 100f), yaw);
+            var result = view.Place(field, Mogul.Simulation.Terrain.MapProfile.Base, new AllValley(), new float2(100f, 100f), yaw);
             Assert.IsTrue(result.IsValid, result.Issue.ToString());
             Assert.AreEqual(result.Poles.Count(p => !p.Hidden), view.PoleMatrices.Count);
             Assert.IsNotEmpty(view.PoleMatrices);
             Assert.IsNotEmpty(view.BraceMatrices, "poles over 4 m are braced");
             Assert.IsNull(view.Plinth);
 
-            var floorY = MapAltitude.ToWorldY(result.FloorAltitude);
+            var floorY = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(result.FloorAltitude);
             foreach (var m in view.PoleMatrices)
             {
                 var top = m.MultiplyPoint3x4(Vector3.zero);

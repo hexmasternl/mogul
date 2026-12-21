@@ -99,7 +99,7 @@ namespace Mogul.Tools.FoodAndDrink
                 return false;
             }
 
-            var world = new Vector3(Centre.x, MapAltitude.ToWorldY(Session.Field.AltitudeAt(Centre.x, Centre.y)) + 1f, Centre.y);
+            var world = new Vector3(Centre.x, Session.Profile.ToWorldY(Session.Field.AltitudeAt(Centre.x, Centre.y)) + 1f, Centre.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
             {

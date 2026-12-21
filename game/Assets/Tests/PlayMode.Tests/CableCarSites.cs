@@ -92,7 +92,7 @@ namespace Mogul.Tests
                         var key = plan.IsValid ? "extra tower" : plan.Issues[0].Kind + "@" + (int)(plan.Issues[0].Along / plan.HorizontalLength * 10f) + "/" + (int)average + "deg/" + plan.Towers.Count + "t";
                         why[key] = why.TryGetValue(key, out var n) ? n + 1 : 1;
                         var extraAt = float.NaN;
-                        if (!plan.IsValid || (summit && !plan.IsSummitStation) || (roomForAnExtraTower && !TakesAnExtraTower(session, type, plan, out extraAt)))
+                        if (!plan.IsValid || (summit && !plan.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base)) || (roomForAnExtraTower && !TakesAnExtraTower(session, type, plan, out extraAt)))
                         {
                             continue;
                         }

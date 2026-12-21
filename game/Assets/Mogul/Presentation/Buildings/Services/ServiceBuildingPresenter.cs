@@ -112,7 +112,7 @@ namespace Mogul.Presentation.Buildings.Services
         {
             var view = ParkingLotView.Create(transform, lot.Type.Name + " " + lot.Id);
             view.LotId = lot.Id;
-            view.Build(_session.Field, lot.Centre, lot.YawDegrees, lot.SizeM);
+            view.Build(_session.Field, _session.Profile, lot.Centre, lot.YawDegrees, lot.SizeM);
             // Lamps on all night like an accommodation entrance (game-art-detail-infrastructure 7.1); previews stay dark.
             view.SetNightLight(Lighting.NightLightRenderers.ValueOf(Simulation.Lighting.NightLightClass.Accommodation,
                 Lighting.NightLightRenderers.ParkingLotFamily, lot.Id));
@@ -150,7 +150,7 @@ namespace Mogul.Presentation.Buildings.Services
             var minGround = _session.Field != null
                 ? ServiceBuildingView.MinGroundAltitude(_session.Field, building.Design, building.Centre, building.YawDegrees)
                 : building.FloorAltitude;
-            view.PlaceAt(building.Centre, building.YawDegrees, building.FloorAltitude, minGround);
+            view.PlaceAt(_session.Profile, building.Centre, building.YawDegrees, building.FloorAltitude, minGround);
             view.SpawnVehicles(Vehicles, building.Vehicles);
             AddPicks(view, building);
             _views.Add(view);

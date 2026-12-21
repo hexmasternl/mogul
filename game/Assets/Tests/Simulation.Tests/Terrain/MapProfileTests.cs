@@ -22,16 +22,9 @@ namespace Mogul.Tests.Terrain
         }
 
         [Test]
-        public void BaseProfileEqualsTheOldConstants()
+        public void BaseProfileMatchesTheWeatherReference()
         {
             var p = MapProfile.Base;
-            Assert.AreEqual(MapAltitude.ValleyFloor, p.ValleyFloor);
-            Assert.AreEqual(MapAltitude.Treeline, p.Treeline);
-            Assert.AreEqual(MapAltitude.SummitBand, p.SummitBand);
-            Assert.AreEqual(MapAltitude.Summit, p.Summit);
-            Assert.AreEqual(MapAltitude.StoredMin, p.StoredMin);
-            Assert.AreEqual(MapAltitude.StoredMax, p.StoredMax);
-            Assert.AreEqual(MapAltitude.ToWorldY(2000f), p.ToWorldY(2000f));
             var heights = WeatherHeights.BaseMap;
             Assert.AreEqual(heights.Village, p.WeatherHeights.Village);
             Assert.AreEqual(heights.Mid, p.WeatherHeights.Mid);

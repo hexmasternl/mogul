@@ -52,7 +52,7 @@ namespace Mogul.Tests
             var limits = rig.Limits;
             var map = rig.MapSize;
             var m = rig.MapEdgeMargin;
-            var floorY = BaseMapLoader.WorldY(Mogul.Simulation.Terrain.MapAltitude.ValleyFloor);
+            var floorY = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor);
             var centre = new Vector2(map.x * 0.5f, map.y * 0.5f);
             var corners = new[]
             {

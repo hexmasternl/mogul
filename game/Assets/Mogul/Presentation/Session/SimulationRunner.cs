@@ -89,7 +89,7 @@ namespace Mogul.Presentation.Session
                 return null;
             }
 
-            Session = GameSession.FromMap(_loader.Heights, _loader.Map.BuildCover());
+            Session = GameSession.FromMap(_loader.Heights, _loader.Map.BuildCover(), profile: _loader.Profile);
             if (_resortValueSettings != null)
             {
                 Session.ResortValueTuning = _resortValueSettings.ToTuning();

@@ -374,7 +374,7 @@ namespace Mogul.Tests
             rig.SetView(new Mogul.Simulation.Viewing.CameraView(target, view.Heading, view.Pitch, view.Distance));
             yield return null;
             yield return null;
-            var ground = new Vector3(target.x, MapAltitude.ToWorldY(Session.Field.AltitudeAt(target.x, target.y)), target.y);
+            var ground = new Vector3(target.x, Session.Profile.ToWorldY(Session.Field.AltitudeAt(target.x, target.y)), target.y);
             var valid = (Vector2)Tool.Camera.WorldToScreenPoint(ground);
             Assert.IsTrue(Tool.ScreenToMap(valid, out var seen),
                 $"terrain under {valid} (screen {Screen.width}x{Screen.height}); camera {Tool.Camera.transform.position}, rig focus {rig.View.Focus}, target {target}");

@@ -282,7 +282,7 @@ namespace Mogul.Tests
             foreach (var car in parked)
             {
                 var ground = Session.Field.AltitudeAt(car.Position.x, car.Position.y);
-                Assert.Greater(presenter.CarPosition(car).y, MapAltitude.ToWorldY(ground + 0.4f), "the car stands on the raised lot");
+                Assert.Greater(presenter.CarPosition(car).y, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(ground + 0.4f), "the car stands on the raised lot");
             }
 
             Assert.AreEqual(1, warnings.Count, "still one warning that day");

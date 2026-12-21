@@ -139,10 +139,10 @@ namespace Mogul.Presentation.Buildings.Services
         /// turned by <paramref name="yawDegrees"/>, the plinth down to <see cref="ServiceBuildingView.PlinthBelowM"/>
         /// below <paramref name="minGroundAltitude"/>.
         /// </summary>
-        public void PlaceAt(float2 centre, float yawDegrees, float floorAltitude, float minGroundAltitude)
+        public void PlaceAt(MapProfile profile, float2 centre, float yawDegrees, float floorAltitude, float minGroundAltitude)
         {
             transform.SetPositionAndRotation(
-                new Vector3(centre.x, MapAltitude.ToWorldY(floorAltitude), centre.y),
+                new Vector3(centre.x, profile.ToWorldY(floorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             var depth = math.max(0f, floorAltitude - minGroundAltitude) + ServiceBuildingView.PlinthBelowM;
             if (Model != null)

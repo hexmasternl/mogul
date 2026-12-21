@@ -145,7 +145,7 @@ namespace Mogul.Editor.Maps
             var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[SmallCover] {at:P0} {label}"));
             var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.DefinitionPath);
             var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPath);
-            var problem = !System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes()) ? "the regenerated heights differ"
+            var problem = !System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes(MapProfile.Base)) ? "the regenerated heights differ"
                 : SameCover(definition.BuildCover(), map) ?? null;
             if (problem != null)
             {
@@ -193,7 +193,7 @@ namespace Mogul.Editor.Maps
             settings.Spacing = 2f;
             var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[SnowMask] {at:P0} {label}"));
             var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPath);
-            if (!System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes()))
+            if (!System.Linq.Enumerable.SequenceEqual(committed, map.Heights.ToBytes(MapProfile.Base)))
             {
                 Debug.LogError("[SnowMask] The regenerated heights differ from BaseHeights.bytes; nothing was written.");
                 EditorApplication.Exit(1);
@@ -324,6 +324,7 @@ namespace Mogul.Editor.Maps
             var texture = new Texture2D(pixels, pixels, TextureFormat.RGB24, false);
             var scale = field.WidthMetres / pixels;
             var light = math.normalize(new float3(-1f, 1.4f, -0.6f));
+            var valleyFloor = MapProfile.Base.ValleyFloor; // the settings carry no profile yet (task 1.3)
             var colours = new Color[pixels * pixels];
             for (var py = 0; py < pixels; py++)
             {
@@ -337,7 +338,7 @@ namespace Mogul.Editor.Maps
                     var n = math.normalize(new float3(-gx, 1f, -gz));
                     var shade = 0.35f + 0.65f * math.saturate(math.dot(n, light));
                     var steep = math.degrees(math.atan(math.length(new float2(gx, gz))));
-                    var c = steep > 40f ? new Color(0.45f, 0.43f, 0.42f) : h < MapAltitude.ValleyFloor + 20f ? new Color(0.85f, 0.85f, 0.75f) : Color.white;
+                    var c = steep > 40f ? new Color(0.45f, 0.43f, 0.42f) : h < valleyFloor + 20f ? new Color(0.85f, 0.85f, 0.75f) : Color.white;
                     if (math.frac(h / 100f) < 0.03f)
                     {
                         c *= 0.8f;

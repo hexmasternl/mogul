@@ -39,7 +39,7 @@ namespace Mogul.Tests
         private TowLiftView View(in TowLiftType type, float length)
         {
             var plan = TowLiftViewTests.Plan(type, new SlopeTowTerrain(bump: 2f), length);
-            var view = TowLiftView.Create(null, TowLiftViewTests.LoadSet(), plan, new TowLift(1, plan));
+            var view = TowLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, TowLiftViewTests.LoadSet(), plan, new TowLift(1, plan));
             Track(view.gameObject);
             return view;
         }

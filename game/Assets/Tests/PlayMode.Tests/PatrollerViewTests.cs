@@ -82,7 +82,7 @@ namespace Mogul.Tests
             var lying = Drawn(source, victim.Id);
             Assert.IsTrue(lying.HasValue, "the injured skier is drawn where they fell (task 4.2)");
             Assert.AreEqual(0f, math.distance(new float2(lying.Value.x, lying.Value.z), victim.Position), 0.01f);
-            Assert.AreEqual(MapAltitude.ToWorldY(Session.Field.AltitudeAt(victim.Position.x, victim.Position.y)) - VisitorRenderSource.SitInSnowDepth,
+            Assert.AreEqual(Session.Profile.ToWorldY(Session.Field.AltitudeAt(victim.Position.x, victim.Position.y)) - VisitorRenderSource.SitInSnowDepth,
                 lying.Value.y, 0.05f, "down in the snow");
             for (var i = 0; i < 6 && patroller.IsRiding; i++)
             {
@@ -96,7 +96,7 @@ namespace Mogul.Tests
             Assert.AreEqual(StaffKind.Medic, staff.Kind);
             Assert.AreEqual(PatrollerView.SittingClip, staff.Clip);
             var p = (float3)view.Snowmobile.position;
-            Assert.AreEqual(MapAltitude.ToWorldY(Session.Field.AltitudeAt(p.x, p.z)), p.y, 0.3f, "on the terrain");
+            Assert.AreEqual(Session.Profile.ToWorldY(Session.Field.AltitudeAt(p.x, p.z)), p.y, 0.3f, "on the terrain");
 
             for (var i = 0; i < 4000 && patroller.Activity != PatrollerActivity.Treating; i++)
             {

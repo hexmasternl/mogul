@@ -8,6 +8,9 @@ namespace Mogul.Simulation.Terrain.Generation
 {
     public sealed class AuditCheck
     {
+        /// <summary>The base map's profile until the settings carry one (game-play-map-selection 1.3).</summary>
+        private static readonly MapProfile Profile = MapProfile.Base;
+
         public AuditCheck(string name, bool passed, string detail)
         {
             Name = name;
@@ -24,6 +27,9 @@ namespace Mogul.Simulation.Terrain.Generation
 
     public sealed class AuditReport
     {
+        /// <summary>The base map's profile until the settings carry one (game-play-map-selection 1.3).</summary>
+        private static readonly MapProfile Profile = MapProfile.Base;
+
         public List<AuditCheck> Checks { get; } = new List<AuditCheck>();
 
         public bool Passed => Checks.All(c => c.Passed);
@@ -51,6 +57,9 @@ namespace Mogul.Simulation.Terrain.Generation
     /// </summary>
     public static partial class MapAudit
     {
+        /// <summary>The base map's profile until the settings carry one (game-play-map-selection 1.3).</summary>
+        private static readonly MapProfile Profile = MapProfile.Base;
+
         public const string MapSize = "Map size";
         public const string ValleyReference = "Valley reference altitude";
         public const string Summit = "Summit altitude";
@@ -102,7 +111,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var x = MapAltitude.MapSize * 0.5f;
             var z = s.Regions.ValleyEdgeZ(x) * 0.5f;
             var altitude = s.Field.AltitudeAt(x, z);
-            return new AuditCheck(ValleyReference, math.abs(altitude - MapAltitude.ValleyFloor) <= 15f,
+            return new AuditCheck(ValleyReference, math.abs(altitude - Profile.ValleyFloor) <= 15f,
                 $"{altitude:0.0} m at the valley centre (1,200 ± 15)");
         }
 
@@ -149,7 +158,7 @@ namespace Mogul.Simulation.Terrain.Generation
                     tooSteep++;
                 }
 
-                if (math.abs(s.Altitude[i] - MapAltitude.ValleyFloor) > 15f)
+                if (math.abs(s.Altitude[i] - Profile.ValleyFloor) > 15f)
                 {
                     offLevel++;
                 }
@@ -240,7 +249,7 @@ namespace Mogul.Simulation.Terrain.Generation
                 }
 
                 var steep = s.Steepness[i] > 30f;
-                if (s.Altitude[i] > MapAltitude.Treeline)
+                if (s.Altitude[i] > Profile.Treeline)
                 {
                     above++;
                     aboveSteep += steep ? 1 : 0;
@@ -340,7 +349,7 @@ namespace Mogul.Simulation.Terrain.Generation
             var queue = new Queue<int>();
             for (var i = 0; i < s.Count; i++)
             {
-                if (usable[i] && s.Altitude[i] >= MapAltitude.Treeline && s.Region[i] == MapRegion.Mountain)
+                if (usable[i] && s.Altitude[i] >= Profile.Treeline && s.Region[i] == MapRegion.Mountain)
                 {
                     seen[i] = true;
                     queue.Enqueue(i);
@@ -376,6 +385,9 @@ namespace Mogul.Simulation.Terrain.Generation
     /// <summary>The map sampled once on a regular grid: altitude, 30 m steepness and region per sample.</summary>
     public sealed class AuditSamples
     {
+        /// <summary>The base map's profile until the settings carry one (game-play-map-selection 1.3).</summary>
+        private static readonly MapProfile Profile = MapProfile.Base;
+
         public AuditSamples(HeightField field, MapRegions regions, float spacing = 0f)
         {
             Field = field;

@@ -27,10 +27,13 @@ namespace Mogul.Editor.Buildings
     /// </summary>
     public static class FoodAndDrinkGallery
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Dev/FoodAndDrinkGallery.unity";
         public const string GroundPath = "Assets/Mogul/Content/Scenes/Dev/FoodAndDrinkGalleryGround.asset";
         public const string ReviewFolder = "../art/blender/buildings/food-and-drink/";
-        public const float BaseAltitude = MapAltitude.ValleyFloor + 20f;
+        public static readonly float BaseAltitude = BaseProfile.ValleyFloor + 20f;
         /// <summary>The valley ends here (north of it the map is Mountain).</summary>
         public const float ValleyEndZ = 120f;
         /// <summary>East of this the map is Valley at every Z.</summary>
@@ -178,7 +181,7 @@ namespace Mogul.Editor.Buildings
             {
                 var view = (VenueView)PrefabUtility.InstantiatePrefab(set.Get(design.Id), root);
                 view.name = name;
-                var result = view.Place(field, regions, centre, yaw);
+                var result = view.Place(field, BaseProfile, regions, centre, yaw);
                 if (result.Issue != expected)
                 {
                     throw new System.InvalidOperationException($"{name}: expected {expected}, got {result.Issue}");
@@ -188,7 +191,7 @@ namespace Mogul.Editor.Buildings
                 {
                     // Shown where it was tried, floor on the ground at its centre, half over the edge.
                     view.transform.SetPositionAndRotation(
-                        new Vector3(centre.x, MapAltitude.ToWorldY(field.AltitudeAt(math.max(centre.x, 0f), centre.y)), centre.y),
+                        new Vector3(centre.x, BaseProfile.ToWorldY(field.AltitudeAt(math.max(centre.x, 0f), centre.y)), centre.y),
                         Quaternion.Euler(0f, yaw, 0f));
                 }
 
@@ -270,7 +273,7 @@ namespace Mogul.Editor.Buildings
         /// </summary>
         public static void PointCamera(Camera camera, HeightField field, float2 at, float distance, float yaw, float pitch)
         {
-            var target = new Vector3(at.x, MapAltitude.ToWorldY(field.AltitudeAt(at.x, at.y)), at.y);
+            var target = new Vector3(at.x, BaseProfile.ToWorldY(field.AltitudeAt(at.x, at.y)), at.y);
             camera.transform.position = target + Quaternion.Euler(pitch, yaw, 0f) * Vector3.back * distance;
             camera.transform.rotation = Quaternion.LookRotation(target - camera.transform.position);
         }
@@ -318,7 +321,7 @@ namespace Mogul.Editor.Buildings
             {
                 for (var x = 0; x < nx; x++)
                 {
-                    vertices[z * nx + x] = new Vector3(x * step, MapAltitude.ToWorldY(field[x * step, z * step]), z * step);
+                    vertices[z * nx + x] = new Vector3(x * step, BaseProfile.ToWorldY(field[x * step, z * step]), z * step);
                 }
             }
 

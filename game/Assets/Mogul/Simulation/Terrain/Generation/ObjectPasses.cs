@@ -10,6 +10,9 @@ namespace Mogul.Simulation.Terrain.Generation
     /// </summary>
     public static class ObjectPasses
     {
+        /// <summary>The base map's profile until the settings carry one (game-play-map-selection 1.3).</summary>
+        private static readonly MapProfile Profile = MapProfile.Base;
+
         private const uint TreeChannel = 0x7EE5;
         private const uint RockChannel = 0xB0D1;
 
@@ -41,7 +44,7 @@ namespace Mogul.Simulation.Terrain.Generation
                     }
 
                     var altitude = field.AltitudeAt(p.x, p.y);
-                    var top = MapAltitude.Treeline - 1f - s.TreelineRaggedness * (0.5f + 0.5f * TerrainNoise.Fbm(p / 260f + edgeOffset, 3));
+                    var top = Profile.Treeline - 1f - s.TreelineRaggedness * (0.5f + 0.5f * TerrainNoise.Fbm(p / 260f + edgeOffset, 3));
                     if (altitude >= top)
                     {
                         continue;
@@ -66,7 +69,7 @@ namespace Mogul.Simulation.Terrain.Generation
                     {
                         Species = species,
                         Position = p,
-                        Scale = math.lerp(0.75f, 1.25f, shape.x) * math.lerp(1.05f, 0.85f, math.smoothstep(1500f, MapAltitude.Treeline, altitude)),
+                        Scale = math.lerp(0.75f, 1.25f, shape.x) * math.lerp(1.05f, 0.85f, math.smoothstep(1500f, Profile.Treeline, altitude)),
                         RotationDegrees = shape.y * 360f,
                     });
                 }
@@ -260,7 +263,7 @@ namespace Mogul.Simulation.Terrain.Generation
                 var count = rng.NextInt(1, 3);
                 var spin = rng.NextFloat(0f, 2f * math.PI);
                 if (rock.Kind != RockKind.Boulder || roll >= AlpineShrubShare
-                    || field.AltitudeAt(rock.Position.x, rock.Position.y) < MapAltitude.Treeline - 100f)
+                    || field.AltitudeAt(rock.Position.x, rock.Position.y) < Profile.Treeline - 100f)
                 {
                     continue;
                 }

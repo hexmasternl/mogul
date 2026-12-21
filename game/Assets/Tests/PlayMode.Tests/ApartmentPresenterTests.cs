@@ -107,7 +107,7 @@ namespace Mogul.Tests
             Assert.AreEqual(design.Id, view.DesignId);
             Assert.IsFalse(view.IsPreview);
             CollectionAssert.Contains(ApartmentView.All.ToList(), view, "a built apartment gets snow");
-            Assert.AreEqual(MapAltitude.ToWorldY(result.Placement.FloorAltitude), view.transform.position.y, 1e-3f);
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(result.Placement.FloorAltitude), view.transform.position.y, 1e-3f);
             Assert.AreEqual(spot.x, view.transform.position.x, 1e-3f);
             Assert.AreEqual(spot.y, view.transform.position.z, 1e-3f);
             Assert.AreEqual(20f, view.transform.eulerAngles.y, 1e-2f);
@@ -118,7 +118,7 @@ namespace Mogul.Tests
             foreach (var post in posts)
             {
                 var foot = post.transform.TransformPoint(new Vector3(0f, -1f, 0f));
-                Assert.LessOrEqual(foot.y, MapAltitude.ToWorldY(field.AltitudeAt(foot.x, foot.z)) + 1e-3f, "the poles reach the ground");
+                Assert.LessOrEqual(foot.y, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(foot.x, foot.z)) + 1e-3f, "the poles reach the ground");
             }
         }
     }

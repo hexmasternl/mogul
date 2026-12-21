@@ -82,8 +82,8 @@ namespace Mogul.Presentation.Selection
             return capsule;
         }
 
-        /// <summary>World position of a map point at an altitude.</summary>
-        public static Vector3 World(Unity.Mathematics.float2 map, float altitude) => new Vector3(map.x, MapAltitude.ToWorldY(altitude), map.y);
+        /// <summary>World position of a map point at an altitude on a map with <paramref name="profile"/>.</summary>
+        public static Vector3 World(MapProfile profile, Unity.Mathematics.float2 map, float altitude) => new Vector3(map.x, profile.ToWorldY(altitude), map.y);
 
         private static GameObject Child(WorldSelectable group, string name)
         {

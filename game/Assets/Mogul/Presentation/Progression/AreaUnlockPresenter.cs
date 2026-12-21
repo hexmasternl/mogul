@@ -169,7 +169,7 @@ namespace Mogul.Presentation.Progression
                     for (var s = 0; s < steps; s++)
                     {
                         var p = math.lerp(a, b, (float)s / steps);
-                        var y = field != null ? Mogul.Simulation.Terrain.MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)) : 0f;
+                        var y = field != null ? Session.Profile.ToWorldY(field.AltitudeAt(p.x, p.y)) : 0f;
                         points.Add(new Vector3(p.x, y + OutlineLiftM, p.y));
                     }
                 }

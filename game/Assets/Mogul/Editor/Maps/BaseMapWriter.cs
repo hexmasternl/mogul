@@ -75,7 +75,7 @@ namespace Mogul.Editor.Maps
                 var prototypes = LoadPrototypes();
 
                 EditorUtility.DisplayProgressBar("Writing base map", "Heights", 0.1f);
-                File.WriteAllBytes(HeightsPath, field.ToBytes());
+                File.WriteAllBytes(HeightsPath, field.ToBytes(ProfileOf(map)));
                 AssetDatabase.ImportAsset(HeightsPath, ImportAssetOptions.ForceUpdate);
 
                 EditorUtility.DisplayProgressBar("Writing base map", "Snow mask", 0.2f);
@@ -145,16 +145,17 @@ namespace Mogul.Editor.Maps
             var cells = (field.SizeX - 1) / BaseMapDefinition.TilesPerSide;
             var resolution = cells + 1;
             var data = LoadOrCreate<TerrainData>(TilePath(tx, tz));
+            var profile = ProfileOf(map);
 
             data.heightmapResolution = resolution;
-            data.size = new Vector3(BaseMapDefinition.TileSize, BaseMapDefinition.TileHeight, BaseMapDefinition.TileSize);
+            data.size = new Vector3(BaseMapDefinition.TileSize, profile.StoredRange, BaseMapDefinition.TileSize);
             var heights = new float[resolution, resolution];
             for (var z = 0; z < resolution; z++)
             {
                 for (var x = 0; x < resolution; x++)
                 {
                     var altitude = field[tx * cells + x, tz * cells + z];
-                    heights[z, x] = math.saturate((altitude - MapAltitude.StoredMin) / BaseMapDefinition.TileHeight);
+                    heights[z, x] = math.saturate((altitude - profile.StoredMin) / profile.StoredRange);
                 }
             }
 
@@ -180,13 +181,13 @@ namespace Mogul.Editor.Maps
             data.SetAlphamaps(0, 0, alphas);
 
             data.treePrototypes = Array.ConvertAll(prototypes, p => new TreePrototype { prefab = p });
-            var origin = BaseMapDefinition.TileOrigin(tx, tz);
+            var origin = BaseMapDefinition.TileOrigin(profile, tx, tz);
             var instances = new System.Collections.Generic.List<TreeInstance>();
             foreach (var tree in map.Trees)
             {
                 if (InTile(tree.Position, tx, tz))
                 {
-                    instances.Add(Instance(field, origin, tree.Position, PrototypeFor((PrototypeKind)(byte)tree.Species, tree.Position),
+                    instances.Add(Instance(field, profile, origin, tree.Position, PrototypeFor((PrototypeKind)(byte)tree.Species, tree.Position),
                         tree.Scale, tree.RotationDegrees));
                 }
             }
@@ -196,7 +197,7 @@ namespace Mogul.Editor.Maps
                 if (InTile(rock.Position, tx, tz))
                 {
                     var kind = rock.Kind == RockKind.Boulder ? PrototypeKind.Boulder : PrototypeKind.Outcrop;
-                    instances.Add(Instance(field, origin, rock.Position, PrototypeFor(kind, rock.Position), rock.Scale, rock.RotationDegrees));
+                    instances.Add(Instance(field, profile, origin, rock.Position, PrototypeFor(kind, rock.Position), rock.Scale, rock.RotationDegrees));
                 }
             }
 
@@ -233,7 +234,10 @@ namespace Mogul.Editor.Maps
             return first + (int)(hash % (uint)count);
         }
 
-        private static TreeInstance Instance(HeightField field, Vector3 origin, float2 position, int prototype, float scale, float yawDegrees)
+        /// <summary>The altitude profile a generated map is written over (the base map's until the settings carry one, task 1.3).</summary>
+        private static MapProfile ProfileOf(GeneratedMap map) => MapProfile.Base;
+
+        private static TreeInstance Instance(HeightField field, MapProfile profile, Vector3 origin, float2 position, int prototype, float scale, float yawDegrees)
         {
             var altitude = field.AltitudeAt(position.x, position.y);
             return new TreeInstance
@@ -241,7 +245,7 @@ namespace Mogul.Editor.Maps
                 prototypeIndex = prototype,
                 position = new Vector3(
                     (position.x - origin.x) / BaseMapDefinition.TileSize,
-                    math.saturate((altitude - MapAltitude.StoredMin) / BaseMapDefinition.TileHeight),
+                    math.saturate((altitude - profile.StoredMin) / profile.StoredRange),
                     (position.y - origin.z) / BaseMapDefinition.TileSize),
                 widthScale = scale,
                 heightScale = scale,

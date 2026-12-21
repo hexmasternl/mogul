@@ -61,7 +61,7 @@ namespace Mogul.Tests
         {
             var p = math.lerp(lift.Line.BaseGround, lift.Line.TopGround, t);
             var loader = SimulationRunner.Current.Loader;
-            return new Vector3(p.x, BaseMapLoader.WorldY(loader.Heights.AltitudeAt(p.x, p.y)) + above, p.y);
+            return new Vector3(p.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(loader.Heights.AltitudeAt(p.x, p.y)) + above, p.y);
         }
 
         private static void Capture(string file)
@@ -134,7 +134,7 @@ namespace Mogul.Tests
             var towers = Enumerable.Range(1, 13).Select(i => new ChairTower(3000f * i / 14f, 20)).ToArray();
             var synthetic = new DetachableLift(99, DetachableCablePath.Build(new DetachableLiftLine(DetachableLiftCatalogue.EightId, from, to, towers), field));
             synthetic.SetCovers(true);
-            var syntheticView = DetachableLiftView.Create(null, sandbox.Info, synthetic);
+            var syntheticView = DetachableLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, sandbox.Info, synthetic);
             syntheticView.enabled = false;
             var full = FullDetail(syntheticView, sandbox.Info);
             var eightTotal = full.Terminals + full.Towers + full.Cable + full.Chairs;

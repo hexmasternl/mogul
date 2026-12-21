@@ -103,7 +103,7 @@ namespace Mogul.Tests
             yield return _h.Settle();
             Assert.That(rig.View.Focus.y, Is.GreaterThan(750f), "moved north onto the apron");
             Assert.That(rig.FocusY, Is.EqualTo(rig.GroundY(rig.View.Focus)).Within(0.05f));
-            Assert.That(MapAltitude.FromWorldY(rig.FocusY), Is.EqualTo(_h.Loader.Heights.AltitudeAt(rig.View.Focus.x, rig.View.Focus.y)).Within(0.05f));
+            Assert.That(Mogul.Simulation.Terrain.MapProfile.Base.FromWorldY(rig.FocusY), Is.EqualTo(_h.Loader.Heights.AltitudeAt(rig.View.Focus.x, rig.View.Focus.y)).Within(0.05f));
             Assert.That(rig.FocusY, Is.Not.EqualTo(valley).Within(2f), "the altitude changed with the ground");
         }
 

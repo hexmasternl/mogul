@@ -100,7 +100,7 @@ namespace Mogul.Tests
             Assert.IsTrue(Session.Flatten(plan).Applied);
             yield return null;
 
-            var worldFlat = MapAltitude.ToWorldY(plan.FlatHeight);
+            var worldFlat = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(plan.FlatHeight);
             foreach (var offset in new[] { float2.zero, new float2(8f, 0f), new float2(-6f, 9f), new float2(10f, -10f) })
             {
                 var p = plan.Centre + offset;
@@ -143,7 +143,7 @@ namespace Mogul.Tests
                 var lz = i - tz * border;
                 Assert.AreEqual(loader.Terrains[tz * 2].terrainData.GetHeight(border, lz), loader.Terrains[tz * 2 + 1].terrainData.GetHeight(0, lz), 1e-4f,
                     $"row {i}");
-                var expected = (field[border, i] - MapAltitude.StoredMin) / BaseMapDefinition.TileHeight * BaseMapDefinition.TileHeight;
+                var expected = (field[border, i] - Mogul.Simulation.Terrain.MapProfile.Base.StoredMin) / Mogul.Simulation.Terrain.MapProfile.Base.StoredRange * Mogul.Simulation.Terrain.MapProfile.Base.StoredRange;
                 Assert.AreEqual(expected, loader.Terrains[tz * 2 + 1].terrainData.GetHeight(0, lz), 0.05f);
             }
 

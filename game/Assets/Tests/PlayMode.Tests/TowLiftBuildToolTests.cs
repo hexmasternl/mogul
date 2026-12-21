@@ -104,7 +104,7 @@ namespace Mogul.Tests
         private static Vector2 Look(float2 at)
         {
             var camera = Tool.Camera;
-            var ground = new Vector3(at.x, BaseMapLoader.WorldY(Session.TowTerrain.AltitudeAt(at.x, at.y)), at.y);
+            var ground = new Vector3(at.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(Session.TowTerrain.AltitudeAt(at.x, at.y)), at.y);
             camera.transform.position = ground + new Vector3(0f, 250f, -180f);
             camera.transform.LookAt(ground);
             return camera.WorldToScreenPoint(ground);

@@ -127,11 +127,14 @@ namespace Mogul.Simulation.Terrain
         public HeightField Clone() =>
             new HeightField(SizeX, SizeZ, Spacing, (float[])Heights.Clone()) { GeneratorVersion = GeneratorVersion };
 
+        /// <summary>Serialise over the stored range of <paramref name="profile"/> (its StoredMin..StoredMax).</summary>
+        public byte[] ToBytes(MapProfile profile) => ToBytes(profile.StoredMin, profile.StoredMax);
+
         /// <summary>
         /// Serialise as a header plus little-endian <c>ushort</c> samples scaled to
         /// [<paramref name="minAltitude"/>, <paramref name="maxAltitude"/>].
         /// </summary>
-        public byte[] ToBytes(float minAltitude = MapAltitude.StoredMin, float maxAltitude = MapAltitude.StoredMax)
+        public byte[] ToBytes(float minAltitude, float maxAltitude)
         {
             using var stream = new MemoryStream(32 + Heights.Length * 2);
             using (var writer = new BinaryWriter(stream))

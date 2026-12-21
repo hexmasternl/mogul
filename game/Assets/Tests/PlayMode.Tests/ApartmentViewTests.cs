@@ -112,20 +112,20 @@ namespace Mogul.Tests
                 }
             }
 
-            var result = view.Place(field, new float2(40f, 40f), 25f);
+            var result = view.Place(field, Mogul.Simulation.Terrain.MapProfile.Base, new float2(40f, 40f), 25f);
             yield return null;
             Assert.IsTrue(result.IsValid, result.Issue.ToString());
             var expected = result.Poles.Count(p => !p.Hidden);
             Assert.Greater(expected, 0);
             var posts = view.Poles.GetComponentsInChildren<MeshFilter>().Where(f => f.name == "Post").ToArray();
             Assert.AreEqual(expected, posts.Length);
-            Assert.AreEqual(MapAltitude.ToWorldY(result.FloorAltitude), view.transform.position.y, 1e-3f);
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(result.FloorAltitude), view.transform.position.y, 1e-3f);
             foreach (var post in posts)
             {
                 var top = post.transform.position;
                 var foot = post.transform.TransformPoint(new Vector3(0f, -1f, 0f));
                 Assert.AreEqual(view.transform.position.y, top.y, 1e-3f, "posts hang from the floor");
-                var ground = MapAltitude.ToWorldY(field.AltitudeAt(foot.x, foot.z));
+                var ground = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(foot.x, foot.z));
                 Assert.LessOrEqual(foot.y, ground + 1e-3f, "the foot is at or below the terrain");
             }
         }

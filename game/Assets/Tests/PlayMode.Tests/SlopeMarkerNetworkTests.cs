@@ -60,7 +60,7 @@ namespace Mogul.Tests
             foreach (var pole in set.Poles)
             {
                 var foot = pole.GetColumn(3) + (Vector4)(Vector3.up * SlopeMarkerView.Sink);
-                var ground = MapAltitude.ToWorldY(field.AltitudeAt(foot.x, foot.z));
+                var ground = Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(foot.x, foot.z));
                 Assert.AreEqual(ground, foot.y, 0.05f, "the pole stands on the ground");
             }
         }

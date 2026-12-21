@@ -358,7 +358,7 @@ namespace Mogul.Tools.Lifts
             Quote = valid ? _session.QuoteCableCarLine(Plan) : null;
             StepBar.SetPrice(Quote, Quote != null ? _session.CanAfford(Quote) : default);
             var text = FindingTowers ? FindingTowersText
-                : Plan.IsValid ? LineValidText + (Plan.IsSummitStation ? " " + SummitText + "." : string.Empty)
+                : Plan.IsValid ? LineValidText + (Plan.IsSummitStation(_session.Profile) ? " " + SummitText + "." : string.Empty)
                 : CableCarLineIssueText.Format(Plan.Issues[0]);
             StepBar.SetState(valid, text);
             Refresh();
@@ -379,7 +379,7 @@ namespace Mogul.Tools.Lifts
             text.Append($" · steepest {figures.SteepestGradientDeg:0}° · {towers} {(towers == 1 ? "tower" : "towers")}");
             text.Append($" · longest span {figures.LongestSpan.ToString("N0", Numbers)} m · trip {trip / 60}:{trip % 60:00}");
             text.Append($" · {figures.Capacity.ToString("N0", Numbers)} skiers per hour");
-            if (plan.IsSummitStation)
+            if (plan.IsSummitStation(_session.Profile))
             {
                 text.Append(" · ").Append(SummitText);
             }

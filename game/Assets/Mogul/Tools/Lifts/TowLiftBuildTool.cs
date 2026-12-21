@@ -176,7 +176,7 @@ namespace Mogul.Tools.Lifts
             }
 
             BuildToolRegistry.Ready += Register;
-            ReplacePreview = new LiftReplaceWorldPreview(transform, _prefabs, () => Session?.TowTerrain, () =>
+            ReplacePreview = new LiftReplaceWorldPreview(transform, _prefabs, () => Session?.TowTerrain, () => Session?.Profile, () =>
             {
                 var presenter = FindFirstObjectByType<Mogul.Presentation.Lifts.CableCar.CableCarPresenter>();
                 return presenter != null ? presenter.Info : null;
@@ -296,7 +296,8 @@ namespace Mogul.Tools.Lifts
 
         /// <summary>Without a test factory: the station levellings drawn on the ground (lift-station-levelling).</summary>
         private Func<GondolaBuildTool, IGondolaPreview> DefaultGondolaPreview() =>
-            _ => new GondolaLevellingPreview(transform, _prefabs != null ? _prefabs.Marker : null, () => _runner != null ? _runner.Loader : null, () => Session?.TowTerrain);
+            _ => new GondolaLevellingPreview(transform, _prefabs != null ? _prefabs.Marker : null, () => _runner != null ? _runner.Loader : null, () => Session?.TowTerrain,
+                () => Session?.Profile);
 
         /// <summary>Raised when an unlocked cable car type is chosen; the cable car build tool takes over from here.</summary>
         public event Action<CableCarType> CableCarChosen;
@@ -342,7 +343,8 @@ namespace Mogul.Tools.Lifts
 
             var info = presenter.Info;
             var terrain = Terrain;
-            return _ => new CableCarBuildPreview(transform, info, _prefabs, terrain);
+            var profile = Session.Profile;
+            return _ => new CableCarBuildPreview(transform, info, _prefabs, terrain, profile);
         }
 
         /// <summary>Raised when an unlocked chairlift type of either family is chosen; the chairlift build tool takes over.</summary>
@@ -392,8 +394,9 @@ namespace Mogul.Tools.Lifts
 
             var presenter = FindFirstObjectByType<Mogul.Presentation.Lifts.Chair.ChairLiftPresenter>();
             var terrain = Terrain;
+            var profile = Session.Profile;
             Func<string, (GameObject, GameObject)> stations = presenter != null ? presenter.StationsOf : (Func<string, (GameObject, GameObject)>)null;
-            return _ => new ChairLiftBuildPreview(transform, stations, _prefabs, terrain);
+            return _ => new ChairLiftBuildPreview(transform, stations, _prefabs, terrain, profile);
         }
 
         /// <summary>The name of the project that still locks a lift type (the "Requires research: …" text), or null.</summary>
@@ -478,7 +481,7 @@ namespace Mogul.Tools.Lifts
             _layer.Add(StepBar.Root);
             _cover ??= _runner.Loader != null && _runner.Loader.Map != null ? _runner.Loader.Map.BuildCover() : null;
 
-            BasePreview = TowStationPreview.Create(transform, _prefabs, type.Id, false);
+            BasePreview = TowStationPreview.Create(Session.Profile, transform, _prefabs, type.Id, false);
             Levelling = new LevellingPreview(transform, _prefabs != null ? _prefabs.Marker : null, () => _runner != null ? _runner.Loader : null);
             State = TowLiftToolState.PlaceBase;
             var start = ScreenToMap(new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), out var hit) ? hit : Terrain.Size * 0.5f;
@@ -501,9 +504,9 @@ namespace Mogul.Tools.Lifts
             var valid = issues.Count == 0;
             BaseLevelling = level;
             var levelValid = level != null && !issues.Exists(i => i.Kind is TowLineIssueKind.BaseTooSteepToLevel or TowLineIssueKind.Levelling);
-            Levelling?.Show(levelValid ? new[] { level } : null, level != null && !levelValid ? new[] { level } : null, Terrain);
+            Levelling?.Show(levelValid ? new[] { level } : null, level != null && !levelValid ? new[] { level } : null, Terrain, Session.Profile);
             var ground = levelValid ? level.FlatHeight : Terrain.AltitudeAt(position.x, position.y);
-            BasePreview.Place(position, ground, UphillYaw(position), valid);
+            BasePreview.Place(Session.Profile, position, ground, UphillYaw(position), valid);
             StepBar.SetStep(StepBaseTitle, false);
             StepBar.SetFigures(null);
             Quote = null;
@@ -530,8 +533,8 @@ namespace Mogul.Tools.Lifts
             Plan = Session.PlanTowLine(Type, BasePosition, position);
             LinePreview?.Dispose();
             var cover = _cover;
-            LinePreview = TowLiftView.CreatePreview(transform, _prefabs, Plan, Terrain, cover != null ? i => cover.Trees[i].Position : null);
-            Levelling?.Show(Plan.Levellings, Plan.RefusedLevellings, Terrain);
+            LinePreview = TowLiftView.CreatePreview(Session.Profile, transform, _prefabs, Plan, Terrain, cover != null ? i => cover.Trees[i].Position : null);
+            Levelling?.Show(Plan.Levellings, Plan.RefusedLevellings, Terrain, Session.Profile);
             StepBar.SetStep(StepTopTitle, true);
             StepBar.SetFigures(FiguresText(Plan));
             Quote = Plan.IsValid ? Session.QuoteTowLine(Plan) : null;
@@ -710,7 +713,7 @@ namespace Mogul.Tools.Lifts
             var at = State == TowLiftToolState.Gondola && Gondola != null ? Gondola.ActivePosition
                 : State == TowLiftToolState.Chair && ChairTool != null ? ChairTool.ActivePosition
                 : State == TowLiftToolState.PlaceBase ? BasePosition : TopPosition;
-            var world = new Vector3(at.x, Terrain.AltitudeAt(at.x, at.y) - Mogul.Simulation.Terrain.MapAltitude.ValleyFloor + 2f, at.y);
+            var world = new Vector3(at.x, Terrain.AltitudeAt(at.x, at.y) - Session.Profile.ValleyFloor + 2f, at.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
             {
@@ -749,7 +752,7 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
-            var world = new Vector3(centreMap.x, Terrain.AltitudeAt(centreMap.x, centreMap.y) - Mogul.Simulation.Terrain.MapAltitude.ValleyFloor, centreMap.y);
+            var world = new Vector3(centreMap.x, Terrain.AltitudeAt(centreMap.x, centreMap.y) - Session.Profile.ValleyFloor, centreMap.y);
             var a = camera.WorldToScreenPoint(world);
             var b = camera.WorldToScreenPoint(world + camera.transform.right);
             var pixelsPerMetre = Vector2.Distance(a, b);

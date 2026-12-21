@@ -155,14 +155,14 @@ namespace Mogul.Presentation.Infrastructure
             var ground = surface.GroundAltitudeAt(p);
             var drive = surface.DriveAltitudeAt(p);
             return drive > ground + 0.01f
-                ? new Vector3(p.x, MapAltitude.ToWorldY(drive) + Mogul.Presentation.Buildings.Services.ParkingLotView.Lift, p.y)
+                ? new Vector3(p.x, _session.Profile.ToWorldY(drive) + Mogul.Presentation.Buildings.Services.ParkingLotView.Lift, p.y)
                 : Ground(p, RoadLift);
         }
         private Vector3 Ground(float2 p, float extra)
         {
             var field = _session.Field;
             var altitude = field != null ? field.AltitudeAt(p.x, p.y) : 0f;
-            return new Vector3(p.x, MapAltitude.ToWorldY(altitude) + extra, p.y);
+            return new Vector3(p.x, _session.Profile.ToWorldY(altitude) + extra, p.y);
         }
 
         /// <summary>

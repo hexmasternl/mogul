@@ -162,7 +162,7 @@ namespace Mogul.Tests
             Assert.IsTrue(Tool.Check.IsValid);
             Assert.AreEqual(check.FloorAltitude, Tool.Check.FloorAltitude, 1e-4f);
             var view = Tool.Preview.View.transform;
-            Assert.AreEqual(MapAltitude.ToWorldY(check.FloorAltitude), view.position.y, 1e-3f);
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(check.FloorAltitude), view.position.y, 1e-3f);
             Assert.AreEqual(spot.x, view.position.x, 1e-3f);
             Assert.AreEqual(Tool.YawDegrees, view.eulerAngles.y, 1e-2f);
             Assert.AreEqual(BuildStepBar.ValidIcon, Tool.StepBar.Icon);

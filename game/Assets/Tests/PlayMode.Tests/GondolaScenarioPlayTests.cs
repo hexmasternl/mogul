@@ -319,7 +319,7 @@ namespace Mogul.Tests
             {
                 for (var x = 200f; x < field.WidthMetres - 200f; x += 100f)
                 {
-                    if (field.AltitudeAt(x, z) < MapAltitude.ValleyFloor + 250f)
+                    if (field.AltitudeAt(x, z) < Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor + 250f)
                     {
                         continue;
                     }
@@ -396,7 +396,7 @@ namespace Mogul.Tests
             for (var c = path.Count - 1; c >= 0; c -= stride)
             {
                 var valley = path[c];
-                if (field.AltitudeAt(valley.x, valley.y) > MapAltitude.ValleyFloor + 250f)
+                if (field.AltitudeAt(valley.x, valley.y) > Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor + 250f)
                 {
                     break; // the base stays in the valley
                 }

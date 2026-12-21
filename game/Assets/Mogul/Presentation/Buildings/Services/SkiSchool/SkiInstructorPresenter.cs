@@ -192,7 +192,7 @@ namespace Mogul.Presentation.Buildings.Services
                 {
                     var local = new float2(RowStartXM + i * FigureStepM, -SkiSchoolCatalogue.GardenLengthM * 0.5f + FirstRowFromBottomM + row * RowStepM);
                     var p = SkiGardenPlacement.ToWorld(garden.Centre, garden.YawDegrees, local);
-                    var y = MapAltitude.ToWorldY(_session.Field.AltitudeAt(p.x, p.y));
+                    var y = _session.Profile.ToWorldY(_session.Field.AltitudeAt(p.x, p.y));
                     var pose = new Pose(new Vector3(p.x, y, p.y), Quaternion.Euler(0f, garden.YawDegrees + 180f, 0f));
                     _standing[list[i]] = pose;
                     if (!_moved.Contains(list[i]))
@@ -264,7 +264,7 @@ namespace Mogul.Presentation.Buildings.Services
                 }
 
                 var figure = list[t.Instructor].transform;
-                var y = MapAltitude.ToWorldY(_session.Field.AltitudeAt(t.Position.x, t.Position.y));
+                var y = _session.Profile.ToWorldY(_session.Field.AltitudeAt(t.Position.x, t.Position.y));
                 var target = new Vector3(t.Position.x, y, t.Position.y);
                 var step = target - figure.position;
                 step.y = 0f;

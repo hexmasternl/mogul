@@ -87,7 +87,7 @@ namespace Mogul.Tools.Dev
         {
             if (_loader != null && _loader.IsLoaded)
             {
-                _focus.y = BaseMapLoader.WorldY(_loader.AltitudeAt(_focus));
+                _focus.y = _loader.WorldY(_loader.AltitudeAt(_focus));
             }
 
             var rotation = Quaternion.Euler(_pitch, _yaw, 0f);
@@ -95,7 +95,7 @@ namespace Mogul.Tools.Dev
             if (_loader != null && _loader.IsLoaded)
             {
                 var p = transform.position;
-                var ground = BaseMapLoader.WorldY(_loader.AltitudeAt(p)) + 5f;
+                var ground = _loader.WorldY(_loader.AltitudeAt(p)) + 5f;
                 if (p.y < ground)
                 {
                     transform.position = new Vector3(p.x, ground, p.z);

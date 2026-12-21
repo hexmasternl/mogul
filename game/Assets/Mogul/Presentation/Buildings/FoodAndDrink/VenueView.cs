@@ -223,37 +223,37 @@ namespace Mogul.Presentation.Buildings.FoodAndDrink
         }
 
         /// <summary>Checks the placement and, inside the map, stands the venue there. Galleries, tests and previews.</summary>
-        public VenuePlacementResult Place(HeightField field, IMapRegions regions, float2 centre, float yawDegrees)
+        public VenuePlacementResult Place(HeightField field, MapProfile profile, IMapRegions regions, float2 centre, float yawDegrees)
         {
             var result = VenuePlacement.Evaluate(field, regions, Design, centre, yawDegrees);
             if (result.Issue != VenuePlacementIssue.OutsideMap)
             {
-                PlaceAt(result, centre, yawDegrees);
+                PlaceAt(profile, result, centre, yawDegrees);
             }
 
             return result;
         }
 
         /// <summary>Floor at the result's floor altitude; a plinth for a valley venue, the pole grid for a mountain one.</summary>
-        public void PlaceAt(in VenuePlacementResult result, float2 centre, float yawDegrees)
+        public void PlaceAt(MapProfile profile, in VenuePlacementResult result, float2 centre, float yawDegrees)
         {
             transform.SetPositionAndRotation(
-                new Vector3(centre.x, MapAltitude.ToWorldY(result.FloorAltitude), centre.y),
+                new Vector3(centre.x, profile.ToWorldY(result.FloorAltitude), centre.y),
                 Quaternion.Euler(0f, yawDegrees, 0f));
             if (result.PlacementClass == VenuePlacementClass.Valley)
             {
                 BuildPlinth(math.max(0f, result.FloorAltitude - result.PlinthBottomAltitude));
-                SetPoles(System.Array.Empty<VenuePole>(), yawDegrees);
+                SetPoles(System.Array.Empty<VenuePole>(), yawDegrees, profile);
             }
             else
             {
-                SetPoles(result.Poles, yawDegrees);
+                SetPoles(result.Poles, yawDegrees, profile);
             }
         }
 
-        private void SetPoles(VenuePole[] poles, float yawDegrees)
+        private void SetPoles(VenuePole[] poles, float yawDegrees, MapProfile profile)
         {
-            VenuePoles.Matrices(poles, yawDegrees, out _poleMatrices, out _braceMatrices, out _poleBounds);
+            VenuePoles.Matrices(poles, yawDegrees, profile, out _poleMatrices, out _braceMatrices, out _poleBounds);
         }
 
         private void BuildPlinth(float depth)

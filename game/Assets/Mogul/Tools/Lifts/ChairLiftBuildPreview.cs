@@ -35,6 +35,7 @@ namespace Mogul.Tools.Lifts
         /// <summary>The station levellings drawn now (under the preview root; null before the first show).</summary>
         public LevellingPreview Levelling { get; private set; }
         private readonly ITowTerrain _terrain;
+        private readonly MapProfile _profile;
         private readonly List<GameObject> _markers = new List<GameObject>();
         private GameObject _root;
         private Mesh _box;
@@ -45,12 +46,14 @@ namespace Mogul.Tools.Lifts
         private float _shownFacing = float.NaN;
 
         /// <param name="stations">The base and end station prefabs of a type id (either may be null: a box stands in).</param>
-        public ChairLiftBuildPreview(Transform parent, Func<string, (GameObject Base, GameObject Top)> stations, TowLiftPrefabSet ghosts, ITowTerrain terrain)
+        public ChairLiftBuildPreview(Transform parent, Func<string, (GameObject Base, GameObject Top)> stations, TowLiftPrefabSet ghosts, ITowTerrain terrain,
+            MapProfile profile)
         {
             _parent = parent;
             _stations = stations;
             _ghosts = ghosts;
             _terrain = terrain;
+            _profile = profile;
         }
 
         /// <summary>The preview's root while something is shown.</summary>
@@ -92,7 +95,7 @@ namespace Mogul.Tools.Lifts
             // The planned station levellings, drawn like the flatten mask (lift-station-levelling).
             var baseStep = tool.State == ChairToolState.PlaceBase || tool.Plan == null;
             Levelling = new LevellingPreview(_root.transform, _ghosts != null ? _ghosts.Marker : null);
-            Levelling.Show(baseStep ? tool.BaseLevellings : tool.Plan.Levellings, baseStep ? tool.BaseRefusedLevellings : tool.Plan.RefusedLevellings, _terrain);
+            Levelling.Show(baseStep ? tool.BaseLevellings : tool.Plan.Levellings, baseStep ? tool.BaseRefusedLevellings : tool.Plan.RefusedLevellings, _terrain, _profile);
 
             var prefabs = _stations?.Invoke(tool.Spec.TypeId) ?? default;
             if (tool.State == ChairToolState.PlaceBase || tool.Plan == null)
@@ -125,7 +128,7 @@ namespace Mogul.Tools.Lifts
                 }
 
                 var at = plan.Frame.ToMap(new float2(0f, tower.DistanceAlong));
-                var ground = _terrain.AltitudeAt(at.x, at.y) - MapAltitude.ValleyFloor;
+                var ground = _terrain.AltitudeAt(at.x, at.y) - _profile.ValleyFloor;
                 Box("Tower", new Vector3(at.x, ground + tower.Height * 0.5f, at.y), Quaternion.Euler(0f, yaw, 0f),
                     new Vector3(MastWidth, tower.Height, MastWidth), ShownInvalid);
                 Box("Tower head", new Vector3(at.x, ground + tower.Height, at.y), Quaternion.Euler(0f, yaw, 0f),
@@ -161,8 +164,8 @@ namespace Mogul.Tools.Lifts
                 {
                     var pa = plan.Frame.ToMap(new float2(side, a.Along));
                     var pb = plan.Frame.ToMap(new float2(side, b.Along));
-                    var wa = new Vector3(pa.x, a.Altitude - MapAltitude.ValleyFloor, pa.y);
-                    var wb = new Vector3(pb.x, b.Altitude - MapAltitude.ValleyFloor, pb.y);
+                    var wa = new Vector3(pa.x, a.Altitude - _profile.ValleyFloor, pa.y);
+                    var wb = new Vector3(pb.x, b.Altitude - _profile.ValleyFloor, pb.y);
                     var d = wb - wa;
                     if (d.sqrMagnitude < 0.01f)
                     {
@@ -176,7 +179,7 @@ namespace Mogul.Tools.Lifts
 
         private void Station(GameObject prefab, float2 at, float yaw, bool invalid)
         {
-            var position = new Vector3(at.x, _terrain.AltitudeAt(at.x, at.y) - MapAltitude.ValleyFloor, at.y);
+            var position = new Vector3(at.x, _terrain.AltitudeAt(at.x, at.y) - _profile.ValleyFloor, at.y);
             if (prefab == null)
             {
                 Box("Station", position + Vector3.up * 2f, Quaternion.Euler(0f, yaw, 0f), new Vector3(8f, 4f, 12f), invalid);
@@ -273,7 +276,7 @@ namespace Mogul.Tools.Lifts
         {
             var go = new GameObject(name);
             go.transform.SetParent(_root.transform, false);
-            go.transform.localPosition = new Vector3(at.x, _terrain.AltitudeAt(at.x, at.y) + above - MapAltitude.ValleyFloor, at.y);
+            go.transform.localPosition = new Vector3(at.x, _terrain.AltitudeAt(at.x, at.y) + above - _profile.ValleyFloor, at.y);
             go.transform.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();

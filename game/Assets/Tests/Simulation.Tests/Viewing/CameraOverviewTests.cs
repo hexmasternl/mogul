@@ -21,9 +21,9 @@ namespace Mogul.Tests.Viewing
             var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>("Assets/Mogul/Content/Maps/Base/BaseMap.asset");
             Assert.IsNotNull(definition);
             var field = definition.LoadHeightField();
-            float Ground(float2 p) => BaseMapLoader.WorldY(field.AltitudeAt(p.x, p.y));
+            float Ground(float2 p) => Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(field.AltitudeAt(p.x, p.y));
 
-            var view = CameraOverview.View(field);
+            var view = CameraOverview.View(field, Mogul.Simulation.Terrain.MapProfile.Base);
             var focusY = Ground(view.Focus);
             var camera = CameraRigMath.CameraPosition(view, focusY);
             Assert.That(math.distance(camera, (float3)GameSceneSetup.OverviewPosition), Is.LessThan(0.05f), $"camera at {camera}");

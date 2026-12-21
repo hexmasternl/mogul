@@ -81,7 +81,7 @@ namespace Mogul.Presentation.Slopes
         /// Shows <paramref name="slope"/>'s markers at <paramref name="markers"/> (from <see cref="SlopeMarkers.Place"/>),
         /// in its colour now and with its number (the slope id, "Slope &lt;number&gt;"). Call again when the slope changes.
         /// </summary>
-        public void Set(Slope slope, IReadOnlyList<SlopeMarker> markers)
+        public void Set(Slope slope, IReadOnlyList<SlopeMarker> markers, MapProfile profile)
         {
             if (slope == null)
             {
@@ -103,7 +103,7 @@ namespace Mogul.Presentation.Slopes
             {
                 foreach (var m in markers)
                 {
-                    var foot = new Vector3(m.Position.x, MapAltitude.ToWorldY(m.Altitude), m.Position.y);
+                    var foot = new Vector3(m.Position.x, profile.ToWorldY(m.Altitude), m.Position.y);
                     var facing = Quaternion.LookRotation(new Vector3(m.Facing.x, 0f, m.Facing.y), Vector3.up);
                     set.Poles.Add(Matrix4x4.TRS(foot - Vector3.up * Sink, facing,
                         new Vector3(SlopeMarkers.PoleDiameter, PoleTop + Sink, SlopeMarkers.PoleDiameter)));
@@ -316,6 +316,7 @@ namespace Mogul.Presentation.Slopes
 
         private SlopeNetwork _network;
         private HeightField _field;
+        private MapProfile _profile;
         private readonly List<SlopeSign> _signs = new List<SlopeSign>();
         private readonly List<Matrix4x4> _signPosts = new List<Matrix4x4>();
         private readonly List<Matrix4x4> _signBoards = new List<Matrix4x4>();
@@ -337,12 +338,13 @@ namespace Mogul.Presentation.Slopes
         /// triggers (a slope's markers set, recoloured or removed, a new session), so they follow difficulty, ground,
         /// load and removal like the markers.
         /// </summary>
-        public void BindNetwork(SlopeNetwork network, HeightField field)
+        public void BindNetwork(SlopeNetwork network, HeightField field, MapProfile profile)
         {
-            if (_network != network || _field != field)
+            if (_network != network || _field != field || _profile != profile)
             {
                 _network = network;
                 _field = field;
+                _profile = profile;
                 _dirty = true;
             }
         }
@@ -367,7 +369,7 @@ namespace Mogul.Presentation.Slopes
             _signs.AddRange(SlopeSigns.Place(_network, _field));
             foreach (var sign in _signs)
             {
-                var foot = new Vector3(sign.Position.x, MapAltitude.ToWorldY(sign.Altitude), sign.Position.y);
+                var foot = new Vector3(sign.Position.x, _profile.ToWorldY(sign.Altitude), sign.Position.y);
                 var facing = Quaternion.LookRotation(new Vector3(sign.Facing.x, 0f, sign.Facing.y), Vector3.up);
                 var top = TopBoardHeight + BoardSize.y * 0.5f + 0.05f;
                 _signPosts.Add(Matrix4x4.TRS(foot - Vector3.up * Sink, facing, new Vector3(0.08f, top + Sink, 0.08f)));

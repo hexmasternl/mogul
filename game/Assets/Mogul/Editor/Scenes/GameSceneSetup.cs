@@ -804,7 +804,7 @@ namespace Mogul.Editor.Scenes
             // The overview pose through the game camera, with Ignore limits on (navigation design §14). The Brain does
             // not run inside this call, so the output camera takes the rig's pose and lens directly.
             var rig = Object.FindAnyObjectByType<CameraRig>();
-            CameraOverview.Apply(rig, loader.Heights);
+            CameraOverview.Apply(rig, loader.Heights, loader.Profile);
             camera.transform.SetPositionAndRotation(rig.VirtualCamera.transform.position, rig.VirtualCamera.transform.rotation);
             camera.fieldOfView = rig.VirtualCamera.Lens.FieldOfView;
             Mogul.Presentation.Weather.SnowGlobals.SetNewSnow(newSnowCm);
@@ -964,7 +964,7 @@ namespace Mogul.Editor.Scenes
 
             // Start where a new game starts, so the scene view shows it too.
             var start = settings.StartView;
-            var focus = new Vector3(start.Focus.x, BaseMapLoader.WorldY(loader.Map.LoadHeightField().AltitudeAt(start.Focus.x, start.Focus.y)), start.Focus.y);
+            var focus = new Vector3(start.Focus.x, loader.WorldY(loader.Map.LoadHeightField().AltitudeAt(start.Focus.x, start.Focus.y)), start.Focus.y);
             var rotation = Quaternion.Euler(start.Pitch, start.Heading, 0f);
             rigObject.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * start.Distance, rotation);
             go.transform.SetPositionAndRotation(rigObject.transform.position, rotation);
@@ -976,7 +976,7 @@ namespace Mogul.Editor.Scenes
         /// Looking north, tilted so the summit sits just below the top of the picture; the valley then fills the
         /// lower part of the view (positive = down, as Unity's X rotation).
         /// </summary>
-        public static float OverviewPitch(BaseMapDefinition definition) => CameraOverview.Pitch(definition.LoadHeightField());
+        public static float OverviewPitch(BaseMapDefinition definition) => CameraOverview.Pitch(definition.LoadHeightField(), definition.Profile);
 
         private static void SetUpSkyAndFog(Light sun)
         {

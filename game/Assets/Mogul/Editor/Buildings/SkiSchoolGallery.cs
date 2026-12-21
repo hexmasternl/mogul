@@ -25,8 +25,11 @@ namespace Mogul.Editor.Buildings
     /// </summary>
     public static class SkiSchoolGallery
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const string ReviewFolder = "../art/blender/services/ski-school/";
-        public const float BaseAltitude = MapAltitude.ValleyFloor + 20f;
+        public static readonly float BaseAltitude = BaseProfile.ValleyFloor + 20f;
         public const float Gradient = 0.12f;
         private const int Size = 201;
 
@@ -150,7 +153,7 @@ namespace Mogul.Editor.Buildings
 
         private static void Render(Camera camera, HeightField field, float2 at, float distance, float pitchDegrees, float yawDegrees, string file)
         {
-            var target = new Vector3(at.x, MapAltitude.ToWorldY(field.AltitudeAt(at.x, at.y)), at.y);
+            var target = new Vector3(at.x, BaseProfile.ToWorldY(field.AltitudeAt(at.x, at.y)), at.y);
             camera.transform.position = target + Quaternion.Euler(pitchDegrees, yawDegrees, 0f) * Vector3.back * distance;
             camera.transform.rotation = Quaternion.LookRotation(target - camera.transform.position);
             const int width = 1920;
@@ -189,7 +192,7 @@ namespace Mogul.Editor.Buildings
             {
                 for (var x = 0; x < nx; x++)
                 {
-                    vertices[z * nx + x] = new Vector3(x * field.Spacing, MapAltitude.ToWorldY(field[x, z]), z * field.Spacing);
+                    vertices[z * nx + x] = new Vector3(x * field.Spacing, BaseProfile.ToWorldY(field[x, z]), z * field.Spacing);
                 }
             }
 

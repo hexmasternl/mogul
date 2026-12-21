@@ -120,6 +120,9 @@ namespace Mogul.Presentation.Terrain
         public static int WriteTiles(BaseMapLoader loader, HeightField field, SampleRect region, System.Collections.Generic.ICollection<TerrainData> syncLater = null)
         {
             const int perSide = BaseMapDefinition.TilesPerSide;
+            var profile = loader.Profile;
+            var storedMin = profile.StoredMin;
+            var tileHeight = profile.StoredRange;
             var written = 0;
             for (var tz = 0; tz < perSide; tz++)
             {
@@ -150,7 +153,7 @@ namespace Mogul.Presentation.Terrain
                     {
                         for (var x = minX; x <= maxX; x++)
                         {
-                            heights[z - minZ, x - minX] = Mathf.Clamp01((field[x, z] - MapAltitude.StoredMin) / BaseMapDefinition.TileHeight);
+                            heights[z - minZ, x - minX] = Mathf.Clamp01((field[x, z] - storedMin) / tileHeight);
                         }
                     }
 

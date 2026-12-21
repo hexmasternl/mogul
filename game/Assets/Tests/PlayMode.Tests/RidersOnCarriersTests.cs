@@ -198,7 +198,7 @@ namespace Mogul.Tests
             var a = new float2(field.WidthMetres * 0.5f + 200f, field.DepthMetres * 0.5f - 200f);
             var line = new ChairLiftLine(ChairLiftCatalogue.QuadId, a, a + new float2(0f, 400f), new[] { new ChairTower(200f, 10) });
             var lift = session.Lifts.AddChairLift(ChairCablePath.Build(line, field));
-            var view = ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift);
+            var view = ChairLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, ChairViewLines.LoadInfo(), lift);
             _created.Add(view.gameObject);
             var riders = Guests(session, 3);
             for (var i = 0; i < 300; i++)

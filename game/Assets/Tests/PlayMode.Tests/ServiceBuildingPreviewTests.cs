@@ -35,27 +35,27 @@ namespace Mogul.Tests
 
             // A valid spot in a forest: own colours, one ring per tree that would go, the vehicles parked.
             var check = Session.CheckServiceBuilding(design, forest, 0f);
-            preview.Show(check, forest, 0f, Session.Field, Session.Trees);
+            preview.Show(check, forest, 0f, Session.Field, Session.Profile, Session.Trees);
             yield return null;
             Assert.IsTrue(preview.IsValid);
             Assert.IsFalse(preview.IsTinted, "a valid preview shows its own colours");
             Assert.AreEqual(check.Trees.Length, preview.MarkedTrees);
             Assert.AreEqual(check.Trees.Length, preview.GetComponentsInChildren<MeshRenderer>().Count(r => r.name == "Removed tree"));
-            Assert.AreEqual(MapAltitude.ToWorldY(check.FloorAltitude), preview.View.transform.position.y, 1e-3f);
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(check.FloorAltitude), preview.View.transform.position.y, 1e-3f);
             Assert.AreEqual(2, preview.View.Vehicles.Count, "the preview shows the building with its vehicles");
             Assert.IsTrue(preview.View.Vehicles.All(v => v.Kind == ServiceVehicleKind.PisteGroomer && v.VehicleId == 0));
             Assert.IsNotNull(preview.View.Plinth.sharedMesh, "the preview stands on its plinth");
 
             // Moving it: to a clear spot and turned, then onto a steep bank.
             var turned = Session.CheckServiceBuilding(design, clear, 45f);
-            preview.Show(turned, clear, 45f, Session.Field, Session.Trees);
+            preview.Show(turned, clear, 45f, Session.Field, Session.Profile, Session.Trees);
             yield return null;
             Assert.AreEqual(turned.IsValid, preview.IsValid);
             Assert.AreEqual(0, preview.MarkedTrees);
             Assert.AreEqual(clear.x, preview.View.transform.position.x, 1e-3f);
             Assert.AreEqual(45f, preview.View.transform.eulerAngles.y, 1e-2f);
 
-            preview.Show(Session.CheckServiceBuilding(design, steep, 0f), steep, 0f, Session.Field, Session.Trees);
+            preview.Show(Session.CheckServiceBuilding(design, steep, 0f), steep, 0f, Session.Field, Session.Profile, Session.Trees);
             yield return null;
             Assert.IsFalse(preview.IsValid);
             Assert.AreEqual(ServicePlacementIssue.TooSteep, preview.Issue);
@@ -65,7 +65,7 @@ namespace Mogul.Tests
             Assert.AreEqual(ServiceBuildingPreview.InvalidColour, ApartmentPreview.InvalidColour, "the invalid token colour");
 
             // Off the map: hidden, still nothing changed.
-            preview.Show(Session.CheckServiceBuilding(design, new float2(-50f, -50f), 0f), new float2(-50f, -50f), 0f, Session.Field, Session.Trees);
+            preview.Show(Session.CheckServiceBuilding(design, new float2(-50f, -50f), 0f), new float2(-50f, -50f), 0f, Session.Field, Session.Profile, Session.Trees);
             yield return null;
             Assert.IsFalse(preview.View.gameObject.activeSelf, "nothing to show outside the map");
 

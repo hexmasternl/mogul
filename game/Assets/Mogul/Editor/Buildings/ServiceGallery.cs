@@ -25,10 +25,13 @@ namespace Mogul.Editor.Buildings
     /// </summary>
     public static class ServiceGallery
     {
+        /// <summary>This editor tool stages base-map content, so it uses the base map's profile (game-play-map-selection 1.2).</summary>
+        private static readonly Mogul.Simulation.Terrain.MapProfile BaseProfile = Mogul.Simulation.Terrain.MapProfile.Base;
+
         public const string ScenePath = "Assets/Mogul/Content/Scenes/Dev/ServiceGallery.unity";
         public const string ReviewFolder = "../art/blender/buildings/services/";
         public const float SlopeDegrees = 2f;
-        public const float BaseAltitude = MapAltitude.ValleyFloor + 20f;
+        public static readonly float BaseAltitude = BaseProfile.ValleyFloor + 20f;
         /// <summary>Fronts (+Z in the model) turned to face south, downhill, towards the camera.</summary>
         public const float Yaw = 180f;
         /// <summary>The standalone vehicles face east, so the camera in the south sees their sides.</summary>
@@ -112,7 +115,7 @@ namespace Mogul.Editor.Buildings
                 var design = ServiceBuildingCatalogue.All[i];
                 var view = (ServiceBuildingView)PrefabUtility.InstantiatePrefab(set.Get(design.Id), root);
                 view.name = design.Name;
-                var result = view.Place(field, null, BuildingSlot(i), Yaw);
+                var result = view.Place(field, BaseProfile, null, BuildingSlot(i), Yaw);
                 if (!result.IsValid)
                 {
                     throw new System.InvalidOperationException($"{design.Id}: {result.Issue}");
@@ -129,7 +132,7 @@ namespace Mogul.Editor.Buildings
                 var vehicle = (ServiceVehicleView)PrefabUtility.InstantiatePrefab(set.Vehicles.Get(kind), vehicles);
                 vehicle.name = ServiceVehicles.NameOf(kind);
                 var at = VehicleSlot(i);
-                vehicle.transform.SetPositionAndRotation(new Vector3(at.x, MapAltitude.ToWorldY(field.AltitudeAt(at.x, at.y)), at.y),
+                vehicle.transform.SetPositionAndRotation(new Vector3(at.x, BaseProfile.ToWorldY(field.AltitudeAt(at.x, at.y)), at.y),
                     Quaternion.Euler(0f, VehicleYaw, 0f));
             }
 
@@ -176,7 +179,7 @@ namespace Mogul.Editor.Buildings
         /// <summary>The camera on the default pitch, <paramref name="distance"/> from the target, looking north.</summary>
         public static void PointCamera(Camera camera, HeightField field, float distance)
         {
-            var target = new Vector3(Target.x, MapAltitude.ToWorldY(field.AltitudeAt(Target.x, Target.y)), Target.y);
+            var target = new Vector3(Target.x, BaseProfile.ToWorldY(field.AltitudeAt(Target.x, Target.y)), Target.y);
             var pitch = Mathf.Deg2Rad * CameraPitch;
             camera.transform.position = target + new Vector3(0f, Mathf.Sin(pitch), -Mathf.Cos(pitch)) * distance;
             camera.transform.rotation = Quaternion.LookRotation(target - camera.transform.position);
@@ -225,7 +228,7 @@ namespace Mogul.Editor.Buildings
             {
                 for (var x = 0; x < nx; x++)
                 {
-                    vertices[z * nx + x] = new Vector3(x * step, MapAltitude.ToWorldY(field[x * step, z * step]), z * step);
+                    vertices[z * nx + x] = new Vector3(x * step, BaseProfile.ToWorldY(field[x * step, z * step]), z * step);
                 }
             }
 

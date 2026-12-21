@@ -82,7 +82,7 @@ namespace Mogul.Presentation.Lifts.CableCar
             _session = null;
         }
 
-        private void OnBuilt(CableCarLift car) => _views.Add(CableCarView.Create(transform, _info, car, _session.TowTerrain.AltitudeAt));
+        private void OnBuilt(CableCarLift car) => _views.Add(CableCarView.Create(_session.Profile, transform, _info, car, _session.TowTerrain.AltitudeAt));
 
         /// <summary>Drops the view of a cable car taken out of the game (replaced).</summary>
         private void OnRemoved(int liftId)

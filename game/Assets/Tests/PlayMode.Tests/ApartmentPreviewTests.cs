@@ -28,15 +28,15 @@ namespace Mogul.Tests
             var steep = FindSpot(Session, design, 0f, r => r.Issue == PlacementIssue.TooSteep);
 
             var check = Session.CheckApartment(design, forest, 0f);
-            preview.Show(check, forest, 0f, Session.Field, Session.Trees);
+            preview.Show(check, forest, 0f, Session.Field, Session.Profile, Session.Trees);
             yield return null;
             Assert.IsTrue(preview.IsValid);
             Assert.IsFalse(preview.IsTinted, "a valid preview shows its own colours");
             Assert.AreEqual(check.Trees.Length, preview.MarkedTrees);
             Assert.AreEqual(check.Trees.Length, preview.GetComponentsInChildren<MeshRenderer>().Count(r => r.name == "Removed tree"));
-            Assert.AreEqual(MapAltitude.ToWorldY(check.FloorAltitude), preview.View.transform.position.y, 1e-3f);
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(check.FloorAltitude), preview.View.transform.position.y, 1e-3f);
 
-            preview.Show(Session.CheckApartment(design, steep, 0f), steep, 0f, Session.Field, Session.Trees);
+            preview.Show(Session.CheckApartment(design, steep, 0f), steep, 0f, Session.Field, Session.Profile, Session.Trees);
             yield return null;
             Assert.IsFalse(preview.IsValid);
             Assert.IsTrue(preview.IsTinted, "an invalid preview is tinted");

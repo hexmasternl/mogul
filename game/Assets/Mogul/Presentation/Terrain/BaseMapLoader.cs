@@ -51,7 +51,10 @@ namespace Mogul.Presentation.Terrain
         public float LoadSeconds { get; private set; }
 
         /// <summary>World Y of an altitude: the valley floor is at Y = 0.</summary>
-        public static float WorldY(float altitude) => altitude - MapAltitude.ValleyFloor;
+        public float WorldY(float altitude) => Profile.ToWorldY(altitude);
+
+        /// <summary>The altitude profile of the loaded map (the base map's while no map is set).</summary>
+        public MapProfile Profile => _map != null ? _map.Profile : MapProfile.Base;
 
         /// <summary>Altitude (m) at a world position, from the height field.</summary>
         public float AltitudeAt(Vector3 world) => Heights.AltitudeAt(world.x, world.z);
@@ -99,7 +102,7 @@ namespace Mogul.Presentation.Terrain
                     var go = UnityEngine.Terrain.CreateTerrainGameObject(clone);
                     go.name = $"Tile {tx},{tz}";
                     go.transform.SetParent(transform, false);
-                    go.transform.position = BaseMapDefinition.TileOrigin(tx, tz);
+                    go.transform.position = _map.TileOrigin(tx, tz);
                     go.isStatic = true;
 
                     var terrain = go.GetComponent<UnityEngine.Terrain>();

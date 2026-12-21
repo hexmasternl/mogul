@@ -15,7 +15,7 @@ namespace Mogul.Presentation.Lifts.Detachable
     /// Draws one detachable chairlift (design §7): the terminal prefabs at the line ends with their bullwheels turning
     /// by the cable travelled, the towers merged into one mesh per LOD (foundation + stacked 1 m wide mast segments +
     /// head at the cable point), the cable ribbon, and the chairs instanced per pose and LOD with the swing weighted
-    /// by where each chair is (on the cable or held by the rail). The root sits at Y = -ValleyFloor so children are
+    /// by where each chair is (on the cable or held by the rail). The root sits at Y = minus the map profile's valley floor so children are
     /// placed by altitude.
     /// </summary>
     public sealed class DetachableLiftView : MonoBehaviour, Mogul.Presentation.Visitors.ILiftRiderAnchor
@@ -75,11 +75,11 @@ namespace Mogul.Presentation.Lifts.Detachable
         /// <summary>The lift's swing (one pendulum; each chair takes it times its track swing weight).</summary>
         public ChairSwing Swing { get; } = new ChairSwing(DetachableLiftCatalogue.GripToSeat);
 
-        public static DetachableLiftView Create(Transform parent, DetachableLiftModelInfo info, DetachableLift lift)
+        public static DetachableLiftView Create(MapProfile profile, Transform parent, DetachableLiftModelInfo info, DetachableLift lift)
         {
             var go = new GameObject($"Detachable lift {lift.Id} ({lift.Type.DisplayName})");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(0f, -MapAltitude.ValleyFloor, 0f);
+            go.transform.localPosition = new Vector3(0f, -profile.ValleyFloor, 0f);
             var view = go.AddComponent<DetachableLiftView>();
             view.Build(info, lift);
             return view;

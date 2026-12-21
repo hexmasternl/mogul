@@ -161,7 +161,7 @@ namespace Mogul.UI.Game
                 var slope = slopes[i];
                 var label = Describe(SnowBaseOf(session, slope));
                 var middle = slope.Profile.PointAt(slope.Length * 0.5f);
-                var ground = session.Field != null ? MapAltitude.ToWorldY(session.Field.AltitudeAt(middle.x, middle.y)) : 0f;
+                var ground = session.Field != null ? session.Profile.ToWorldY(session.Field.AltitudeAt(middle.x, middle.y)) : 0f;
                 label.Key = slope.Id;
                 label.World = new Vector3(middle.x, ground + HeightAbove, middle.y);
                 into.Add(label);
@@ -224,7 +224,7 @@ namespace Mogul.UI.Game
                 }
 
                 var centre = AreaRaster.Centre(a);
-                var ground = session.Field != null ? MapAltitude.ToWorldY(session.Field.AltitudeAt(centre.x, centre.y)) : 0f;
+                var ground = session.Field != null ? session.Profile.ToWorldY(session.Field.AltitudeAt(centre.x, centre.y)) : 0f;
                 var band = OverlayLegends.LockedAreas[forSale ? 1 : 0];
                 into.Add(new OverlayLabelData
                 {

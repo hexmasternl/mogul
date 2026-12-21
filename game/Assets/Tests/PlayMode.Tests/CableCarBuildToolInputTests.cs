@@ -90,7 +90,7 @@ namespace Mogul.Tests
                 }
             }
 
-            return new Vector3(at.x, BaseMapLoader.WorldY(Session.TowTerrain.AltitudeAt(at.x, at.y)), at.y);
+            return new Vector3(at.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(Session.TowTerrain.AltitudeAt(at.x, at.y)), at.y);
         }
 
         /// <summary>Points the camera at a map position from <paramref name="height"/> m above, and returns its screen point.</summary>

@@ -36,7 +36,7 @@ namespace Mogul.Tests
 
         private static DevFreeCamera FreeCamera => Object.FindAnyObjectByType<DevFreeCamera>();
 
-        private static Vector3 World(float2 at, float altitude) => new Vector3(at.x, BaseMapLoader.WorldY(altitude), at.y);
+        private static Vector3 World(float2 at, float altitude) => new Vector3(at.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(altitude), at.y);
 
         private static IEnumerator LookAt(Vector3 focus, float distance, float yaw, float pitch)
         {
@@ -93,10 +93,10 @@ namespace Mogul.Tests
             CollectionAssert.AreEquivalent(CableCarCatalogue.All.Select(t => t.Id).ToArray(), sandbox.Cars.Select(c => c.Type.Id).ToArray(), "one line per type");
             Assert.IsTrue(sandbox.Cars.Any(c => c.Line.Towers.Count == 0), "one with no towers");
             Assert.IsTrue(sandbox.Cars.Any(c => c.Line.Towers.Count == 3), "one with three towers");
-            Assert.IsTrue(sandbox.Cars.Any(c => c.Figures.IsSummitStation), "one to the summit");
+            Assert.IsTrue(sandbox.Cars.Any(c => c.Figures.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base)), "one to the summit");
 
             // The overview and a close look at the summit line's top station.
-            var summit = sandbox.Cars.First(c => c.Figures.IsSummitStation);
+            var summit = sandbox.Cars.First(c => c.Figures.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base));
             var middle = math.lerp(summit.Line.Base, summit.Line.Top, 0.5f);
             yield return LookAt(World(middle, summit.Path.RopeAt(summit.Line.HorizontalLength * 0.5f) - 200f), 2600f, summit.Line.Frame.YawDegrees + 70f, 22f);
             Capture("sandbox_overview.png");

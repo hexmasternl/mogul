@@ -60,7 +60,7 @@ namespace Mogul.Tests
         {
             var p = lift.Line.Frame.ToMap(new float2(0f, along));
             var loader = SimulationRunner.Current.Loader;
-            return new Vector3(p.x, BaseMapLoader.WorldY(loader.Heights.AltitudeAt(p.x, p.y)) + above, p.y);
+            return new Vector3(p.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(loader.Heights.AltitudeAt(p.x, p.y)) + above, p.y);
         }
 
         private static void Capture(string file)
@@ -252,7 +252,7 @@ namespace Mogul.Tests
 
             // A 5,000 m Gondola 10 with a mid-station at full detail.
             var longest = Longest();
-            var longestView = GondolaLiftView.Create(null, sandbox.Info, longest);
+            var longestView = GondolaLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, sandbox.Info, longest);
             longestView.enabled = false;
             var longestTris = longestView.FullDetailTriangles();
             var cabins = longest.CabinCount;

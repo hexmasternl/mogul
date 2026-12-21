@@ -27,8 +27,11 @@ namespace Mogul.Simulation.Session
         /// <param name="removedRocks">The removed-rock set <paramref name="towTerrain"/> reads; a new set when null.</param>
         /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
         public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null,
-            MapCover cover = null, ISet<int> removedRocks = null, Mogul.Simulation.Economy.BalanceParameters balance = null)
+            MapCover cover = null, ISet<int> removedRocks = null, Mogul.Simulation.Economy.BalanceParameters balance = null,
+            MapProfile profile = null)
         {
+            Profile = profile ?? MapProfile.Base;
+            WeatherHeights = Profile.WeatherHeights;
             Balance = balance ?? Mogul.Simulation.Economy.BalanceCatalogue.Shipped;
             Prices = Balance.Prices;
             Ledger = new Mogul.Simulation.Economy.Ledger(Balance.Start.BalanceTaler);
@@ -64,12 +67,14 @@ namespace Mogul.Simulation.Session
 
         /// <summary>A session on a base map's height field and cover.</summary>
         /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
-        public static GameSession FromMap(HeightField field, MapCover cover, Mogul.Simulation.Economy.BalanceParameters balance = null)
+        /// <param name="profile">The altitude profile of the map; the base map's when null.</param>
+        public static GameSession FromMap(HeightField field, MapCover cover, Mogul.Simulation.Economy.BalanceParameters balance = null,
+            MapProfile profile = null)
         {
             var removed = new HashSet<int>();
             var removedRocks = new HashSet<int>();
             return new GameSession(new MapTowTerrain(field, cover, removed, removedRocks), removed, field, TreeGridIndex.FromCover(cover),
-                cover, removedRocks, balance);
+                cover, removedRocks, balance, profile);
         }
 
         private readonly ISet<int> _removedRocks;
@@ -77,6 +82,13 @@ namespace Mogul.Simulation.Session
 
         /// <summary>The map's cover (a reference to the loaded one); null in sessions without a map.</summary>
         public MapCover Cover { get; }
+
+        /// <summary>
+        /// The altitude profile of the map this game was started on (game-play-map-selection design §1): every
+        /// altitude rule (treeline, summit band, world Y) reads it from here. The base map's in sessions made without one.
+        /// </summary>
+        [Mogul.Simulation.Saving.NotSaved("The map's own profile, from the map the save names.")]
+        public MapProfile Profile { get; }
 
         /// <summary>Indices into <c>MapCover.Rocks</c> removed by terrain edits.</summary>
         public IEnumerable<int> RemovedRocks => _removedRocks;

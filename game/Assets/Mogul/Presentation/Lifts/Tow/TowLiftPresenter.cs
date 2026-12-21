@@ -77,7 +77,7 @@ namespace Mogul.Presentation.Lifts.Tow
         }
 
         private void OnTowLiftBuilt(TowLift lift) =>
-            _views.Add(TowLiftView.Create(transform, _prefabs, lift.Plan, lift, _session.TowTerrain));
+            _views.Add(TowLiftView.Create(_session.Profile, transform, _prefabs, lift.Plan, lift, _session.TowTerrain));
 
         /// <summary>A tow lift's hangers were spread again (Extra carriers): its view is drawn anew with the new hangers.</summary>
         private void OnRebuilt(int liftId)

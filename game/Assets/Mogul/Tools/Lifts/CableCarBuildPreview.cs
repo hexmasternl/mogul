@@ -26,6 +26,7 @@ namespace Mogul.Tools.Lifts
         private readonly CableCarModelInfo _info;
         private readonly TowLiftPrefabSet _ghosts;
         private readonly ITowTerrain _terrain;
+        private readonly MapProfile _profile;
         private readonly List<GameObject> _markers = new List<GameObject>();
         private GameObject _root;
         private Mesh _warningMesh;
@@ -33,12 +34,13 @@ namespace Mogul.Tools.Lifts
         private object _shown;
         private float2 _shownBase = new float2(float.NaN, float.NaN);
 
-        public CableCarBuildPreview(Transform parent, CableCarModelInfo info, TowLiftPrefabSet ghosts, ITowTerrain terrain)
+        public CableCarBuildPreview(Transform parent, CableCarModelInfo info, TowLiftPrefabSet ghosts, ITowTerrain terrain, MapProfile profile)
         {
             _parent = parent;
             _info = info;
             _ghosts = ghosts;
             _terrain = terrain;
+            _profile = profile;
         }
 
         /// <summary>The line view while a line is shown; null in step 1.</summary>
@@ -71,7 +73,7 @@ namespace Mogul.Tools.Lifts
             _root.transform.SetParent(_parent, false);
             var plan = tool.State == CableCarToolState.PlaceBase ? null : tool.Plan;
             Levelling = new LevellingPreview(_root.transform, _ghosts != null ? _ghosts.Marker : null);
-            Levelling.Show(plan?.Levellings, plan?.RefusedLevellings, _terrain); // the levelled base area and band (lift-station-levelling)
+            Levelling.Show(plan?.Levellings, plan?.RefusedLevellings, _terrain, _profile); // the levelled base area and band (lift-station-levelling)
             if (plan?.Path == null)
             {
                 BaseAlone(tool.BasePosition, tool.BaseIssues.Count == 0 && (plan == null || plan.IsValid), tool.Type.Id);
@@ -86,7 +88,7 @@ namespace Mogul.Tools.Lifts
                 return;
             }
 
-            Line = CableCarView.CreatePreview(_root.transform, _info, plan.Path, _terrain.AltitudeAt);
+            Line = CableCarView.CreatePreview(_profile, _root.transform, _info, plan.Path, _terrain.AltitudeAt);
             var invalid = !plan.IsValid;
             foreach (var renderer in Line.GetComponentsInChildren<Renderer>(true))
             {
@@ -123,7 +125,7 @@ namespace Mogul.Tools.Lifts
 
             var station = Object.Instantiate(kit.Base.Prefab, _root.transform);
             station.name = "Base station preview";
-            station.transform.SetLocalPositionAndRotation(new Vector3(at.x, _terrain.AltitudeAt(at.x, at.y) - MapAltitude.ValleyFloor, at.y), Quaternion.identity);
+            station.transform.SetLocalPositionAndRotation(new Vector3(at.x, _terrain.AltitudeAt(at.x, at.y) - _profile.ValleyFloor, at.y), Quaternion.identity);
             foreach (var renderer in station.GetComponentsInChildren<Renderer>(true))
             {
                 Ghost(renderer, !valid);
@@ -194,7 +196,7 @@ namespace Mogul.Tools.Lifts
         {
             var go = new GameObject(name);
             go.transform.SetParent(_root.transform, false);
-            go.transform.localPosition = new Vector3(at.x, _terrain.AltitudeAt(at.x, at.y) + above - MapAltitude.ValleyFloor, at.y);
+            go.transform.localPosition = new Vector3(at.x, _terrain.AltitudeAt(at.x, at.y) + above - _profile.ValleyFloor, at.y);
             go.transform.localScale = scale;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();

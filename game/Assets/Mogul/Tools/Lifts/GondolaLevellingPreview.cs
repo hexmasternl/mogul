@@ -13,11 +13,14 @@ namespace Mogul.Tools.Lifts
     public sealed class GondolaLevellingPreview : IGondolaPreview
     {
         private readonly Func<ITowTerrain> _terrain;
+        private readonly Func<Mogul.Simulation.Terrain.MapProfile> _profile;
 
-        public GondolaLevellingPreview(Transform parent, Material marker, Func<BaseMapLoader> loader, Func<ITowTerrain> terrain)
+        public GondolaLevellingPreview(Transform parent, Material marker, Func<BaseMapLoader> loader, Func<ITowTerrain> terrain,
+            Func<Mogul.Simulation.Terrain.MapProfile> profile)
         {
             Levelling = new LevellingPreview(parent, marker, loader);
             _terrain = terrain;
+            _profile = profile;
         }
 
         public LevellingPreview Levelling { get; }
@@ -32,11 +35,11 @@ namespace Mogul.Tools.Lifts
 
             if (tool.State == GondolaToolState.PlaceBase || tool.Plan == null)
             {
-                Levelling.Show(tool.BaseLevellings, tool.BaseRefusedLevellings, _terrain());
+                Levelling.Show(tool.BaseLevellings, tool.BaseRefusedLevellings, _terrain(), _profile());
                 return;
             }
 
-            Levelling.Show(tool.Plan.Levellings, tool.Plan.RefusedLevellings, _terrain());
+            Levelling.Show(tool.Plan.Levellings, tool.Plan.RefusedLevellings, _terrain(), _profile());
         }
 
         public void Dispose() => Levelling.Dispose();

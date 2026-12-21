@@ -74,7 +74,7 @@ namespace Mogul.Presentation.Buildings.Services
             return preview;
         }
 
-        public void Show(in ServiceBuildingPlacementResult result, float2 centre, float yawDegrees, HeightField field, TreeGridIndex trees)
+        public void Show(in ServiceBuildingPlacementResult result, float2 centre, float yawDegrees, HeightField field, MapProfile profile, TreeGridIndex trees)
         {
             Centre = centre;
             YawDegrees = yawDegrees;
@@ -87,12 +87,12 @@ namespace Mogul.Presentation.Buildings.Services
             else
             {
                 View.gameObject.SetActive(true);
-                View.PlaceAt(centre, yawDegrees, result.FloorAltitude, result.MinGroundAltitude);
+                View.PlaceAt(profile, centre, yawDegrees, result.FloorAltitude, result.MinGroundAltitude);
             }
 
             gameObject.SetActive(true);
             ApplyTint(!result.IsValid);
-            MarkTrees(result.IsValid ? result.Trees : null, field, trees);
+            MarkTrees(result.IsValid ? result.Trees : null, field, profile, trees);
         }
 
         /// <summary>True when every renderer of the building carries the invalid tint.</summary>
@@ -145,7 +145,7 @@ namespace Mogul.Presentation.Buildings.Services
             }
         }
 
-        private void MarkTrees(int[] indices, HeightField field, TreeGridIndex trees)
+        private void MarkTrees(int[] indices, HeightField field, MapProfile profile, TreeGridIndex trees)
         {
             var count = indices != null && trees != null && field != null ? indices.Length : 0;
             MarkedTrees = count;
@@ -166,7 +166,7 @@ namespace Mogul.Presentation.Buildings.Services
                 if (show)
                 {
                     var p = trees.Position(indices[i]);
-                    _marks[i].transform.position = new Vector3(p.x, MapAltitude.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.15f, p.y);
+                    _marks[i].transform.position = new Vector3(p.x, profile.ToWorldY(field.AltitudeAt(p.x, p.y)) + 0.15f, p.y);
                 }
             }
         }

@@ -80,13 +80,13 @@ namespace Mogul.Tests
 
             var preview = FlattenPreview.Create(null, _material);
             Assert.IsFalse(preview.IsShowing);
-            preview.Show(plan);
+            preview.Show(plan, Mogul.Simulation.Terrain.MapProfile.Base);
             Assert.IsTrue(preview.IsShowing);
             Assert.AreEqual(plan.Region.Width * plan.Region.Height, preview.VertexCount);
             var mesh = preview.GetComponent<MeshFilter>().sharedMesh;
             var r = plan.Region;
             var centre = mesh.vertices[(r.Height / 2) * r.Width + r.Width / 2];
-            Assert.AreEqual(MapAltitude.ToWorldY(plan.FlatHeight) + FlattenPreview.Raise, centre.y, 0.01f, "the preview shows the flat height");
+            Assert.AreEqual(Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(plan.FlatHeight) + FlattenPreview.Raise, centre.y, 0.01f, "the preview shows the flat height");
             var (trees, rocks) = Session.CoverToClear(plan);
             loader.HighlightCover(trees, rocks);
             yield return null;

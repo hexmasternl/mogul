@@ -52,7 +52,7 @@ namespace Mogul.Simulation.Terrain.Generation
             int belt = 0, forest = 0;
             for (var i = 0; i < s.Count; i++)
             {
-                if (s.Region[i] != MapRegion.Mountain || s.Altitude[i] >= MapAltitude.Treeline)
+                if (s.Region[i] != MapRegion.Mountain || s.Altitude[i] >= Profile.Treeline)
                 {
                     continue;
                 }
@@ -79,7 +79,7 @@ namespace Mogul.Simulation.Terrain.Generation
 
         public static AuditCheck CheckTreeline(AuditSamples s, MapCover cover)
         {
-            var above = cover.Trees.Where(t => s.Field.AltitudeAt(t.Position.x, t.Position.y) > MapAltitude.Treeline).ToList();
+            var above = cover.Trees.Where(t => s.Field.AltitudeAt(t.Position.x, t.Position.y) > Profile.Treeline).ToList();
             var highest = cover.Trees.Count == 0 ? 0f : cover.Trees.Max(t => s.Field.AltitudeAt(t.Position.x, t.Position.y));
             return new AuditCheck(Treeline, above.Count == 0,
                 $"{above.Count} trees above 2,200 m{(above.Count > 0 ? $", e.g. at {above[0].Position}" : "")}; highest at {highest:0} m");
@@ -130,8 +130,8 @@ namespace Mogul.Simulation.Terrain.Generation
         public static AuditCheck CheckBoulderAltitude(AuditSamples s, MapCover cover)
         {
             var boulders = cover.Rocks.Where(r => r.Kind == RockKind.Boulder).Select(r => r.Position).ToList();
-            var above = PerHectare(s, boulders, MapAltitude.Treeline, float.MaxValue);
-            var below = PerHectare(s, boulders, float.MinValue, MapAltitude.Treeline);
+            var above = PerHectare(s, boulders, Profile.Treeline, float.MaxValue);
+            var below = PerHectare(s, boulders, float.MinValue, Profile.Treeline);
             return new AuditCheck(BoulderAltitude, above > below,
                 $"{above:0.00} boulders/ha above 2,200 m vs {below:0.00} below ({boulders.Count} boulders)");
         }
@@ -177,7 +177,7 @@ namespace Mogul.Simulation.Terrain.Generation
         {
             var road = cover.Road;
             var top = road == null ? 0f : road.Points.Max(p => s.Field.AltitudeAt(p.x, p.y));
-            return new AuditCheck(RoadReach, top > MapAltitude.Treeline, $"road tops out at {top:0} m (> 2,200)");
+            return new AuditCheck(RoadReach, top > Profile.Treeline, $"road tops out at {top:0} m (> 2,200)");
         }
 
         public static AuditCheck CheckRoadGradient(AuditSamples s, MapCover cover)

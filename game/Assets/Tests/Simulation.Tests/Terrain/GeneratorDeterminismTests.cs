@@ -95,7 +95,7 @@ namespace Mogul.Tests.Terrain
                     {
                         c = new float3(0.7f, 0.68f, 0.7f);
                     }
-                    else if (h < MapAltitude.Treeline)
+                    else if (h < Mogul.Simulation.Terrain.MapProfile.Base.Treeline)
                     {
                         c = new float3(0.55f, 0.75f, 0.55f);
                     }

@@ -88,7 +88,7 @@ namespace Mogul.Tests
             var info = Info;
             Assert.IsNotNull(info);
             var lift = GondolaSandboxReview.Longest();
-            var view = GondolaLiftView.Create(null, info, lift);
+            var view = GondolaLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, info, lift);
             view.enabled = false;
             view.SetTowerLod(0);
             _scene.Own(view.gameObject);

@@ -442,7 +442,7 @@ namespace Mogul.Tools.Buildings
                 return false;
             }
 
-            var centre = camera.WorldToScreenPoint(new Vector3(Centre.x, MapAltitude.ToWorldY(Quote?.FloorAltitude ?? _fromFloor) + 2f, Centre.y));
+            var centre = camera.WorldToScreenPoint(new Vector3(Centre.x, Session.Profile.ToWorldY(Quote?.FloorAltitude ?? _fromFloor) + 2f, Centre.y));
             return centre.z > 0f && Vector2.Distance(centre, screen) <= GrabRadiusPixels * Mathf.Max(1f, Screen.height / 1080f) * 2f;
         }
 

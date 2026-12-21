@@ -368,7 +368,7 @@ namespace Mogul.Tools.FoodAndDrink
             _checkedCentre = Centre;
             _checkedYaw = YawDegrees;
             Checks++;
-            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Trees, _partySlopes);
+            Preview.Show(Check, Centre, YawDegrees, session.Field, session.Profile, session.Trees, _partySlopes);
             var trees = Check.IsValid && Check.Trees != null ? Check.Trees.Length : 0;
             var slopes = Design.PlacementClass == VenuePlacementClass.Slopeside ? PartySlopes.Count : -1;
             StepBar.SetStep(VenueIssueText.StepTitle, true);

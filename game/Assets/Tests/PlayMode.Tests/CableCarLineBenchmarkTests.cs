@@ -80,7 +80,7 @@ namespace Mogul.Tests
             _bench = new ModelVillageBenchmark("cablecar-line") { Count = 1 };
             _bench.Setup((i, at) =>
             {
-                view = CableCarView.Create(null, info, car, ground);
+                view = CableCarView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, info, car, ground);
                 view.enabled = false;
                 view.Refresh();
                 return view.gameObject;

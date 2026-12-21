@@ -60,7 +60,7 @@ namespace Mogul.Tests
         {
             var p = math.lerp(lift.Line.BaseGround, lift.Line.TopGround, t);
             var loader = SimulationRunner.Current.Loader;
-            return new Vector3(p.x, BaseMapLoader.WorldY(loader.Heights.AltitudeAt(p.x, p.y)) + above, p.y);
+            return new Vector3(p.x, Mogul.Simulation.Terrain.MapProfile.Base.ToWorldY(loader.Heights.AltitudeAt(p.x, p.y)) + above, p.y);
         }
 
         private static void Capture(string file)

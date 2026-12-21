@@ -63,7 +63,7 @@ namespace Mogul.Tests.Slopes
         {
             var field = Field((x, z) => 1500f + 8f * math.sin(x * 0.05f) + 0.3f * z + 5f * math.cos(z * 0.07f));
             var mesh = new Mesh();
-            SlopeMeshes.Ribbon(mesh, Line(new float2(40f, 40f), new float2(200f, 210f), 60), 0, 59, -15f, 15f, field, SlopeNetworkView.Raise);
+            SlopeMeshes.Ribbon(mesh, Line(new float2(40f, 40f), new float2(200f, 210f), 60), 0, 59, -15f, 15f, field, Mogul.Simulation.Terrain.MapProfile.Base, SlopeNetworkView.Raise);
             var vertices = mesh.vertices;
             var normals = mesh.normals;
             Assert.AreEqual(vertices.Length, normals.Length);
@@ -84,7 +84,7 @@ namespace Mogul.Tests.Slopes
             var expected = new Vector3(0f, 1f, -rise).normalized;
 
             var strip = new Mesh();
-            SlopeMeshes.Ribbon(strip, Line(new float2(60f, 60f), new float2(60f, 190f), 40), 0, 39, -12f, 12f, field, SlopeNetworkView.Raise);
+            SlopeMeshes.Ribbon(strip, Line(new float2(60f, 60f), new float2(60f, 190f), 40), 0, 39, -12f, 12f, field, Mogul.Simulation.Terrain.MapProfile.Base, SlopeNetworkView.Raise);
             foreach (var n in strip.normals)
             {
                 Assert.That(Vector3.Angle(expected, n), Is.LessThan(0.05f), "the strip's normal is the 38° face's normal");
@@ -92,7 +92,7 @@ namespace Mogul.Tests.Slopes
             }
 
             var disc = new Mesh();
-            SlopeMeshes.GroundDisc(disc, new float2(128f, 128f), 30f, field, SlopeNetworkView.Raise);
+            SlopeMeshes.GroundDisc(disc, new float2(128f, 128f), 30f, field, Mogul.Simulation.Terrain.MapProfile.Base, SlopeNetworkView.Raise);
             foreach (var n in disc.normals)
             {
                 Assert.That(Vector3.Angle(expected, n), Is.LessThan(0.05f), "the zone's normal is the 38° face's normal");

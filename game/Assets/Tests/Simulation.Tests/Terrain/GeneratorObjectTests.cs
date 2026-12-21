@@ -42,7 +42,7 @@ namespace Mogul.Tests.Terrain
         {
             Assert.IsNotEmpty(Map.Trees);
             var highest = Map.Trees.Max(t => Altitude(t.Position));
-            Assert.LessOrEqual(highest, MapAltitude.Treeline);
+            Assert.LessOrEqual(highest, Mogul.Simulation.Terrain.MapProfile.Base.Treeline);
         }
 
         [Test]
@@ -69,7 +69,7 @@ namespace Mogul.Tests.Terrain
             {
                 for (var x = SampleStep * 0.5f; x < MapAltitude.MapSize; x += SampleStep)
                 {
-                    if (Map.Regions.Classify(x, z) != MapRegion.Mountain || Map.Heights.AltitudeAt(x, z) >= MapAltitude.Treeline)
+                    if (Map.Regions.Classify(x, z) != MapRegion.Mountain || Map.Heights.AltitudeAt(x, z) >= Mogul.Simulation.Terrain.MapProfile.Base.Treeline)
                     {
                         continue;
                     }
@@ -130,8 +130,8 @@ namespace Mogul.Tests.Terrain
             float PerHectare(float from, float to) =>
                 Map.Rocks.Count(r => r.Kind == RockKind.Boulder && Altitude(r.Position) >= from && Altitude(r.Position) < to) / MountainHectares(from, to);
 
-            var above = PerHectare(MapAltitude.Treeline, 4000f);
-            var below = PerHectare(0f, MapAltitude.Treeline);
+            var above = PerHectare(Mogul.Simulation.Terrain.MapProfile.Base.Treeline, 4000f);
+            var below = PerHectare(0f, Mogul.Simulation.Terrain.MapProfile.Base.Treeline);
             Assert.Greater(above, below, $"{above:0.00}/ha above vs {below:0.00}/ha below 2,200 m");
         }
 

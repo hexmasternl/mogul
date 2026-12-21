@@ -90,7 +90,7 @@ namespace Mogul.Presentation.Rescue
                     }
                 }
 
-                position.y = MapAltitude.ToWorldY(position.y); // the simulation keeps altitudes
+                position.y = session.Profile.ToWorldY(position.y); // the simulation keeps altitudes
                 view.Apply(patroller, position, patroller.Heading, pitch);
                 ShowParked(session, patroller, patroller.Activity == PatrollerActivity.Idle);
             }
@@ -136,11 +136,11 @@ namespace Mogul.Presentation.Rescue
                 }
 
                 var at = session.Rescue.PositionAhead(p, SecondsAhead(session, alpha));
-                var ground = new Vector3(at.x, MapAltitude.ToWorldY(at.y), at.z);
+                var ground = new Vector3(at.x, session.Profile.ToWorldY(at.y), at.z);
                 var rotation = Quaternion.Euler(0f, p.Heading, 0f);
                 position = ground + rotation * SledOffset;
                 var behind = position;
-                position.y = MapAltitude.ToWorldY(session.Field.AltitudeAt(behind.x, behind.z)) + SledOffset.y;
+                position.y = session.Profile.ToWorldY(session.Field.AltitudeAt(behind.x, behind.z)) + SledOffset.y;
                 yaw = math.radians(p.Heading) + math.PI; // facing back along the sled, head to the snowmobile
                 return true;
             }

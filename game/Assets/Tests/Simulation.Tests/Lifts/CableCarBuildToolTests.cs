@@ -232,14 +232,14 @@ namespace Mogul.Tests.Lifts
             var tool = Tool(session);
             tool.Confirm();
             tool.PlaceTop(TopAt(CableCarBuildTests.Length));
-            Assert.IsTrue(tool.Plan.IsSummitStation);
+            Assert.IsTrue(tool.Plan.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base));
             StringAssert.Contains(CableCarBuildTool.SummitText, tool.StepBar.Figures);
 
             var low = CableCarBuildTests.Session();
             var lowTool = Tool(low);
             lowTool.Confirm();
             lowTool.PlaceTop(TopAt(CableCarBuildTests.Length));
-            Assert.IsFalse(lowTool.Plan.IsSummitStation);
+            Assert.IsFalse(lowTool.Plan.IsSummitStation(Mogul.Simulation.Terrain.MapProfile.Base));
             StringAssert.DoesNotContain(CableCarBuildTool.SummitText, lowTool.StepBar.Figures);
         }
 

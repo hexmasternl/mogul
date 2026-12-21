@@ -372,14 +372,14 @@ namespace Mogul.Tools.Services
                 var check = session.CheckSkiGarden(Centre, YawDegrees);
                 Issue = check.Issue;
                 TreesRemoved = check.IsValid && check.Trees != null ? check.Trees.Length : 0;
-                Preview.ShowGarden(check, Centre, YawDegrees, session.Field);
+                Preview.ShowGarden(check, Centre, YawDegrees, session.Field, session.Profile);
             }
             else
             {
                 var check = session.CheckSkiSchool(Centre, YawDegrees);
                 Issue = check.Issue;
                 TreesRemoved = check.IsValid && check.Trees != null ? check.Trees.Length : 0;
-                Preview.ShowSchool(check, Centre, YawDegrees, session.Field);
+                Preview.ShowSchool(check, Centre, YawDegrees, session.Profile, session.Field);
             }
 
             _checkedCentre = Centre;
@@ -449,7 +449,7 @@ namespace Mogul.Tools.Services
                 return false;
             }
 
-            var world = new Vector3(Centre.x, MapAltitude.ToWorldY(Session.Field.AltitudeAt(Centre.x, Centre.y)) + 1f, Centre.y);
+            var world = new Vector3(Centre.x, Session.Profile.ToWorldY(Session.Field.AltitudeAt(Centre.x, Centre.y)) + 1f, Centre.y);
             var centre = camera.WorldToScreenPoint(world);
             if (centre.z <= 0f)
             {

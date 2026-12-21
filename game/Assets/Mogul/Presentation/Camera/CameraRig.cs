@@ -118,7 +118,7 @@ namespace Mogul.Presentation.Viewing
 
         /// <summary>The ground's world Y at a map point (0 before the map is loaded).</summary>
         public float GroundY(float2 at) =>
-            _loader != null && _loader.IsLoaded ? BaseMapLoader.WorldY(_loader.Heights.AltitudeAt(at.x, at.y)) : 0f;
+            _loader != null && _loader.IsLoaded ? _loader.WorldY(_loader.Heights.AltitudeAt(at.x, at.y)) : 0f;
 
         private void Awake()
         {

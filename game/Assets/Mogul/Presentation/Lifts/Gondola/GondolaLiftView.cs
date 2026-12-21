@@ -61,11 +61,11 @@ namespace Mogul.Presentation.Lifts.Gondola
         /// <summary>Forces the cabins' LOD (0 or 1), or -1 for the distance buckets.</summary>
         public int ForceCabinLod { get; set; } = -1;
 
-        public static GondolaLiftView Create(Transform parent, GondolaLiftModelInfo info, GondolaLift lift)
+        public static GondolaLiftView Create(MapProfile profile, Transform parent, GondolaLiftModelInfo info, GondolaLift lift)
         {
             var go = new GameObject($"Gondola {lift.Id} ({lift.Type.DisplayName})");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(0f, -MapAltitude.ValleyFloor, 0f);
+            go.transform.localPosition = new Vector3(0f, -profile.ValleyFloor, 0f);
             var view = go.AddComponent<GondolaLiftView>();
             view.Build(info, lift);
             return view;

@@ -20,7 +20,7 @@ namespace Mogul.Tests.Slopes
             try
             {
                 var view = SlopeMarkerView.Create(parent.transform);
-                view.Set(merged, null);
+                view.Set(merged, null, Mogul.Simulation.Terrain.MapProfile.Base);
                 Assert.That(view.ColourShown(merged.Id), Is.EqualTo(PisteColour.Red));
 
                 // A slope outside the network keeps its steepness colour; Recolour follows it.

@@ -58,7 +58,7 @@ namespace Mogul.Tests
             var at = CameraRig.Current.View.Focus + offset;
             var holder = new GameObject("Test picks " + kind + " " + id);
             var group = SelectionColliders.Group(holder.transform, "Picks", kind, id);
-            SelectionColliders.Box(group, "Footprint", SelectionColliders.World(at, Session.Field.AltitudeAt(at.x, at.y) + 6f), 0f, new Vector3(20f, 12f, 20f));
+            SelectionColliders.Box(group, "Footprint", SelectionColliders.World(Session.Profile, at, Session.Field.AltitudeAt(at.x, at.y) + 6f), 0f, new Vector3(20f, 12f, 20f));
             return group;
         }
 

@@ -30,7 +30,7 @@ namespace Mogul.Tests
 
         private ChairLiftView View(ChairLift lift)
         {
-            var view = ChairLiftView.Create(null, ChairViewLines.LoadInfo(), lift);
+            var view = ChairLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, ChairViewLines.LoadInfo(), lift);
             _created.Add(view.gameObject);
             return view;
         }

@@ -86,7 +86,7 @@ namespace Mogul.Tests
         public IEnumerator BuiltLift_HasTwoStations_AndOnePoleMesh_AtThePlanPositionsAndHeights()
         {
             var plan = Plan(TowLiftCatalogue.Button, new SlopeTowTerrain(bump: 3f));
-            var view = TowLiftView.Create(null, LoadSet(), plan, new TowLift(1, plan));
+            var view = TowLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, LoadSet(), plan, new TowLift(1, plan));
             _created.Add(view.gameObject);
             yield return null;
 
@@ -114,7 +114,7 @@ namespace Mogul.Tests
         {
             var plan = Plan(TowLiftCatalogue.TBar, new SlopeTowTerrain(), 400f);
             var lift = new TowLift(1, plan);
-            var view = TowLiftView.Create(null, LoadSet(), plan, lift);
+            var view = TowLiftView.Create(Mogul.Simulation.Terrain.MapProfile.Base, null, LoadSet(), plan, lift);
             _created.Add(view.gameObject);
             lift.Start();
             lift.SetTargetSpeed(3f);
@@ -142,7 +142,7 @@ namespace Mogul.Tests
         {
             Assert.AreEqual(at.x, world.x, 0.01f, what);
             Assert.AreEqual(at.y, world.z, 0.01f, what);
-            Assert.AreEqual(altitude - MapAltitude.ValleyFloor, world.y, 0.01f, what);
+            Assert.AreEqual(altitude - Mogul.Simulation.Terrain.MapProfile.Base.ValleyFloor, world.y, 0.01f, what);
         }
     }
 }
