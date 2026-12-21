@@ -147,7 +147,7 @@ namespace Mogul.Presentation.Diagnostics
             var lens = rig.VirtualCamera.Lens;
             lens.FieldOfView = 50f;
             rig.VirtualCamera.Lens = lens;
-            rig.SetView(rig.Settings.StartView);
+            rig.SetView(rig.StartView);
             yield return Measure("Start view, snow off", phases);
             phases.AppendLine("  (trees and rocks per LOD: " + string.Join(" / ", loader.Trees.VisiblePerLod) + ")");
             yield return MeasurePan(rig, loader.Trees, phases);
@@ -160,7 +160,7 @@ namespace Mogul.Presentation.Diagnostics
             // 2e. 4 ski gardens and 4 ski schools with 10 instructors each near the start view (assets-ski-school task
             // 6.2), built through the session so the Game scene's presenters show them; measured at the start view and
             // the overview, then hidden again so the phases below stay comparable.
-            rig.SetView(rig.Settings.StartView);
+            rig.SetView(rig.StartView);
             yield return Measure("Start view, snow off (again, before the ski school items)", phases);
             var skiNote = PlaceSkiSchools(4);
             yield return Measure($"Start view, snow off, {skiNote}", phases);
@@ -174,7 +174,7 @@ namespace Mogul.Presentation.Diagnostics
 
             // 2f. The 40 venues again, nearest the start view, where the mountain venues show their poles and braces
             // (at the overview every venue is at its impostor level and draws no poles).
-            rig.SetView(rig.Settings.StartView);
+            rig.SetView(rig.StartView);
             yield return Measure("Start view, snow off (again, before the venues)", phases);
             var nearVenues = PlaceVenues(loader, VenueCount, out var nearNote);
             yield return Measure($"Start view, snow off, {nearVenues.Count} venues at Heavy ({nearNote})", phases);
@@ -556,7 +556,7 @@ namespace Mogul.Presentation.Diagnostics
             renderer.Source = crowd;
             try
             {
-                var start = rig.Settings.StartView;
+                var start = rig.StartView;
                 var views = new[]
                 {
                     ("start view", start, 300f),

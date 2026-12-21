@@ -31,6 +31,17 @@ namespace Mogul.Presentation.Viewing
 
         private void Awake()
         {
+            var runner = Mogul.Presentation.Session.SimulationRunner.Current != null
+                ? Mogul.Presentation.Session.SimulationRunner.Current
+                : FindFirstObjectByType<Mogul.Presentation.Session.SimulationRunner>();
+
+            // The areas of the map being played (game-play-map-selection 2.2): its catalogue entry's, else the assigned ones.
+            var loader = runner != null && runner.Loader != null ? runner.Loader : FindFirstObjectByType<Mogul.Presentation.Terrain.BaseMapLoader>();
+            if (loader != null && loader.PlayAreas != null)
+            {
+                _settings = loader.PlayAreas;
+            }
+
             if (_settings == null)
             {
                 Debug.LogError("PlayAreaHost: no play-area settings assigned.", this);
@@ -38,9 +49,6 @@ namespace Mogul.Presentation.Viewing
             }
 
             var definition = _settings.ToDefinition();
-            var runner = Mogul.Presentation.Session.SimulationRunner.Current != null
-                ? Mogul.Presentation.Session.SimulationRunner.Current
-                : FindFirstObjectByType<Mogul.Presentation.Session.SimulationRunner>();
             var session = runner != null ? runner.EnsureSession() : null;
             if (session != null)
             {

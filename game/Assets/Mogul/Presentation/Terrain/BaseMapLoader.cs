@@ -18,6 +18,11 @@ namespace Mogul.Presentation.Terrain
     {
         [SerializeField] private BaseMapDefinition _map;
 
+        [Tooltip("The shipped maps; the entry of the loaded map gives its id, play areas and start view.")]
+        [SerializeField] private MapCatalogue _catalogue;
+
+        private MapEntry _entry;
+
         [Header("Terrain quality")]
         [SerializeField] private float _treeDistance = 5000f;
         [SerializeField] private float _heightmapPixelError = 6f;
@@ -29,8 +34,57 @@ namespace Mogul.Presentation.Terrain
         public BaseMapDefinition Map
         {
             get => _map;
-            set => _map = value;
+            set
+            {
+                _map = value;
+                if (_entry != null && _entry.Map != value)
+                {
+                    _entry = null; // a map set on its own is looked up in the catalogue again
+                }
+            }
         }
+
+        public MapCatalogue Catalogue
+        {
+            get => _catalogue;
+            set => _catalogue = value;
+        }
+
+        /// <summary>
+        /// The catalogue entry of the map this loader puts in the scene (game-play-map-selection design §6). Set it
+        /// before <see cref="Load"/> to play another catalogue map: it sets <see cref="Map"/> too. Unset, it is the
+        /// catalogue's entry for <see cref="Map"/> (the default entry when no map is set); null without a catalogue.
+        /// </summary>
+        public MapEntry Entry
+        {
+            get
+            {
+                if (_entry == null && _catalogue != null)
+                {
+                    _entry = _map != null ? _catalogue.EntryFor(_map) : _catalogue.Default;
+                }
+
+                return _entry;
+            }
+            set
+            {
+                _entry = value;
+                if (value != null && value.Map != null)
+                {
+                    _map = value.Map;
+                }
+            }
+        }
+
+        /// <summary>The loaded map's catalogue id; the base map's id when the loader has no catalogue entry.</summary>
+        public string MapId => Entry != null && !string.IsNullOrEmpty(Entry.Id) ? Entry.Id : MapCatalogue.BaseId;
+
+        /// <summary>The loaded map's named areas and start area, or null when it has no catalogue entry (use the scene's own).</summary>
+        public Mogul.Presentation.Viewing.PlayAreaSettingsAsset PlayAreas => Entry != null ? Entry.PlayAreas : null;
+
+        /// <summary>The view a new game on the loaded map opens with, or null when it has no catalogue entry.</summary>
+        public Mogul.Simulation.Viewing.CameraView? StartView =>
+            Entry != null && Entry.StartView.Distance > 0f ? Entry.StartView : (Mogul.Simulation.Viewing.CameraView?)null;
 
         public bool IsLoaded { get; private set; }
 
@@ -63,6 +117,11 @@ namespace Mogul.Presentation.Terrain
 
         public void Load()
         {
+            if (_map == null && Entry != null)
+            {
+                _map = Entry.Map;
+            }
+
             if (IsLoaded || _map == null)
             {
                 if (_map == null)

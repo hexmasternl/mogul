@@ -38,7 +38,9 @@ namespace Mogul.Tests
             yield return NewGame();
             var rig = CameraRig.Current;
             Assert.That(rig.Settings, Is.Not.Null, "the rig has its settings asset");
-            var start = rig.Settings.StartView;
+            var start = rig.StartView;
+            Assert.That(rig.Loader.MapId, Is.EqualTo("base"), "a new game plays the base map");
+            Assert.That(start, Is.EqualTo(rig.Settings.StartView), "the base map's entry opens on the same view as before the catalogue");
             var view = rig.View;
             Assert.That(math.distance(view.Focus, start.Focus), Is.LessThan(1f), "focus");
             Assert.That(math.abs(CameraRigMath.DeltaHeading(view.Heading, start.Heading)), Is.LessThan(0.5f), "heading");

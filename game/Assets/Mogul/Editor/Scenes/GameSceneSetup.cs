@@ -70,6 +70,7 @@ namespace Mogul.Editor.Scenes
             }
 
             loader.Map = definition;
+            loader.Catalogue = AssetDatabase.LoadAssetAtPath<MapCatalogue>(MapCatalogue.AssetPath);
             EditorUtility.SetDirty(loader);
 
             var weatherObject = Child(world.transform, "Weather");
@@ -963,7 +964,7 @@ namespace Mogul.Editor.Scenes
             }
 
             // Start where a new game starts, so the scene view shows it too.
-            var start = settings.StartView;
+            var start = rig.StartView;
             var focus = new Vector3(start.Focus.x, loader.WorldY(loader.Map.LoadHeightField().AltitudeAt(start.Focus.x, start.Focus.y)), start.Focus.y);
             var rotation = Quaternion.Euler(start.Pitch, start.Heading, 0f);
             rigObject.transform.SetPositionAndRotation(focus - rotation * Vector3.forward * start.Distance, rotation);

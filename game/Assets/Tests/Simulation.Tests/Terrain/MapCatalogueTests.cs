@@ -49,6 +49,42 @@ namespace Mogul.Tests.Terrain
         }
 
         [Test]
+        public void TheBaseMapKeepsItsPlayAreasAndStartView()
+        {
+            // game-play-map-selection 2.2: the base map's existing areas and start view became its entry's.
+            var entry = Catalogue.Find(MapCatalogue.BaseId);
+            var areas = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Viewing.PlayAreaSettingsAsset>(Mogul.Presentation.Viewing.PlayAreaSettingsAsset.AssetPath);
+            var camera = AssetDatabase.LoadAssetAtPath<Mogul.Presentation.Viewing.CameraSettingsAsset>(Mogul.Presentation.Viewing.CameraSettingsAsset.AssetPath);
+            Assert.That(entry.PlayAreas, Is.SameAs(areas));
+            Assert.That(entry.StartView, Is.EqualTo(camera.StartView));
+            Assert.That(entry.Map, Is.SameAs(AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(Mogul.Editor.Maps.BaseMapWriter.DefinitionPath)));
+        }
+
+        [Test]
+        public void ALoaderGivesItsEntrysAreasAndStartView()
+        {
+            var go = new UnityEngine.GameObject("loader");
+            try
+            {
+                var loader = go.AddComponent<BaseMapLoader>();
+                Assert.That(loader.MapId, Is.EqualTo(MapCatalogue.BaseId), "without a catalogue: the base map");
+                Assert.That(loader.StartView, Is.Null);
+                loader.Catalogue = Catalogue;
+                var entry = Catalogue.Find(MapCatalogue.BaseId);
+                Assert.That(loader.Entry, Is.SameAs(entry), "no map set: the default entry");
+                loader.Map = entry.Map;
+                Assert.That(loader.Entry, Is.SameAs(entry), "the entry of the set map");
+                Assert.That(loader.PlayAreas, Is.SameAs(entry.PlayAreas));
+                Assert.That(loader.StartView, Is.EqualTo(entry.StartView));
+                Assert.That(loader.MapId, Is.EqualTo(MapCatalogue.BaseId));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
         public void TheBaseMapsClimateIsNeutral()
         {
             Assert.That(Catalogue.Find(MapCatalogue.BaseId).Climate.IsNeutral, Is.True);
