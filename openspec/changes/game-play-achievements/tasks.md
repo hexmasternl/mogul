@@ -2,7 +2,7 @@
 
 ## 1. Catalogue and metrics
 
-- [ ] 1.1 Add `Mogul.Simulation.Achievements` with `AchievementDefinition` (id, name, description, icon id, condition, target, hidden) and `AchievementCatalogue.All` with the launch set (design §1, §3). Leave out a row whose system does not exist yet, keeping at least 20. Verify with an edit-mode catalogue test: unique kebab-case ids, at least 20 rows, at least two hidden, targets ≥ 1, every metric known.
+- [x] 1.1 Add `Mogul.Simulation.Achievements` with `AchievementDefinition` (id, name, description, icon id, condition, target, hidden) and `AchievementCatalogue.All` with the launch set (design §1, §3). Leave out a row whose system does not exist yet, keeping at least 20. Verify with an edit-mode catalogue test: unique kebab-case ids, at least 20 rows, at least two hidden, targets ≥ 1, every metric known.
 - [ ] 1.2 Add `AchievementContext.Of(GameSession)` with the metrics of design §2, reusing the milestone metrics where they exist; add a season-visitor count and a season breakdown count if the statistics don't give them yet. Verify with edit-mode tests on a session: building a detachable raises "lifts of kind (detachable)" to 1; season visitors reset on 1 November; a breakdown raises the season breakdown count.
 - [ ] 1.3 Implement the season-end checks No breakdowns, Profitable season and Comeback (design §2). Verify with edit-mode tests for each, including "fewer than 3 lifts operated" not unlocking No breakdowns.
 
