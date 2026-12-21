@@ -249,6 +249,7 @@ namespace Mogul.UI.Game
             CurrentGame.Changed += UseGame;
             UseGame(CurrentGame.Session);
             SetUpSaving();
+            SetUpScenarioOutcome();
             LiftPasses = new LiftPassesPanel(_document.rootVisualElement, () => _game); // below Settings and Save
             SetUpDetails();
             WaitBadges = new LiftWaitBadges(_document.rootVisualElement, () => _game);
@@ -418,6 +419,7 @@ namespace Mogul.UI.Game
             ResortMenu?.Use(game);
             Hud.Goals.Use(game.Milestones);
             UseMaintenanceNotifications(game);
+            UseScenarioOutcome(game);
             Details?.Close();
             ResortValue?.Close();
             Milestones?.Close();

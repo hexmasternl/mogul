@@ -1,0 +1,48 @@
+/* The scenario outcome panel (game-scenarios "Win and lose screen"): the message panel's look plus a goal list. Tokens only. */
+
+.scenario-outcome__body {
+    flex-shrink: 1;
+}
+
+.scenario-outcome__date {
+    margin: 0 0 var(--space-2) 0;
+    padding: 0;
+    color: var(--color-ink-muted);
+}
+
+.scenario-outcome__goals {
+    margin: 0 0 var(--space-4) 0;
+}
+
+.scenario-outcome__goal {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: var(--space-1) 0;
+    border-bottom-width: 1px;
+    border-color: var(--color-surface-300);
+}
+
+.scenario-outcome__goal-name {
+    margin: 0;
+    padding: 0;
+    flex-shrink: 1;
+    white-space: normal;
+    color: var(--color-ink);
+}
+
+.scenario-outcome__goal-value {
+    margin: 0 0 0 var(--space-2);
+    padding: 0;
+    color: var(--color-ink);
+    -unity-text-align: middle-right;
+}
+
+/* Met or not is said in words ("met", "not met"), never by colour alone. */
+.scenario-outcome__goal-value--met {
+    -unity-font-style: bold;
+}
+
+.scenario-outcome__footer {
+    flex-wrap: wrap;
+    padding: 0 var(--space-4) var(--space-4) var(--space-4);
+}

@@ -64,6 +64,16 @@ namespace Mogul.Simulation.Session
             ScenarioEnded?.Invoke(scenario);
         }
 
+        /// <summary>After a load: a lost scenario raises <see cref="ScenarioEnded"/> again (paused), so the lose screen reopens.</summary>
+        private void ReopenLostScenario()
+        {
+            if (Scenario != null && Scenario.Outcome == ScenarioOutcome.Lost)
+            {
+                Speed.Select(GameSpeed.Paused);
+                ScenarioEnded?.Invoke(Scenario);
+            }
+        }
+
         /// <summary>A lost scenario cannot be unpaused (game-scenarios "Lost saves reopen on the outcome").</summary>
         private void KeepLostScenarioPaused(GameSpeed speed)
         {

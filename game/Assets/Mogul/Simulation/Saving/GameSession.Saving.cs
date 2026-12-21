@@ -459,6 +459,7 @@ namespace Mogul.Simulation.Session
             Scenario?.RestoreReason(); // the saved outcome and goal values stand; a lost game stays paused (game-scenarios)
             Unlocks.Suspended = false;
             Unlocks.Refresh();
+            ReopenLostScenario(); // a lost save opens on the lose screen (game-scenarios "Continue a lost scenario")
         }
 
         /// <summary>

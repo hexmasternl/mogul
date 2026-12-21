@@ -38,6 +38,7 @@ namespace Mogul.UI.Hud
         private readonly VisualElement _hud;
         private readonly Dictionary<string, Row> _rows = new Dictionary<string, Row>();
         private MilestoneSystem _milestones;
+        private Mogul.Simulation.Setup.ScenarioSystem _scenario;
 
         /// <param name="root">The HUD document root.</param>
         /// <param name="session">The running game.</param>
@@ -56,6 +57,10 @@ namespace Mogul.UI.Hud
             ActiveHeading = Container.Q<Label>("milestones-active-heading");
             CompletedHeading = Container.Q<Label>("milestones-completed-heading");
             UpcomingHeading = Container.Q<Label>("milestones-upcoming-heading");
+            ScenarioSection = Container.Q("milestones-scenario");
+            ScenarioHeading = Container.Q<Label>("milestones-scenario-heading");
+            ScenarioDeadline = Container.Q<Label>("milestones-scenario-deadline");
+            ScenarioGoals = Container.Q("milestones-scenario-goals");
 
             CloseButton.clicked += Close;
             Panel.RegisterCallback<NavigationCancelEvent>(OnCancel);
@@ -86,6 +91,18 @@ namespace Mogul.UI.Hud
         public Label CompletedHeading { get; }
 
         public Label UpcomingHeading { get; }
+
+        /// <summary>The scenario section above the milestones (game-scenarios "Goals shown in the Goals panel"); hidden outside scenarios.</summary>
+        public VisualElement ScenarioSection { get; }
+
+        /// <summary>The scenario's name ("Scenario won: …" once won).</summary>
+        public Label ScenarioHeading { get; }
+
+        /// <summary>"Deadline 30 April 2028 · 412 days left".</summary>
+        public Label ScenarioDeadline { get; }
+
+        /// <summary>One row per goal: its description, "1,240 / 5,000" and a bar.</summary>
+        public VisualElement ScenarioGoals { get; }
 
         public bool IsOpen { get; private set; }
 
@@ -129,6 +146,12 @@ namespace Mogul.UI.Hud
             IsOpen = true;
             _milestones = session.Milestones;
             _milestones.Changed += Refresh;
+            _scenario = session.Scenario;
+            if (_scenario != null)
+            {
+                _scenario.Changed += Refresh;
+            }
+
             Refresh();
             Container.RemoveFromClassList(HiddenClass);
             Container.style.display = DisplayStyle.Flex;
@@ -152,6 +175,12 @@ namespace Mogul.UI.Hud
                 _milestones = null;
             }
 
+            if (_scenario != null)
+            {
+                _scenario.Changed -= Refresh;
+                _scenario = null;
+            }
+
             Container.style.display = DisplayStyle.None;
             Closed?.Invoke();
         }
@@ -166,6 +195,7 @@ namespace Mogul.UI.Hud
             }
 
             Refreshes++;
+            RefreshScenario();
             _rows.Clear();
             ActiveGroup.Clear();
             CompletedGroup.Clear();
@@ -219,6 +249,56 @@ namespace Mogul.UI.Hud
             ShowGroup(CompletedGroup, CompletedHeading, "Completed", unclaimed.Count + claimed.Count, CompletedEmptyText);
             ShowGroup(UpcomingGroup, UpcomingHeading, "Upcoming", upcoming.Count, UpcomingEmptyText);
         }
+
+        /// <summary>
+        /// The scenario section: the scenario's name (and its outcome once decided), the deadline with the days left, and
+        /// each goal with its last evaluated value as a bar and as text ("1,240 / 5,000").
+        /// </summary>
+        private void RefreshScenario()
+        {
+            var scenario = _scenario;
+            var shown = scenario != null;
+            ScenarioSection.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            ActiveHeading.EnableInClassList("milestones__heading--first", !shown);
+            ScenarioGoals.Clear();
+            if (!shown)
+            {
+                return;
+            }
+
+            var state = scenario.State;
+            ScenarioHeading.text = scenario.Outcome switch
+            {
+                Mogul.Simulation.Setup.ScenarioOutcome.Won => "Scenario won: " + state.Name,
+                Mogul.Simulation.Setup.ScenarioOutcome.Lost => "Scenario lost: " + state.Name,
+                _ => state.Name,
+            };
+            ScenarioDeadline.text = DeadlineText(state.Deadline, scenario.DaysLeft);
+            for (var i = 0; i < scenario.Goals.Count; i++)
+            {
+                var goal = scenario.Goals[i];
+                var value = scenario.ValueOf(i);
+                var row = new Row("scenario-goal-" + i, goal.Description, goal.ProgressText(value) + (goal.IsMet(value) ? " · met" : ""),
+                    goal.Progress(value), null, null, null);
+                ScenarioGoals.Add(row.Root);
+            }
+        }
+
+        /// <summary>"Deadline 30 Apr 2028 · 412 days left", "Deadline today", or "No deadline" (after Keep playing).</summary>
+        public static string DeadlineText(DateTime? deadline, int? daysLeft)
+        {
+            if (!deadline.HasValue)
+            {
+                return "No deadline";
+            }
+
+            var date = "Deadline " + deadline.Value.ToString("d MMM yyyy", Invariant);
+            var days = daysLeft ?? 0;
+            return days <= 0 ? date + " · last day" : date + " · " + days.ToString("N0", Invariant) + (days == 1 ? " day left" : " days left");
+        }
+
+        /// <summary>The rows of the scenario's goals, in goal order.</summary>
+        public IReadOnlyList<VisualElement> ScenarioGoalRows => ScenarioGoals.Children().ToList();
 
         /// <summary>"412 / 1,000".</summary>
         public static string ProgressText(long measure, long target) =>
