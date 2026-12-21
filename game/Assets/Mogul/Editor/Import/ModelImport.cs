@@ -141,8 +141,8 @@ namespace Mogul.Editor.Import
 
         public const string CoverMaterialPath = MaterialsFolder + CoverMaterialName + ".mat";
 
-        /// <summary>Smoked orange, partly see-through (sRGB, alpha).</summary>
-        public static readonly Color CoverColour = new Color(0.78f, 0.36f, 0.1f, 0.42f);
+        /// <summary>Neutral smoked grey, partly see-through (sRGB, alpha; game-art-detail-detachable-lifts design D6).</summary>
+        public static readonly Color CoverColour = new Color(0.36f, 0.33f, 0.3f, 0.5f);
 
         /// <summary>
         /// Screen-relative heights where each LOD hands over: full model up close, LOD1 in the middle

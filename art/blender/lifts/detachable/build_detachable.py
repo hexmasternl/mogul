@@ -113,7 +113,7 @@ def cover_material():
     mat = bpy.data.materials.get(k.COVER_MATERIAL) or bpy.data.materials.new(k.COVER_MATERIAL)
     mat.use_nodes = True
     bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs["Base Color"].default_value = (0.16, 0.13, 0.11, 1.0)
+    bsdf.inputs["Base Color"].default_value = (0.107, 0.089, 0.073, 1.0)
     bsdf.inputs["Alpha"].default_value = 0.5
     bsdf.inputs["Roughness"].default_value = 0.2
     for attr, value in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
