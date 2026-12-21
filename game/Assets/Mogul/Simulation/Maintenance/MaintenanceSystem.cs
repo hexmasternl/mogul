@@ -133,7 +133,7 @@ namespace Mogul.Simulation.Maintenance
                     continue;
                 }
 
-                if (band != ConditionBand.Critical && RollBreakdown(ref State.BreakdownStream, band, BreakdownScale))
+                if (band != ConditionBand.Critical && RollBreakdown(ref State.BreakdownStream, band, BreakdownScale * _session.Difficulty.BreakdownRate)) // × the game's breakdown rate (lift-condition)
                 {
                     c.Status = LiftStatus.BrokenDown;
                     c.Lift.Stop();
