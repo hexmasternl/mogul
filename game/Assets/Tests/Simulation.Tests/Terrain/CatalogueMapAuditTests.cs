@@ -13,7 +13,7 @@ namespace Mogul.Tests.Terrain
     /// </summary>
     public sealed class CatalogueMapAuditTests
     {
-        private static readonly string[] NewMaps = { "low-range" };
+        private static readonly string[] NewMaps = { "low-range", "glacier-range" };
 
         private static MapEntry Entry(string id)
         {

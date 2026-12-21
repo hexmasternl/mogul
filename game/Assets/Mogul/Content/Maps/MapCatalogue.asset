@@ -43,3 +43,18 @@ MonoBehaviour:
       Heading: 0
       Pitch: 25
       Distance: 450
+  - Id: glacier-range
+    Name: Glacier Crown
+    Description: A high, cold range of steep rock and glacier ice. Snow is sure, but the ground is hard and building is dear.
+    Preview: {fileID: 2800000, guid: 1ab760a33081fbd438d9f38a75642782, type: 3}
+    Difficulty: 2
+    Map: {fileID: 11400000, guid: 00eb615360785e74d98eb1751d231877, type: 2}
+    Settings: {fileID: 11400000, guid: 3e85bccdef434ed68376a17a88633d08, type: 2}
+    PlayAreas: {fileID: 11400000, guid: 01e357574e0a41eab5831ba079c873eb, type: 2}
+    StartView:
+      Focus:
+        x: 1980
+        y: 1000
+      Heading: 0
+      Pitch: 25
+      Distance: 450
