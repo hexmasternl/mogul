@@ -10,7 +10,7 @@
 
 - [x] 2.1 Add `AchievementStore` for `achievements.json` next to `settings.json` (temp file and replace, format version, unknown ids kept, malformed file copied to `.bad`) (design §5). Verify with edit-mode tests in a temp directory: round trip of an unlock and progress; missing, unreadable and malformed files read as empty; the `.bad` copy; an unknown id survives a rewrite.
 - [x] 2.2 Add `AchievementProfile` as an `AppRoot` service (load, `IsUnlocked`, `Unlock(id, utc)`, `OfferProgress(id, value)` keeping the capped maximum) shared by the menu and the game scene. Verify with edit-mode tests: unlock is idempotent; progress never drops; progress is capped at the target.
-- [ ] 2.3 Add `IAchievementPlatform` and `LocalAchievementPlatform`; route every unlock and progress change through it, catch and log platform failures, and re-push all unlocks and progress at startup (design §8). Verify with edit-mode tests with a recording platform and a throwing platform.
+- [x] 2.3 Add `IAchievementPlatform` and `LocalAchievementPlatform`; route every unlock and progress change through it, catch and log platform failures, and re-push all unlocks and progress at startup (design §8). Verify with edit-mode tests with a recording platform and a throwing platform.
 
 ## 3. Evaluation, eligibility and notifications
 

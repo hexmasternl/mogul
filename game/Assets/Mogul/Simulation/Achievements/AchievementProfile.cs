@@ -21,12 +21,62 @@ namespace Mogul.Simulation.Achievements
 
         /// <param name="store">Where the profile is read from and written to; null: in memory only (tests).</param>
         /// <param name="catalogue">The achievements; the shipped catalogue when null.</param>
-        public AchievementProfile(AchievementStore store, IReadOnlyList<AchievementDefinition> catalogue = null)
+        /// <param name="platform">The store's achievement service; <see cref="LocalAchievementPlatform"/> when null.</param>
+        /// <param name="log">Where problems are reported; the Unity log when null.</param>
+        public AchievementProfile(AchievementStore store, IReadOnlyList<AchievementDefinition> catalogue = null, IAchievementPlatform platform = null,
+            Action<string> log = null)
         {
             _store = store;
             Catalogue = catalogue ?? AchievementCatalogue.All;
+            Platform = platform ?? new LocalAchievementPlatform();
+            if (log != null)
+            {
+                Log = log;
+            }
+
             _byId = Catalogue.GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First());
             _data = store != null ? store.Load() : new AchievementProfileData();
+            PushAllToPlatform();
+        }
+
+        /// <summary>The platform every unlock and progress change is passed to.</summary>
+        public IAchievementPlatform Platform { get; }
+
+        /// <summary>
+        /// Passes the whole profile to the platform (design §8): an unlock call for every unlocked catalogue id and a
+        /// progress call for every counted achievement, in catalogue order. Runs at startup, so a platform added later
+        /// catches up.
+        /// </summary>
+        public void PushAllToPlatform()
+        {
+            foreach (var a in Catalogue)
+            {
+                if (IsUnlocked(a.Id))
+                {
+                    CallPlatform(p => p.Unlock(a.Id), a.Id);
+                }
+            }
+
+            foreach (var a in Catalogue.Where(a => a.IsCounted))
+            {
+                var best = BestProgress(a.Id);
+                CallPlatform(p => p.SetProgress(a.Id, Clamp(best), Clamp(a.Target)), a.Id);
+            }
+        }
+
+        private static int Clamp(long value) => (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, value));
+
+        /// <summary>A platform call that never throws into the game: a failure is logged.</summary>
+        private void CallPlatform(Action<IAchievementPlatform> call, string id)
+        {
+            try
+            {
+                call(Platform);
+            }
+            catch (Exception e)
+            {
+                Log?.Invoke($"Mogul: the achievement platform failed for {id}: {e.Message}");
+            }
         }
 
         /// <summary>The achievements in catalogue (panel) order.</summary>
@@ -145,13 +195,9 @@ namespace Mogul.Simulation.Achievements
             Changed?.Invoke();
         }
 
-        private void OnUnlocked(string id)
-        {
-        }
+        private void OnUnlocked(string id) => CallPlatform(p => p.Unlock(id), id);
 
-        private void OnProgress(string id, long value, long target)
-        {
-        }
+        private void OnProgress(string id, long value, long target) => CallPlatform(p => p.SetProgress(id, Clamp(value), Clamp(target)), id);
 
         private sealed class BatchScope : IDisposable
         {
