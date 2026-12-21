@@ -24,6 +24,6 @@ Start only after `game-art-detail-foundation` (#152), `game-art-detail-chair-lif
 
 ## 4. Night, thumbnails and review
 
-- [ ] 4.1 Check that stations, towers and cabins stay dark at 21:00 and that placement previews show nothing lit. Verify with a night render test case for a gondola.
+- [x] 4.1 Check that stations, towers and cabins stay dark at 21:00 and that placement previews show nothing lit. Verify with a night render test case for a gondola.
 - [ ] 4.2 Re-render the Gondola 8 and 10 build thumbnails. Verify the build-thumbnails test finds both and neither shows a lit part.
 - [ ] 4.3 Render the §8.10 review set from `build_gondola.py`: game camera at 40, 150 and 350 m with true-pixel crops, close views old and new (bare and Heavy, front and back) of every station, a tower and both cabins in both poses and six colours, and the night render. Verify the renders exist and the report says ALL OK.
