@@ -37,7 +37,7 @@ namespace Mogul.UI.Hud
                 var village = game.WeatherAt(heights.Village);
                 var wind = game.WeatherAt(heights.Mid).WindKmh;
                 // The visitor figures come from the session's visitors (game-ui-hud-updates design §1).
-                return status.WithBalance(game.BalanceTaler)
+                return status.WithBalance(game.Ledger.Unlimited ? ResortStatus.UnlimitedBalance : game.BalanceTaler) // Sandbox: Unlimited
                     .WithWeather(village.AirC, game.SnowDepths.TopCm, game.SnowDepths.ValleyCm, village.Sky, wind)
                     .WithVisitors(game.VisitorsInResort, game.VisitorsOnSlopes);
             }

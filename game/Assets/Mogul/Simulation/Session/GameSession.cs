@@ -63,6 +63,7 @@ namespace Mogul.Simulation.Session
             InitProgression();
             InitMilestones();
             InitAchievements();
+            ApplySandbox(); // unlimited money, everything open (game-play-new-game-setup design §5); nothing in other modes
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>

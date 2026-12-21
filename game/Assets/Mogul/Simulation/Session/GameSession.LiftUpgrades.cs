@@ -84,7 +84,7 @@ namespace Mogul.Simulation.Session
                 return LiftUpgradeOffer.Unavailable;
             }
 
-            return BalanceTaler < UpgradePrice(liftId, upgradeId) ? LiftUpgradeOffer.NotEnoughMoney : LiftUpgradeOffer.Buy;
+            return SpendableTaler < UpgradePrice(liftId, upgradeId) ? LiftUpgradeOffer.NotEnoughMoney : LiftUpgradeOffer.Buy;
         }
 
         /// <summary>

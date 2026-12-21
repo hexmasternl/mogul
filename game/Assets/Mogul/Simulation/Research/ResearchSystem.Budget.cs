@@ -55,7 +55,7 @@ namespace Mogul.Simulation.Research
                 return 0;
             }
 
-            if (ledger.BalanceTaler < instalment)
+            if (ledger.SpendableTaler < instalment)
             {
                 if (!PausedForMoney)
                 {

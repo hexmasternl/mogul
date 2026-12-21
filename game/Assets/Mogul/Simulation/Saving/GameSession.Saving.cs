@@ -455,6 +455,7 @@ namespace Mogul.Simulation.Session
             Achievements.Suspended = false;
             Achievements.Evaluate(); // once after the restore (without a profile yet, attaching one evaluates instead)
 
+            ApplySandbox(); // a loaded Sandbox game opens everything again (game-play-new-game-setup design §5)
             Unlocks.Suspended = false;
             Unlocks.Refresh();
         }

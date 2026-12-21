@@ -49,6 +49,12 @@ namespace Mogul.Simulation.Views
         /// <summary>The mean wind at mid-mountain, km/h (game-play-weather design §7).</summary>
         public float WindKmh { get; }
 
+        /// <summary>The balance a Sandbox game reports (sandbox-mode "Money pill reads Unlimited"): the pill shows "Unlimited".</summary>
+        public const long UnlimitedBalance = long.MaxValue;
+
+        /// <summary>True when <see cref="BalanceTaler"/> is <see cref="UnlimitedBalance"/> (a Sandbox game).</summary>
+        public bool IsUnlimited => BalanceTaler == UnlimitedBalance;
+
         public ResortStatus WithBalance(long balanceTaler) =>
             new ResortStatus(balanceTaler, VillageTemperatureC, SnowDepthTopCm, SnowDepthValleyCm, VisitorsInResort, VisitorsOnSlopes, Sky, WindKmh);
 

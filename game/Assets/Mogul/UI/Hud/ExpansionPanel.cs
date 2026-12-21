@@ -452,7 +452,7 @@ namespace Mogul.UI.Hud
             UpdateContext(session);
 
             var reason = !allMet ? StillNeededText(progress)
-                : session.BalanceTaler < session.LandPriceTaler(offer) ? MissingText(session.LandPriceTaler(offer) - Math.Max(0L, session.BalanceTaler))
+                : session.SpendableTaler < session.LandPriceTaler(offer) ? MissingText(session.LandPriceTaler(offer) - Math.Max(0L, session.BalanceTaler))
                 : null;
             BuyButton.SetEnabled(reason == null);
             ConfirmButton.SetEnabled(reason == null);

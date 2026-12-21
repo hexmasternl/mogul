@@ -51,7 +51,7 @@ namespace Mogul.UI.Build
             var watch = new BuildCardBalance(root, ledger, apply);
             root.RegisterCallback<AttachToPanelEvent>(_ => watch.Subscribe());
             root.RegisterCallback<DetachFromPanelEvent>(_ => watch.Unsubscribe());
-            apply(ledger.BalanceTaler);
+            apply(ledger.SpendableTaler);
             if (root.panel != null)
             {
                 watch.Subscribe();
@@ -69,7 +69,7 @@ namespace Mogul.UI.Build
 
             _subscribed = true;
             _ledger.BalanceChanged += OnBalance;
-            _apply(_ledger.BalanceTaler);
+            _apply(_ledger.SpendableTaler);
         }
 
         private void Unsubscribe()

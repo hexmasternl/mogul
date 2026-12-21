@@ -4,7 +4,8 @@ namespace Mogul.UI.Hud
 {
     /// <summary>
     /// The money pill (spec game-hud): the balance as <c>Tl 1,000,000</c>, a warning icon and a leading minus when
-    /// it is negative, so an overdraft reads without colour, and a short <c>ember</c> flash when money comes in.
+    /// it is negative, so an overdraft reads without colour, and a short <c>ember</c> flash when money comes in. In a
+    /// Sandbox game (<see cref="Mogul.Simulation.Views.ResortStatus.UnlimitedBalance"/>) it reads "Unlimited" and never flashes.
     /// </summary>
     public sealed class MoneyPillController
     {
@@ -25,7 +26,10 @@ namespace Mogul.UI.Hud
         /// <summary>At most one flash starts per this many seconds.</summary>
         public const double FlashIntervalSeconds = 1.0;
 
-        private static readonly System.Func<long, string> Format = HudFormat.Taler;
+        /// <summary>The pill's text in a Sandbox game (sandbox-mode "Money pill reads Unlimited").</summary>
+        public const string UnlimitedText = "Unlimited";
+
+        private static readonly System.Func<long, string> Format = b => b == Mogul.Simulation.Views.ResortStatus.UnlimitedBalance ? UnlimitedText : HudFormat.Taler(b);
 
         private double _lastFlash = double.NegativeInfinity;
         private double _flashEnds = double.NegativeInfinity;
@@ -34,7 +38,7 @@ namespace Mogul.UI.Hud
         public MoneyPillController(VisualElement pill)
         {
             Root = pill;
-            Value = HudLabel.Reserving(pill.Q<Label>("money-value"), HudFormat.TalerTemplate);
+            Value = HudLabel.Reserving(pill.Q<Label>("money-value"), HudFormat.TalerTemplate, UnlimitedText);
             Warning = pill.Q("money-warning");
         }
 
@@ -70,7 +74,8 @@ namespace Mogul.UI.Hud
         public bool Show(long balance, double now = double.NaN)
         {
             var changed = !HasValue || balance != Balance;
-            if (HasValue && balance > Balance && !double.IsNaN(now) && now - _lastFlash >= FlashIntervalSeconds)
+            var unlimited = balance == Mogul.Simulation.Views.ResortStatus.UnlimitedBalance;
+            if (HasValue && !unlimited && balance > Balance && !double.IsNaN(now) && now - _lastFlash >= FlashIntervalSeconds)
             {
                 _lastFlash = now;
                 _flashEnds = now + FlashHoldSeconds;
