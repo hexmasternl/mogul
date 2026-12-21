@@ -117,6 +117,34 @@ namespace Mogul.Simulation.Research
         }
 
         /// <summary>
+        /// A Sandbox game (sandbox-mode "Everything available and unlocked"): every project that is not planned counts as
+        /// invented and nothing stays switched on. Raises no notifications. Returns the ids added.
+        /// </summary>
+        public List<string> GrantAll()
+        {
+            var added = new List<string>();
+            foreach (var project in Catalogue)
+            {
+                if (project.Planned || IsInvented(project.Id))
+                {
+                    continue;
+                }
+
+                _invented.Add(project.Id);
+                _on.Remove(project.Id);
+                added.Add(project.Id);
+            }
+
+            if (added.Count > 0)
+            {
+                Effects.Rebuild(_invented.Select(Find).Where(p => p != null));
+                Changed?.Invoke();
+            }
+
+            return added;
+        }
+
+        /// <summary>
         /// Gives a loaded save what it already built (game-research-tree design §8, on every load since game-play-tbar-start-lift): every project
         /// that unlocks one of <paramref name="builtItemIds"/> counts as invented, so the player can build it again.
         /// Planned projects are skipped. Raises no notifications. Returns the ids added.

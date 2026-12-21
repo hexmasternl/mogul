@@ -34,7 +34,7 @@
 ## 5. Sandbox
 
 - [x] 5.1 Make the ledger book entries without moving the balance and allow every purchase in Sandbox, and show "Unlimited" in the money pill (design §5); verify with tests for "Expensive build" and "HUD".
-- [ ] 5.2 On Sandbox start and load, make every feature available, every research node invented without notifications and every area unlocked, with a note in the Research and Land panels; verify with tests for "Build menu", "Whole map open" and the feature-availability "Sandbox game" scenario.
+- [x] 5.2 On Sandbox start and load, make every feature available, every research node invented without notifications and every area unlocked, with a note in the Research and Land panels; verify with tests for "Build menu", "Whole map open" and the feature-availability "Sandbox game" scenario.
 - [ ] 5.3 Switch off debt rules and loans in Sandbox with a note in the Bank panel, record milestone Taler rewards as income without moving the balance, and skip the first-lift tutorial if it exists; verify with tests for "No warnings", "Visitors still judge the resort" and "Tutorial skipped".
 
 ## 6. Integration and docs

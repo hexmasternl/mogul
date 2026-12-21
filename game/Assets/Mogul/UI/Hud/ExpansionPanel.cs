@@ -32,6 +32,9 @@ namespace Mogul.UI.Hud
         public const string IconClass = "hud-icon--resort";
         public const string ReadyText = "Ready";
         public const string AllOpenText = "The whole mountain is open.";
+
+        /// <summary>The note in a Sandbox game (sandbox-mode "Everything available and unlocked"): every area is owned.</summary>
+        public const string SandboxText = "Sandbox: every area is owned, the whole mountain is open.";
         public const string StillNeededPrefix = "Still needed: ";
         public const string RowClass = "expansion__row";
         public const string MetClass = "expansion__row--met";
@@ -392,6 +395,7 @@ namespace Mogul.UI.Hud
             ShownAreaId = area?.Id;
             var any = area != null;
             Show(AllOpenLabel, !any);
+            AllOpenLabel.text = session.IsSandbox ? SandboxText : AllOpenText;
             Show(FactsLabel, any);
             Show(Rows, any);
             Show(PriceLabel.parent, any);

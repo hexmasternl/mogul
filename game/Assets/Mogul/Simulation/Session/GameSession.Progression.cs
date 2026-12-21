@@ -146,6 +146,7 @@ namespace Mogul.Simulation.Session
             }
 
             PlayArea.AreaRevealed += OnAreaRevealed;
+            RevealAllForSandbox(); // a Sandbox game has the whole map open (sandbox-mode "Whole map open")
             _unlocks.Refresh();
             return PlayArea;
         }

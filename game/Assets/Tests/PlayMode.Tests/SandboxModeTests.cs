@@ -44,5 +44,25 @@ namespace Mogul.Tests
             var card = new Mogul.Simulation.Economy.BuildCardPrices(Session.Prices).Lift(Mogul.Simulation.Lifts.Tow.TowLiftCatalogue.TBarId, 400f);
             Assert.Greater(card.Taler, 0, "a T-bar still has its price");
         }
+
+        [UnityTest]
+        public IEnumerator WholeMapOpen_AndTheResearchAndLandPanelsSaySo()
+        {
+            yield return NewSandboxGame();
+            var area = Session.PlayArea;
+            Assert.IsNotNull(area);
+            Assert.AreEqual(area.Definition.Areas.Count, area.Revealed.Count, "no area of the map is locked or fogged");
+            Assert.IsTrue(Session.IsLiftUnlocked(Mogul.Simulation.Lifts.CableCar.CableCarCatalogue.CableCar80Id), "the Cable car can be built");
+
+            GameUi.Research.Open();
+            yield return Frames(2);
+            Assert.AreEqual(Mogul.UI.Hud.ResearchPanel.SandboxText, GameUi.Research.Hint.text);
+            Assert.IsTrue(GameUi.Research.HintShown);
+            GameUi.Research.Close();
+
+            GameUi.Expansion.Open();
+            yield return Frames(2);
+            Assert.AreEqual(Mogul.UI.Hud.ExpansionPanel.SandboxText, GameUi.Expansion.AllOpenLabel.text);
+        }
     }
 }
