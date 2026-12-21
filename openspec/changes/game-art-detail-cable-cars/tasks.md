@@ -4,23 +4,23 @@ Prerequisites: `game-art-detail-foundation` (#152) and `game-art-detail-tow-lift
 
 ## 1. Kit on the shared detail kit
 
-- [ ] 1.1 Move `art/blender/lifts/cablecar/cablecar_kit.py` onto `art/blender/detail_kit.py` and `art/blender/lifts/lift_station_kit.py` (tagged faces, finish step, AO bake), keeping the layout constants, standing points and floor areas; verify `build_cablecar.py` still reports every existing geometric check as ok (gauge, saddles, extents, stop points, floor areas, standing points, passing gap).
-- [ ] 1.2 Add the new budgets to the report (station incl. bullwheel 24,000, 60 m tower 4,500, cabin with doors 3,500, LOD1 within 30 %, 3,500 m line 80,000) and verify the report flags today's models as within budget.
+- [x] 1.1 Move `art/blender/lifts/cablecar/cablecar_kit.py` onto `art/blender/detail_kit.py` and `art/blender/lifts/lift_station_kit.py` (tagged faces, finish step, AO bake), keeping the layout constants, standing points and floor areas; verify `build_cablecar.py` still reports every existing geometric check as ok (gauge, saddles, extents, stop points, floor areas, standing points, passing gap).
+- [x] 1.2 Add the new budgets to the report (station incl. bullwheel 24,000, 60 m tower 4,500, cabin with doors 3,500, LOD1 within 30 %, 3,500 m line 80,000) and verify the report flags today's models as within budget.
 
 ## 2. Stations
 
-- [ ] 2.1 Rebuild the base station for all three sizes: concrete base with plinth and steps, bevelled frame and cladding with panel seams, boarding hall with recessed window front, cantilevered platform, drive room with bullwheel, counterweight shaft with visible weights and sheaves, control cabin, maze barriers, lift sign and name board; verify in the close review renders and the report (footprint x −9..+9, y −22..+8, stop point, saddle height, ≤ 24,000).
-- [ ] 2.2 Rebuild the top station: deck, cantilevered platform, anchorage bay with bollard drums and wound ropes, viewing terrace with railings, control cabin, lift sign, exit; verify the close renders and the report (footprint x −8..+8, y −6..+18, plinth outline unchanged, ≤ 24,000).
-- [ ] 2.3 Rebuild the bullwheel with rim, spokes and hub; verify its groove radius stays 2.0 m in the report.
-- [ ] 2.4 Heavy snow cap per station (`_SnowCap` with lip, rolls on railings and terrace, icicles); verify the bare and Heavy close renders and the AO rules (snow-on-snow 1.0).
+- [x] 2.1 Rebuild the base station for all three sizes: concrete base with plinth and steps, bevelled frame and cladding with panel seams, boarding hall with recessed window front, cantilevered platform, drive room with bullwheel, counterweight shaft with visible weights and sheaves, control cabin, maze barriers, lift sign and name board; verify in the close review renders and the report (footprint x −9..+9, y −22..+8, stop point, saddle height, ≤ 24,000).
+- [x] 2.2 Rebuild the top station: deck, cantilevered platform, anchorage bay with bollard drums and wound ropes, viewing terrace with railings, control cabin, lift sign, exit; verify the close renders and the report (footprint x −8..+8, y −6..+18, plinth outline unchanged, ≤ 24,000).
+- [x] 2.3 Rebuild the bullwheel with rim, spokes and hub; verify its groove radius stays 2.0 m in the report.
+- [x] 2.4 Heavy snow cap per station (`_SnowCap` with lip, rolls on railings and terrace, icicles); verify the bare and Heavy close renders and the AO rules (snow-on-snow 1.0).
 
 ## 3. Towers
 
-- [ ] 3.1 Rebuild `Tower_Foot`, `Tower_Section` and `Tower_Head` from angle profiles with gussets, bolted base plates, the ladder inside each section, saddle shoes, haul-rope rollers and the head platform; verify in the report that every height 15–60 m is whole sections plus head with the saddles at the track ropes, and the 60 m tower is ≤ 4,500 at LOD0.
+- [x] 3.1 Rebuild `Tower_Foot`, `Tower_Section` and `Tower_Head` from angle profiles with gussets, bolted base plates, the ladder inside each section, saddle shoes, haul-rope rollers and the head platform; verify in the report that every height 15–60 m is whole sections plus head with the saddles at the track ropes, and the 60 m tower is ≤ 4,500 at LOD0.
 
 ## 4. Cabins
 
-- [ ] 4.1 Rebuild the three cabins and their door poses: rounded body, framed window band on the tinted glass, roof platform with railing, hanger, carriage with wheels on the track ropes; verify in the report floor areas, standing points, wheel position on the ropes, passing gap, closed doors in the wall plane and ≤ 3,500 with doors.
+- [x] 4.1 Rebuild the three cabins and their door poses: rounded body, framed window band on the tinted glass, roof platform with railing, hanger, carriage with wheels on the track ropes; verify in the report floor areas, standing points, wheel position on the ropes, passing gap, closed doors in the wall plane and ≤ 3,500 with doors.
 
 ## 5. Unity
 
