@@ -18,11 +18,11 @@ Eight (gauge 6.4 m, 8 seats)
   ok   MidStation: parts steps, ramps, roof, open sides, portal frame, plinth, line sheaves, rails, conveyor tyres, platform, turnstiles, control room, lift sign
   ok   MidStation: no bullwheel
   ok   BaseStation: 8 parking slots on the parking rail
-  ok   BaseStation: LOD0 19284 + wheel 1024 = 20308 <= 24000 (incl. snow and sign; body 14476)
+  ok   BaseStation: LOD0 19248 + wheel 1024 = 20272 <= 24000 (incl. snow and sign; body 14440)
   ok   BaseStation: LOD1 2232 (11%)
   ok   TopStation: LOD0 15628 + wheel 1024 = 16652 <= 24000 (incl. snow and sign; body 11556)
   ok   TopStation: LOD1 1870 (11%)
-  ok   MidStation: LOD0 19606 <= 20000 (incl. snow and sign; body 14482)
+  ok   MidStation: LOD0 19570 <= 20000 (incl. snow and sign; body 14446)
   ok   MidStation: LOD1 1982 (10%)
   ok   Bullwheel: LOD0 1024, LOD1 104 (10%)
   ok   TowerHead_Support: sheaves at x = +-3.200 m, cable side of the rims at z = +0.000 m (cable point 0)
@@ -36,7 +36,7 @@ Eight (gauge 6.4 m, 8 seats)
   ok   Cabin_DoorsClosed: cabin 2.05 m wide (spec 1.9-2.2)
   ok   Cabin_DoorsClosed: passing cabins 4.22 m apart (>= 1.5)
   ok   Cabin_DoorsClosed: 2.30 m from the floor to the roof at the door (2.2-2.5)
-  ok   Cabin_DoorsClosed: LOD0 1342 <= 1400
+  ok   Cabin_DoorsClosed: LOD0 1366 <= 1400
   ok   Cabin_DoorsClosed: LOD1 118 (9% of LOD0)
   ok   Cabin_DoorsClosed LOD0: slots ['MogulDetail_metal', 'MogulDetail_plain', 'MogulDetailRoof', 'MogulDetail_fabric', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsClosed LOD1: slots ['MogulDetail_metal', 'MogulDetailRoof', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
@@ -45,8 +45,8 @@ Eight (gauge 6.4 m, 8 seats)
   ok   Cabin_DoorsOpen: cabin 2.05 m wide (spec 1.9-2.2)
   ok   Cabin_DoorsOpen: passing cabins 4.22 m apart (>= 1.5)
   ok   Cabin_DoorsOpen: 2.30 m from the floor to the roof at the door (2.2-2.5)
-  ok   Cabin_DoorsOpen: LOD0 1342 <= 1400
-  ok   Cabin_DoorsOpen: LOD1 142 (11% of LOD0)
+  ok   Cabin_DoorsOpen: LOD0 1366 <= 1400
+  ok   Cabin_DoorsOpen: LOD1 142 (10% of LOD0)
   ok   Cabin_DoorsOpen LOD0: slots ['MogulDetail_metal', 'MogulDetail_plain', 'MogulDetailRoof', 'MogulDetail_fabric', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsOpen LOD1: slots ['MogulDetail_metal', 'MogulDetailRoof', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsOpen: 8 sitting points, [4, 4] per bench
@@ -70,11 +70,11 @@ Ten (gauge 7.0 m, 10 seats)
   ok   MidStation: parts steps, ramps, roof, open sides, portal frame, plinth, line sheaves, rails, conveyor tyres, platform, turnstiles, control room, lift sign
   ok   MidStation: no bullwheel
   ok   BaseStation: 8 parking slots on the parking rail
-  ok   BaseStation: LOD0 19336 + wheel 1024 = 20360 <= 24000 (incl. snow and sign; body 14520)
+  ok   BaseStation: LOD0 19300 + wheel 1024 = 20324 <= 24000 (incl. snow and sign; body 14484)
   ok   BaseStation: LOD1 2232 (11%)
   ok   TopStation: LOD0 15704 + wheel 1024 = 16728 <= 24000 (incl. snow and sign; body 11592)
   ok   TopStation: LOD1 1870 (11%)
-  ok   MidStation: LOD0 19606 <= 20000 (incl. snow and sign; body 14482)
+  ok   MidStation: LOD0 19570 <= 20000 (incl. snow and sign; body 14446)
   ok   MidStation: LOD1 1982 (10%)
   ok   Bullwheel: LOD0 1024, LOD1 104 (10%)
   ok   TowerHead_Support: sheaves at x = +-3.500 m, cable side of the rims at z = +0.000 m (cable point 0)
@@ -88,7 +88,7 @@ Ten (gauge 7.0 m, 10 seats)
   ok   Cabin_DoorsClosed: cabin 2.40 m wide (spec 2.2-2.5)
   ok   Cabin_DoorsClosed: passing cabins 4.48 m apart (>= 1.5)
   ok   Cabin_DoorsClosed: 2.30 m from the floor to the roof at the door (2.2-2.5)
-  ok   Cabin_DoorsClosed: LOD0 1342 <= 1400
+  ok   Cabin_DoorsClosed: LOD0 1366 <= 1400
   ok   Cabin_DoorsClosed: LOD1 118 (9% of LOD0)
   ok   Cabin_DoorsClosed LOD0: slots ['MogulDetail_metal', 'MogulDetail_plain', 'MogulDetailRoof', 'MogulDetail_fabric', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsClosed LOD1: slots ['MogulDetail_metal', 'MogulDetailRoof', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
@@ -97,15 +97,15 @@ Ten (gauge 7.0 m, 10 seats)
   ok   Cabin_DoorsOpen: cabin 2.40 m wide (spec 2.2-2.5)
   ok   Cabin_DoorsOpen: passing cabins 4.47 m apart (>= 1.5)
   ok   Cabin_DoorsOpen: 2.30 m from the floor to the roof at the door (2.2-2.5)
-  ok   Cabin_DoorsOpen: LOD0 1342 <= 1400
-  ok   Cabin_DoorsOpen: LOD1 142 (11% of LOD0)
+  ok   Cabin_DoorsOpen: LOD0 1366 <= 1400
+  ok   Cabin_DoorsOpen: LOD1 142 (10% of LOD0)
   ok   Cabin_DoorsOpen LOD0: slots ['MogulDetail_metal', 'MogulDetail_plain', 'MogulDetailRoof', 'MogulDetail_fabric', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsOpen LOD1: slots ['MogulDetail_metal', 'MogulDetailRoof', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsOpen: 10 sitting points, [5, 5] per bench
   ok   Cabin_DoorsOpen: body UV0 on the first cabin colour swatch only
   ok   doors open: 1.00 m clear opening (>= 0.9)
   ok   doors closed: the leaves fill the opening
-  ok   5,000 m Gondola 10 with a mid-station at full detail (estimate: every tower 20 m, every cabin LOD0): 56694 + 16 x 1634 + 166 x 1342 + 1200 = 306810 <= 340000
+  ok   5,000 m Gondola 10 with a mid-station at full detail (estimate: every tower 20 m, every cabin LOD0): 56622 + 16 x 1634 + 166 x 1366 + 1200 = 310722 <= 340000
   ok   materials MogulCabinBody, MogulCabinGlass, MogulDetailRoof, MogulDetail_concrete, MogulDetail_fabric, MogulDetail_glass, MogulDetail_ice, MogulDetail_louvre, MogulDetail_metal, MogulDetail_plain, MogulDetail_planks_h, MogulDetail_plaster, MogulDetail_snow
   ok   Detail UV and AO colour on every mesh
   ok   0 objects tagged for night lights (stations, towers and cabins stay dark, window seed 0)

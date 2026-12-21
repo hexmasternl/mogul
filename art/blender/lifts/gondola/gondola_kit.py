@@ -310,14 +310,19 @@ def hall_roof(bm, c, y0, y1, seed, lod, glazed_gables=False):
     arc = dtk.roof_profile(half, rise, n)
     t = 0.25
     ring = [(s, EAVE + z + t) for s, z in arc] + [(s, EAVE + z) for s, z in reversed(arc)]
-    steps = max(2, round((y1 - y0 + 2 * over) / 4.0)) if lod == 0 else 1
-    ys = [y0 - over + (y1 - y0 + 2 * over) * i / steps for i in range(steps + 1)]
+    span = y1 - y0 + 2 * over
+    m = max(2, round(span / 1.5))  # standing seams at i * span / m, 0 < i < m
+    # The loft's inner rings sit midway between two seams, one every third gap (about 4.5 m), so every ring vertex
+    # is equally far from the seam tubes: the vertex AO bake then stays even along the roof instead of beating
+    # between rings under a seam and rings between seams (the dark creases of the design review).
+    inner = [(i + 0.5) / m for i in range(1, m - 1, 3)] if lod == 0 else []
+    ys = [y0 - over + span * u for u in [0.0, *inner, 1.0]]
     for f in dtk.profile_loft(bm, [ring] * len(ys), ys, ROOF_SLAB):
         f.normal_update()
         if f.normal.z > 0.3 and f.calc_center_median().z > EAVE + 0.2:
             dk.set_tag(bm, f, ROOF)
+            f.smooth = True  # one smooth barrel; the eave edges and fascia stay sharp against the flat faces
     if lod == 0:
-        m = max(2, round((y1 - y0 + 2 * over) / 1.5))
         for i in range(1, m):
             y = y0 - over + (y1 - y0 + 2 * over) * i / m
             dk.tube(bm, [(s, y, EAVE + z + t + 0.015) for s, z in arc], 0.03, ROOF, sides=3, caps=False)
@@ -342,8 +347,10 @@ def hall_roof(bm, c, y0, y1, seed, lod, glazed_gables=False):
             dk._poly(bm, pts, CLADDING, Vector((0, out, 0)))
     dtk.roof_snow_cap(bm, y0, y1, half, rise, EAVE + t, seed, lod)
     for i, sx in enumerate((-1, 1)):
-        x = sx * (half + 0.08)
-        dk.icicles(bm, (x, y0 - over + 0.3, EAVE + 0.02), (x, y1 + over - 0.3, EAVE + 0.02), seed=seed + i, lod=lod)
+        # under the Heavy cap's drooping lip (its nose bottoms out 0.16-0.27 m past the eave, 0.12 m above it), clear
+        # of the fascia and the glazing's mullions behind
+        x = sx * (half + 0.2)
+        dk.icicles(bm, (x, y0 - over + 0.3, EAVE + 0.15), (x, y1 + over - 0.3, EAVE + 0.15), seed=seed + i, lod=lod)
     _part("roof")
     return EAVE + rise + t
 
@@ -772,9 +779,11 @@ def cabin(spec, doors_open, lod=0):
         dk.cbox(bm, (-0.06, -0.3, 0.1), (0.06, 0.3, 0.17), GALV, c=0.0)
         for y in (-0.22, 0.22):
             dk.tube(bm, [(-0.06, y, 0.25), (0.06, y, 0.25)], 0.12, TYRE, sides=6)
-        llk.hanger(bm, [(0, 0, -0.3), (0, 0, roof_top + 0.3)], r=0.06, tag=STEEL)
-        dk.tube(bm, [(-0.5, 0, roof_top - 0.06), (-0.32, 0, roof_top + 0.3), (0.32, 0, roof_top + 0.3), (0.5, 0, roof_top - 0.06)],
-                0.045, STEEL, sides=6, caps=False)
+        # design D5: one bent arm from the grip, out over the -X side of the roof cap and back in to the roof centre
+        llk.hanger(bm, [(0, 0, -0.2), (0, 0, -0.36), (-0.36, 0, -0.5), (-0.5, 0, roof_top + 0.2),
+                        (-0.26, 0, roof_top + 0.08), (0, 0, roof_top + 0.05)], r=0.06, tag=STEEL)
+        # the yoke where the arm meets the roof cap
+        dk.cbox(bm, (-0.16, -0.12, roof_top - 0.02), (0.16, 0.12, roof_top + 0.06), STEEL, c=0.0)
 
     # roof cap: a rounded shell over the body that collects snow
     rr = _rounded(hw + 0.04, hd + 0.04, CORNER + 0.04, nseg)

@@ -221,6 +221,11 @@ namespace Mogul.Editor.Thumbnails
                     wheel.transform.SetParent(model.transform, false);
                 }
 
+                if (gondolaKit != null)
+                {
+                    AddGondolaCabin(model, gondolaInfo, gondolaKit, id);
+                }
+
                 SceneManager.MoveGameObjectToScene(model, scene);
                 PrepareModel(model);
                 var bounds = BoundsOf(model);
@@ -269,6 +274,54 @@ namespace Mogul.Editor.Thumbnails
             finally
             {
                 EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        /// <summary>
+        /// One closed cabin leaving the base station's open gable on the cable, so the Gondola 8 and 10 pictures tell
+        /// apart (game-art-detail-gondolas design review): red for the Gondola 8, blue for the Gondola 10, the colour
+        /// set as <see cref="Mogul.Presentation.Lifts.Gondola.GondolaCabinDrawer"/> does (palette offset on the body).
+        /// </summary>
+        private static void AddGondolaCabin(GameObject model, Mogul.Presentation.Lifts.Gondola.GondolaLiftModelInfo info,
+            Mogul.Presentation.Lifts.Gondola.GondolaLiftModelInfo.Kit kit, string id)
+        {
+            var mesh = kit.CabinClosed != null && kit.CabinClosed.Length > 0 ? kit.CabinClosed[0] : null;
+            if (mesh == null || info.Palette == null)
+            {
+                return;
+            }
+
+            // The hall runs from the bullwheel at the origin along the station's long axis to its open gable.
+            var hall = BoundsOf(model);
+            var alongX = hall.size.x > hall.size.z;
+            var far = alongX
+                ? (Mathf.Abs(hall.max.x) > Mathf.Abs(hall.min.x) ? hall.max.x : hall.min.x)
+                : (Mathf.Abs(hall.max.z) > Mathf.Abs(hall.min.z) ? hall.max.z : hall.min.z);
+            var along = far + Mathf.Sign(far) * 2.5f;
+            var side = GondolaLiftCatalogue.Get(id).Gauge * 0.5f;
+            var position = alongX
+                ? new Vector3(along, GondolaLiftCatalogue.StationCableHeight, side)
+                : new Vector3(side, GondolaLiftCatalogue.StationCableHeight, along);
+
+            var cabin = new GameObject("Thumbnail Cabin");
+            cabin.transform.SetParent(model.transform, false);
+            cabin.transform.localPosition = position;
+            cabin.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = cabin.AddComponent<MeshRenderer>();
+            var materials = new Material[mesh.subMeshCount];
+            for (var i = 0; i < materials.Length; i++)
+            {
+                materials[i] = i == kit.RoofSubmesh ? info.Roof : i == kit.WindowSubmesh ? info.Glass : info.Palette;
+            }
+
+            renderer.sharedMaterials = materials;
+            var colour = id == GondolaLiftCatalogue.Gondola10Id ? 1 : 0; // Blue : Red
+            if (info.ColourOffsets != null && info.ColourOffsets.Length > colour && kit.BodySubmesh < materials.Length)
+            {
+                var offset = info.ColourOffsets[colour];
+                var block = new MaterialPropertyBlock();
+                block.SetVector("_BaseMap_ST", new Vector4(1f, 1f, offset.x, offset.y));
+                renderer.SetPropertyBlock(block, kit.BodySubmesh);
             }
         }
 
