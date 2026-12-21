@@ -15,14 +15,17 @@ namespace Mogul.Simulation.Session
         [Mogul.Simulation.Saving.NotSaved("A function of the seed and the issue date; issued again on load (design §6).")]
         private WeatherForecast _forecast;
 
-        /// <summary>The weather of this game; saves from before the weather service use <see cref="WeatherService.LegacySeed"/>.</summary>
-        public WeatherService Weather { get; private set; } = new WeatherService(WeatherService.LegacySeed);
+        /// <summary>
+        /// The weather of this game, with the map's climate preset (game-play-map-selection design §5); saves from before
+        /// the weather service use <see cref="WeatherService.LegacySeed"/>.
+        /// </summary>
+        public WeatherService Weather { get; private set; }
 
         public SnowDepths SnowDepths { get; } = new SnowDepths();
 
-        /// <summary>The named heights the HUD and panel read (design §4).</summary>
-        [Mogul.Simulation.Saving.NotSaved("The base map's reference heights, the same in every game.")]
-        public WeatherHeights WeatherHeights { get; set; } = WeatherHeights.BaseMap;
+        /// <summary>The named heights the HUD and panel read (design §4), from the map's profile.</summary>
+        [Mogul.Simulation.Saving.NotSaved("Derived from the map's profile.")]
+        public WeatherHeights WeatherHeights => Profile.WeatherHeights;
 
         /// <summary>Raised when a new forecast is issued (at 08:00, or the first time it is read).</summary>
         public event Action<WeatherForecast> ForecastIssued;
@@ -30,7 +33,7 @@ namespace Mogul.Simulation.Session
         /// <summary>A new game's weather: a new seed and the starting depths.</summary>
         public void UseWeatherSeed(ulong seed)
         {
-            Weather = new WeatherService(seed);
+            Weather = new WeatherService(seed, Profile.Climate);
             _forecast = null;
         }
 

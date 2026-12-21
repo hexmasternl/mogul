@@ -1,4 +1,5 @@
 using System;
+using Mogul.Simulation.Terrain;
 using Unity.Mathematics;
 
 namespace Mogul.Simulation.Weather
@@ -39,6 +40,25 @@ namespace Mogul.Simulation.Weather
             low = math.lerp(Low[i], Low[i + 1], t);
             precipitationChance = math.lerp(PrecipDays[i] / DaysInMonth[i], PrecipDays[i + 1] / DaysInMonth[i + 1], t);
             fresh2400PerMonth = math.lerp(Fresh2400[i], Fresh2400[i + 1], t);
+        }
+
+        /// <summary>
+        /// The table's climate with a map's preset on top (game-play-map-selection design §5): the offset is added to the
+        /// high and the low, the factor scales the fresh-snow figure. The precipitation chance is left as it is, so the
+        /// pattern sequence of a seed is the same on every map. A neutral preset gives the table's values.
+        /// </summary>
+        public static void Climate(float seasonDay, in ClimatePreset preset, out float high, out float low, out float precipitationChance,
+            out float fresh2400PerMonth)
+        {
+            Climate(seasonDay, out high, out low, out precipitationChance, out fresh2400PerMonth);
+            if (preset.IsNeutral)
+            {
+                return;
+            }
+
+            high += preset.TemperatureOffset;
+            low += preset.TemperatureOffset;
+            fresh2400PerMonth *= preset.PrecipitationFactor;
         }
 
         /// <summary>The table row for a month (11 = November … 4 = April): high, low, precipitation days.</summary>
