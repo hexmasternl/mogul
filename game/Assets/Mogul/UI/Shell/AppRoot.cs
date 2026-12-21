@@ -39,6 +39,9 @@ namespace Mogul.UI.Shell
         public IPlatformInfo Platform { get; private set; }
         public ISaveCatalog SaveCatalog { get; private set; }
 
+        /// <summary>The local player's achievements (achievements.json next to settings.json), shared by the menu and every game.</summary>
+        public Mogul.Simulation.Achievements.AchievementProfile Achievements { get; private set; }
+
         private IDisplayModeApplier _displayMode;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -79,6 +82,8 @@ namespace Mogul.UI.Shell
             _displayMode = options.DisplayModeApplier ?? defaults.DisplayModeApplier;
 
             Settings = new SettingsService(new SettingsStore(options.SettingsDirectory ?? defaults.SettingsDirectory));
+            Achievements = new Mogul.Simulation.Achievements.AchievementProfile(
+                new Mogul.Simulation.Achievements.AchievementStore(options.SettingsDirectory ?? defaults.SettingsDirectory));
             Theme = new ThemeService(Settings.Current.Theme);
             Ui = new UiService(Resources.Load<PanelSettings>(UiService.PanelSettingsResource), Theme);
             Navigator = new SceneNavigator();
