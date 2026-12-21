@@ -32,6 +32,11 @@ namespace Mogul.Simulation.Session
             {
                 UseWeatherSeed(Weather.Seed); // the same seed with the game's weather harshness
             }
+
+            if (_milestones != null)
+            {
+                UseScenario(); // at creation the milestones call this once they exist
+            }
         }
 
         /// <summary>

@@ -456,6 +456,7 @@ namespace Mogul.Simulation.Session
             Achievements.Evaluate(); // once after the restore (without a profile yet, attaching one evaluates instead)
 
             ApplySandbox(); // a loaded Sandbox game opens everything again (game-play-new-game-setup design §5)
+            Scenario?.RestoreReason(); // the saved outcome and goal values stand; a lost game stays paused (game-scenarios)
             Unlocks.Suspended = false;
             Unlocks.Refresh();
         }

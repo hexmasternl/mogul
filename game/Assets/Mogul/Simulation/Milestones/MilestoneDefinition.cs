@@ -19,6 +19,12 @@ namespace Mogul.Simulation.Milestones
 
         /// <summary>The resort value's current star rating.</summary>
         ResortValueStars = 4,
+
+        /// <summary>The ledger balance (Taler; negative in debt). A scenario goal metric (game-scenarios "Goal metrics").</summary>
+        Balance = 5,
+
+        /// <summary>The reputation (0 to 100, rounded down). A scenario goal metric (game-scenarios "Goal metrics").</summary>
+        Reputation = 6,
     }
 
     /// <summary>The lift kinds a <see cref="MilestoneMetric.HighestTopStation"/> milestone can be limited to.</summary>

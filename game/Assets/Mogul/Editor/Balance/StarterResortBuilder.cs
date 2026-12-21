@@ -62,11 +62,11 @@ namespace Mogul.Editor.Balance
         /// A new game on the shipped map set up the way the game scene sets one up (base map, visitor, resort value,
         /// play area and unlock settings, review templates, a new resort identity), with a fixed weather seed.
         /// </summary>
-        public static GameSession NewGame(ulong weatherSeed = WeatherSeed)
+        public static GameSession NewGame(ulong weatherSeed = WeatherSeed, Mogul.Simulation.Setup.GameSetup setup = null)
         {
             var map = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(MapPath)
                       ?? throw new InvalidOperationException("No base map at " + MapPath);
-            var session = GameSession.FromMap(map.LoadHeightField(), map.BuildCover(), profile: map.Profile);
+            var session = GameSession.FromMap(map.LoadHeightField(), map.BuildCover(), profile: map.Profile, setup: setup);
             var resortValue = AssetDatabase.LoadAssetAtPath<ResortValueSettingsAsset>(ResortValueSettingsAsset.AssetPath);
             if (resortValue != null)
             {

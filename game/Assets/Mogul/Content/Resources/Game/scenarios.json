@@ -1,0 +1,28 @@
+{
+  "scenarios": [
+    {
+      "id": "rescue-a-failing-resort",
+      "name": "Rescue a failing resort",
+      "description": "The bank is losing patience. Take over a resort deep in debt with a poor reputation and turn it around: win back the guests and get the balance out of the red.",
+      "map": "base",
+      "difficulty": "Normal",
+      "startSave": "Scenarios/rescue-a-failing-resort",
+      "deadline": "2028-04-30",
+      "goals": [
+        { "metric": "Reputation", "atLeast": 50 },
+        { "metric": "Balance", "atLeast": 0 }
+      ]
+    },
+    {
+      "id": "five-thousand-skiers",
+      "name": "Five thousand skiers",
+      "description": "Start from an empty mountain and grow a resort that draws five thousand visitors in a single day.",
+      "map": "base",
+      "difficulty": "Normal",
+      "deadline": "2029-04-30",
+      "goals": [
+        { "metric": "DailyVisitors", "atLeast": 5000 }
+      ]
+    }
+  ]
+}
