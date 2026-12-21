@@ -25,16 +25,16 @@ Cable car 80 (lift.cablecar.80, cabin 7.2 x 3.8 m, 1 door(s) per side)
   ok   Doors_Open: glass on MogulCoverGlass
   ok   Cabin: window band on MogulCoverGlass
   ok   closed doors in the wall plane
-  ok   BaseStation: LOD0 20098 + bullwheel 936 = 21034 <= 24000 (incl. snow and sign; body 16206)
+  ok   BaseStation: LOD0 20082 + bullwheel 936 = 21018 <= 24000 (incl. snow and sign; body 16206)
   ok   BaseStation: LOD1 2118 (10% of LOD0)
   ok   BaseStation: tracks 12.00 m apart (saddles 12.00)
   ok   BaseStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = +0.0
-  ok   BaseStation: extent x -8.79..+8.79, y -21.90..+7.83 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.5 m
+  ok   BaseStation: extent x -8.77..+8.77, y -21.90..+7.80 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.5 m
   ok   BaseStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
   ok   BaseStation: Entrance at y = -32 (LiftEnds)
   ok   BaseStation: Heavy snow cap and lift sign per LOD (2, 2)
   ok   BaseStation: roofs on the snow-collecting detail roof slot (MogulDetailRoof)
-  ok   TopStation: LOD0 16754 + bullwheel 936 = 17690 <= 24000 (incl. snow and sign; body 15878)
+  ok   TopStation: LOD0 16710 + bullwheel 936 = 17646 <= 24000 (incl. snow and sign; body 15834)
   ok   TopStation: LOD1 1526 (9% of LOD0)
   ok   TopStation: tracks 12.00 m apart (saddles 12.00)
   ok   TopStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = -0.0
@@ -45,7 +45,7 @@ Cable car 80 (lift.cablecar.80, cabin 7.2 x 3.8 m, 1 door(s) per side)
   ok   TopStation: roofs on the snow-collecting detail roof slot (MogulDetailRoof)
   ok   top plinth outline 16 x 24 m at the deck bottom (z = 0)
   ok   top deck bottom at z = 0.00 (nothing below the plinth top)
-  ok   3,500 m line: stations 38724 + 3 x 60 m towers 13476 + 2 cabins 5088 + ropes ~2400 = 59688 <= 80000
+  ok   3,500 m line: stations 38664 + 3 x 60 m towers 13476 + 2 cabins 5088 + ropes ~2400 = 59628 <= 80000
 
 Cable car 100 (lift.cablecar.100, cabin 8.4 x 4.0 m, 1 door(s) per side)
   ok   cabin floor 33.49 m² (spec 32-35)
@@ -60,16 +60,16 @@ Cable car 100 (lift.cablecar.100, cabin 8.4 x 4.0 m, 1 door(s) per side)
   ok   Doors_Open: glass on MogulCoverGlass
   ok   Cabin: window band on MogulCoverGlass
   ok   closed doors in the wall plane
-  ok   BaseStation: LOD0 20116 + bullwheel 936 = 21052 <= 24000 (incl. snow and sign; body 16224)
+  ok   BaseStation: LOD0 20100 + bullwheel 936 = 21036 <= 24000 (incl. snow and sign; body 16224)
   ok   BaseStation: LOD1 2118 (10% of LOD0)
   ok   BaseStation: tracks 12.00 m apart (saddles 12.00)
   ok   BaseStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = +0.0
-  ok   BaseStation: extent x -8.79..+8.79, y -21.90..+7.83 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.5 m
+  ok   BaseStation: extent x -8.77..+8.77, y -21.90..+7.80 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.5 m
   ok   BaseStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
   ok   BaseStation: Entrance at y = -32 (LiftEnds)
   ok   BaseStation: Heavy snow cap and lift sign per LOD (2, 2)
   ok   BaseStation: roofs on the snow-collecting detail roof slot (MogulDetailRoof)
-  ok   TopStation: LOD0 16808 + bullwheel 936 = 17744 <= 24000 (incl. snow and sign; body 15932)
+  ok   TopStation: LOD0 16764 + bullwheel 936 = 17700 <= 24000 (incl. snow and sign; body 15888)
   ok   TopStation: LOD1 1526 (9% of LOD0)
   ok   TopStation: tracks 12.00 m apart (saddles 12.00)
   ok   TopStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = -0.0
@@ -80,7 +80,7 @@ Cable car 100 (lift.cablecar.100, cabin 8.4 x 4.0 m, 1 door(s) per side)
   ok   TopStation: roofs on the snow-collecting detail roof slot (MogulDetailRoof)
   ok   top plinth outline 16 x 24 m at the deck bottom (z = 0)
   ok   top deck bottom at z = 0.00 (nothing below the plinth top)
-  ok   3,500 m line: stations 38796 + 3 x 60 m towers 13476 + 2 cabins 5136 + ropes ~2400 = 59808 <= 80000
+  ok   3,500 m line: stations 38736 + 3 x 60 m towers 13476 + 2 cabins 5136 + ropes ~2400 = 59748 <= 80000
 
 Cable car 150 (lift.cablecar.150, cabin 12.2 x 4.0 m, 2 door(s) per side)
   ok   cabin floor 48.69 m² (spec 48-52)
@@ -95,16 +95,16 @@ Cable car 150 (lift.cablecar.150, cabin 12.2 x 4.0 m, 2 door(s) per side)
   ok   Doors_Open: glass on MogulCoverGlass
   ok   Cabin: window band on MogulCoverGlass
   ok   closed doors in the wall plane
-  ok   BaseStation: LOD0 20152 + bullwheel 936 = 21088 <= 24000 (incl. snow and sign; body 16260)
+  ok   BaseStation: LOD0 20136 + bullwheel 936 = 21072 <= 24000 (incl. snow and sign; body 16260)
   ok   BaseStation: LOD1 2118 (10% of LOD0)
   ok   BaseStation: tracks 12.00 m apart (saddles 12.00)
   ok   BaseStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = +0.0
-  ok   BaseStation: extent x -8.79..+8.79, y -21.90..+7.83 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.5 m
+  ok   BaseStation: extent x -8.77..+8.77, y -21.90..+7.80 inside the footprint x -9..+9, y -22..+8 (CableCarLayout), top 16.5 m
   ok   BaseStation: cabins stop at the line point (y = 0), floor at the 1.0 m platform
   ok   BaseStation: Entrance at y = -32 (LiftEnds)
   ok   BaseStation: Heavy snow cap and lift sign per LOD (2, 2)
   ok   BaseStation: roofs on the snow-collecting detail roof slot (MogulDetailRoof)
-  ok   TopStation: LOD0 16796 + bullwheel 936 = 17732 <= 24000 (incl. snow and sign; body 15920)
+  ok   TopStation: LOD0 16752 + bullwheel 936 = 17688 <= 24000 (incl. snow and sign; body 15876)
   ok   TopStation: LOD1 1526 (9% of LOD0)
   ok   TopStation: tracks 12.00 m apart (saddles 12.00)
   ok   TopStation: saddles 6.00 m above the platform (cabin floor + hanger), front at y = -0.0
@@ -115,7 +115,7 @@ Cable car 150 (lift.cablecar.150, cabin 12.2 x 4.0 m, 2 door(s) per side)
   ok   TopStation: roofs on the snow-collecting detail roof slot (MogulDetailRoof)
   ok   top plinth outline 16 x 24 m at the deck bottom (z = 0)
   ok   top deck bottom at z = 0.00 (nothing below the plinth top)
-  ok   3,500 m line: stations 38820 + 3 x 60 m towers 13476 + 2 cabins 6784 + ropes ~2400 = 61480 <= 80000
+  ok   3,500 m line: stations 38760 + 3 x 60 m towers 13476 + 2 cabins 6784 + ropes ~2400 = 61420 <= 80000
 
   ok   materials MogulCoverGlass, MogulDetailRoof, MogulDetail_concrete, MogulDetail_glass, MogulDetail_ice, MogulDetail_metal, MogulDetail_plain, MogulDetail_planks_h, MogulDetail_plaster, MogulDetail_snow
   ok   Detail UV and AO colour on every mesh

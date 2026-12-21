@@ -312,7 +312,9 @@ namespace Mogul.Tests.Content
             var wheel = Tris(Info.BullwheelMeshes, 0);
             int Tower(int h, int lod) => Tris(Info.TowerFoot, lod) + CableCarModelInfo.TowerSections(h) * Tris(Info.TowerSection, lod) + Tris(Info.TowerHead, lod);
 
-            Assert.LessOrEqual(Tower(60, 0), 3000, "60 m tower");
+            // game-art-detail-cable-cars 1.2: station incl. its bullwheel, snow and sign 24,000; 60 m tower 4,500; cabin
+            // with one door pose 3,500; LOD1 at most 30 %.
+            Assert.LessOrEqual(Tower(60, 0), 4500, "60 m tower");
             foreach (var lods in new[] { Info.BullwheelMeshes, Info.TowerFoot, Info.TowerSection, Info.TowerHead })
             {
                 Assert.LessOrEqual(Tris(lods, 1), 0.3f * Tris(lods, 0), lods[0].name);
@@ -323,32 +325,77 @@ namespace Mogul.Tests.Content
                 var k = Kit(typeId);
                 foreach (var s in Stations(k))
                 {
-                    var lods = s.Prefab.GetComponent<LODGroup>().GetLODs();
-                    int StationTris(int l) => lods[l].renderers.Sum(r => Tris(r.GetComponent<MeshFilter>().sharedMesh));
-                    Assert.LessOrEqual(StationTris(0) + wheel, 12000, s.Prefab.name);
+                    int StationTris(int l) => s.Prefab.GetComponentsInChildren<MeshFilter>(true)
+                        .Where(f => f.name.EndsWith($"_LOD{l}")).Sum(f => Tris(f.sharedMesh));
+                    Assert.LessOrEqual(StationTris(0) + wheel, 24000, s.Prefab.name);
                     Assert.LessOrEqual(StationTris(1), 0.3f * StationTris(0), $"{s.Prefab.name} LOD1");
                 }
 
                 foreach (var doors in new[] { k.DoorsClosed, k.DoorsOpen })
                 {
-                    Assert.LessOrEqual(Tris(k.Cabin, 0) + Tris(doors, 0), 1500, $"{typeId} cabin with {doors[0].name}");
+                    Assert.LessOrEqual(Tris(k.Cabin, 0) + Tris(doors, 0), 3500, $"{typeId} cabin with {doors[0].name}");
                     Assert.LessOrEqual(Tris(doors, 1), 0.3f * Tris(doors, 0), $"{doors[0].name} LOD1");
                 }
 
                 Assert.LessOrEqual(Tris(k.Cabin, 1), 0.3f * Tris(k.Cabin, 0), $"{typeId} cabin LOD1");
                 // The longest line's models: both stations with their wheels, three 60 m towers, both cabins; the ropes
-                // the view generates must fit in the rest of the 45,000.
-                var line = Tris(k.Base.Prefab.GetComponent<LODGroup>().GetLODs()[0].renderers[0].GetComponent<MeshFilter>().sharedMesh)
-                           + Tris(k.Top.Prefab.GetComponent<LODGroup>().GetLODs()[0].renderers[0].GetComponent<MeshFilter>().sharedMesh)
-                           + 2 * wheel + 3 * Tower(60, 0) + 2 * (Tris(k.Cabin, 0) + Tris(k.DoorsClosed, 0));
-                Assert.LessOrEqual(line, 20000, $"{typeId} line models leave at least 25,000 for the ropes");
+                // the view generates must fit in the rest of the 80,000 (game-art-detail-cable-cars 1.2).
+                int Body(GameObject prefab) => prefab.GetComponentsInChildren<MeshFilter>(true).Where(f => f.name.EndsWith("_LOD0")).Sum(f => Tris(f.sharedMesh));
+                var line = Body(k.Base.Prefab) + Body(k.Top.Prefab) + 2 * wheel + 3 * Tower(60, 0) + 2 * (Tris(k.Cabin, 0) + Tris(k.DoorsClosed, 0));
+                Assert.LessOrEqual(line, 70000, $"{typeId} line models leave at least 10,000 for the ropes");
             }
         }
 
         [Test]
-        public void Models_UseOnlyPaletteRoofAndGlass_AtScaleOne_AndStationRoofsCollectSnow()
+        public void EveryMesh_KeepsBothUvSetsTheAoColour_NothingIsLit_AndTheHeavyCapShowsOnlyAtHeavy()
         {
-            var allowed = new[] { ModelImport.PaletteMaterialName, ModelImport.RoofMaterials[0].Name, ModelImport.CoverMaterialName };
+            var parts = CableCarPrefabBuilder.Types.SelectMany(t => CableCarPrefabBuilder.TypeParts.Select(p => (t.Kit, p)))
+                .Concat(CableCarPrefabBuilder.SharedParts.Select(p => ((string)null, p)));
+            foreach (var (kit, part) in parts)
+            {
+                var meshes = AssetDatabase.LoadAllAssetsAtPath(CableCarPrefabBuilder.ModelPath(kit, part)).OfType<Mesh>().ToArray();
+                Assert.IsNotEmpty(meshes, $"{kit} {part}");
+                foreach (var mesh in meshes)
+                {
+                    Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), $"{mesh.name}: Detail UV");
+                    Assert.IsTrue(mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color), $"{mesh.name}: AO colour");
+                    var night = new List<Vector2>();
+                    mesh.GetUVs(2, night);
+                    Assert.IsTrue(night.All(n => n.x == 0f), $"{mesh.name}: nothing lit at night (seed 0)");
+                }
+
+                Assert.IsTrue(meshes.Any(m => m.colors32.Any(c => c.r < 250)), $"{kit} {part}: the AO is baked");
+            }
+
+            foreach (var (typeId, _, _) in CableCarPrefabBuilder.Types)
+            {
+                foreach (var s in Stations(Kit(typeId)))
+                {
+                    var instance = Object.Instantiate(s.Prefab);
+                    try
+                    {
+                        var view = instance.GetComponent<Mogul.Presentation.Lifts.LiftStationSnowView>();
+                        Assert.IsNotNull(view, $"{s.Prefab.name}: the buildings' snow switch");
+                        Assert.AreEqual(2, view.HeavyCaps.Length, $"{s.Prefab.name}: a cap per LOD");
+                        Assert.IsTrue(view.HeavyCaps.All(c => !c.activeSelf), $"{s.Prefab.name}: no cap at Moderate");
+                        view.SetSnowLevelOverride(Mogul.Simulation.Snow.BuildingSnowLevel.Heavy);
+                        Assert.IsTrue(view.HeavyCaps.All(c => c.activeSelf), $"{s.Prefab.name}: the cap at Heavy");
+                        Assert.IsTrue(instance.GetComponentsInChildren<MeshFilter>(true).Any(f => f.name.Contains(TowLiftPrefabBuilder.SignMarker)), $"{s.Prefab.name}: the lift sign");
+                    }
+                    finally
+                    {
+                        Object.DestroyImmediate(instance);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void Models_UseOnlyTheDetailMaterialsRoofAndGlass_AtScaleOne_AndStationRoofsCollectSnow()
+        {
+            var allowed = new[] { ModelImport.DetailMaterialName, ModelImport.CoverMaterialName }
+                .Concat(((Mogul.Simulation.Snow.BuildingSnowLevel[])System.Enum.GetValues(typeof(Mogul.Simulation.Snow.BuildingSnowLevel)))
+                    .Select(l => Path.GetFileNameWithoutExtension(Mogul.Editor.Buildings.BuildingContent.RoofDetailMaterialPath(l)))).ToArray();
             var parts = CableCarPrefabBuilder.Types.SelectMany(t => CableCarPrefabBuilder.TypeParts.Select(p => (t.Kit, p)))
                 .Concat(CableCarPrefabBuilder.SharedParts.Select(p => ((string)null, p)));
             foreach (var (kit, part) in parts)
@@ -379,7 +426,7 @@ namespace Mogul.Tests.Content
                 Assert.Contains(Info.Cover, glass, $"{typeId} cabin glass");
             }
 
-            Assert.AreEqual("Mogul/SnowLit", Info.Roof.shader.name, "roof collects snow");
+            StringAssert.StartsWith("Mogul/SnowLit", Info.Roof.shader.name, "roof collects snow");
             Assert.AreEqual("Mogul/Cable", Info.Cable.shader.name, "ropes use the shared cable material");
             Assert.AreEqual((int)UnityEngine.Rendering.RenderQueue.Transparent, Info.Cover.renderQueue, "glass is transparent");
         }

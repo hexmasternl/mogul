@@ -32,8 +32,8 @@ MonoBehaviour:
       Access: {x: 0, y: 0, z: -32}
       PlinthOutline: []
       Bounds:
-        m_Center: {x: 0, y: 8.032885, z: -6.95}
-        m_Extent: {x: 9, y: 8.332884, z: 14.95}
+        m_Center: {x: 0, y: 8.076543, z: -7.0499997}
+        m_Extent: {x: 8.766, y: 8.376542, z: 14.85}
     Top:
       Prefab: {fileID: 6119396625603944817, guid: c5e3e1850bb7af148b14419e740d3a76, type: 3}
       TrackSaddles:
@@ -55,8 +55,8 @@ MonoBehaviour:
       - {x: 8, y: 0, z: -6}
       - {x: -8, y: 0, z: -6}
       Bounds:
-        m_Center: {x: 0, y: 7, z: 6}
-        m_Extent: {x: 8, y: 7, z: 12}
+        m_Center: {x: 0, y: 7.1000004, z: 6}
+        m_Extent: {x: 8, y: 7.1000004, z: 12}
     CabinDoorsClosed: {fileID: 8313034031681728486, guid: 93899411ea2209d468b7c34ba84f0e67, type: 3}
     CabinDoorsOpen: {fileID: 2952527088402681756, guid: 0bdd056e560b3be4da3c08dbfda26f73, type: 3}
     Cabin:
@@ -151,7 +151,7 @@ MonoBehaviour:
     - {x: 0.2583, y: 0, z: 2.925}
     - {x: 0.775, y: 0, z: 2.925}
     HangerPivot: {x: 0, y: 6, z: 0}
-    CabinSize2D: {x: 7.3199997, y: 3.8}
+    CabinSize2D: {x: 7.32, y: 3.8}
   - TypeId: lift.cablecar.100
     CabinSize: 100
     Base:
@@ -171,8 +171,8 @@ MonoBehaviour:
       Access: {x: 0, y: 0, z: -32}
       PlinthOutline: []
       Bounds:
-        m_Center: {x: 0, y: 8.032885, z: -6.95}
-        m_Extent: {x: 9, y: 8.332884, z: 14.95}
+        m_Center: {x: 0, y: 8.076543, z: -7.0499997}
+        m_Extent: {x: 8.766, y: 8.376542, z: 14.85}
     Top:
       Prefab: {fileID: 8779223453884912254, guid: 12d43051146bf2449845178acef97205, type: 3}
       TrackSaddles:
@@ -194,8 +194,8 @@ MonoBehaviour:
       - {x: 8, y: 0, z: -6}
       - {x: -8, y: 0, z: -6}
       Bounds:
-        m_Center: {x: 0, y: 7, z: 6}
-        m_Extent: {x: 8, y: 7, z: 12}
+        m_Center: {x: 0, y: 7.1000004, z: 6}
+        m_Extent: {x: 8, y: 7.1000004, z: 12}
     CabinDoorsClosed: {fileID: 3888029606951152689, guid: 66fda9b7a7308824e801839538a564aa, type: 3}
     CabinDoorsOpen: {fileID: 4439892698922648622, guid: ce6bd1e7facbb86489a63a5622683fe8, type: 3}
     Cabin:
@@ -310,7 +310,7 @@ MonoBehaviour:
     - {x: 0.275, y: 0, z: 3.5294}
     - {x: 0.825, y: 0, z: 3.5294}
     HangerPivot: {x: 0, y: 6, z: 0}
-    CabinSize2D: {x: 8.5199995, y: 4}
+    CabinSize2D: {x: 8.52, y: 4}
   - TypeId: lift.cablecar.150
     CabinSize: 150
     Base:
@@ -330,8 +330,8 @@ MonoBehaviour:
       Access: {x: 0, y: 0, z: -32}
       PlinthOutline: []
       Bounds:
-        m_Center: {x: 0, y: 8.032885, z: -6.95}
-        m_Extent: {x: 9, y: 8.332884, z: 14.95}
+        m_Center: {x: 0, y: 8.076543, z: -7.0499997}
+        m_Extent: {x: 8.766, y: 8.376542, z: 14.85}
     Top:
       Prefab: {fileID: 2402117045679347604, guid: 95883af10d6caf54a89bb37f8d10aeeb, type: 3}
       TrackSaddles:
@@ -353,8 +353,8 @@ MonoBehaviour:
       - {x: 8, y: 0, z: -6}
       - {x: -8, y: 0, z: -6}
       Bounds:
-        m_Center: {x: 0, y: 7, z: 6}
-        m_Extent: {x: 8, y: 7, z: 12}
+        m_Center: {x: 0, y: 7.1000004, z: 6}
+        m_Extent: {x: 8, y: 7.1000004, z: 12}
     CabinDoorsClosed: {fileID: 7314388654821312083, guid: 140409f27660d81489ccce93de207894, type: 3}
     CabinDoorsOpen: {fileID: 5090284808615373992, guid: 56116b3e666608b4c9e5c1572ed43ddb, type: 3}
     Cabin:
@@ -541,7 +541,7 @@ MonoBehaviour:
   _towerHaulRollers:
   - {x: -6, y: 1.2, z: 0}
   - {x: 6, y: 1.2, z: 0}
-  _palette: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  _palette: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   _cable: {fileID: 2100000, guid: 5a46d42f3ee3dc2449257ca12e18ad98, type: 2}
   _cover: {fileID: 2100000, guid: acbbb7351fb5cd8428e8478a7192d695, type: 2}
-  _roof: {fileID: 2100000, guid: 8f5ef5e0f9b4ea24d91dbffdb8a80cc8, type: 2}
+  _roof: {fileID: 2100000, guid: c2ff8d2e34217fa429ab49fcd24911fc, type: 2}

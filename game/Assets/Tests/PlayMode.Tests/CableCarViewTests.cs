@@ -16,13 +16,13 @@ namespace Mogul.Tests
 {
     /// <summary>
     /// The cable car view (game-play-cable-car task 6.1): the plinth meets steep ground with no gap, the ropes pass over
-    /// every saddle, a 3,500 m line with three towers stays within 45,000 triangles at full detail, and the cabins follow
+    /// every saddle, a 3,500 m line with three towers stays within 80,000 triangles at full detail, and the cabins follow
     /// the simulation with doors, swing and riders.
     /// </summary>
     public sealed class CableCarViewTests
     {
         public const string InfoPath = "Assets/Mogul/Content/Prefabs/Lifts/CableCar/CableCarModelInfo.asset";
-        public const int TriangleCap = 45000;
+        public const int TriangleCap = 80000;   // the 3,500 m line at full detail (game-art-detail-cable-cars 1.2)
 
         private static readonly float2 Base = new float2(1000f, 200f);
 

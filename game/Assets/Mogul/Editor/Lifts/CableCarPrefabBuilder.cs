@@ -78,6 +78,7 @@ namespace Mogul.Editor.Lifts
         {
             ModelImport.EnsurePaletteMaterial();
             ModelImport.EnsureRoofMaterials();
+            var palette = ModelImport.EnsurePaletteDetailMaterial();
             var cover = ModelImport.EnsureCoverMaterial();
             ReimportWithSharedMaterials();
             Directory.CreateDirectory(PrefabFolder);
@@ -127,10 +128,13 @@ namespace Mogul.Editor.Lifts
             info.TowerHead = Lods(null, "Tower_Head");
             info.TowerSaddles = Sorted(head, "Saddle_");
             info.TowerHaulRollers = Sorted(head, "Haul_");
-            info.Palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            // The detailed kit carries the Detail UV and the AO colour (game-art-detail-cable-cars 5.1): the merged
+            // towers, the generated plinth and the riders draw with the shared palette detail material, the station
+            // roofs import on the Moderate detail roof (the snow switch swaps the level).
+            info.Palette = palette;
             info.Cable = TowLiftPrefabBuilder.EnsureCableMaterial();
             info.Cover = cover;
-            info.Roof = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.RoofMaterialPath(ModelImport.RoofMaterials[0].Name));
+            info.Roof = AssetDatabase.LoadAssetAtPath<Material>(Buildings.BuildingContent.RoofDetailMaterialPath(Simulation.Snow.BuildingSnowLevel.Moderate));
             EditorUtility.SetDirty(info);
             AssetDatabase.SaveAssets();
             Debug.Log($"[CableCars] {kits.Count} kits in {InfoPath}");
@@ -157,6 +161,13 @@ namespace Mogul.Editor.Lifts
         {
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(LoadModel(kit, part));
             instance.name = Root(kit, part);
+            if (part is "BaseStation" or "TopStation")
+            {
+                // The buildings' snow switch (game-art-detail-cable-cars 2.4, 5.2): the roofs follow the detail roof
+                // level, the Heavy caps (roof lips, icicles, rolls, terrace snow) show only at Heavy.
+                TowLiftPrefabBuilder.AddSnowSwitch(instance);
+            }
+
             var prefab = PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath(kit, part));
             Object.DestroyImmediate(instance);
             return prefab;

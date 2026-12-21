@@ -379,8 +379,9 @@ def base_station(kind, lod=0):
     back = BASE_AHEAD - BASE_LENGTH           # footprint back (-22)
     z0 = 0.3                                  # top of the concrete base
     eave = 11.0
-    lsk.concrete_base(bm, (-X, back + 0.4, 0.0), (X, F, z0), plinth=0.1, plinth_h=0.2,
-                      steps=[("front", 0.0, 3.2)], lod=lod)
+    # The slab is sunk 0.3 m into the ground (uneven terrain, CableCarModelTests); the steps rise from the ground.
+    lsk.concrete_base(bm, (-X, back + 0.4, -0.3), (X, F, z0), plinth=0.1, plinth_h=0.45, lod=lod)
+    lsk.flight(bm, "front", (-X, back + 0.4, X, F), 0.0, 3.2, 0.0, z0, lod=lod)
     platforms(bm, spec, F - 0.3, B + 0.3, z0, X - 0.3, lod)
 
     # Hall: side walls with five window bays over a concrete plinth band, frame columns between the bays.
@@ -402,7 +403,7 @@ def base_station(kind, lod=0):
     dk.gbox(bm, (-X, B, z0), (-1.6, B + 0.3, eave), CLAD, step=None if lod else 1.5)
     dk.gbox(bm, (1.6, B, z0), (X, B + 0.3, eave), CLAD, step=None if lod else 1.5)
     dk.gbox(bm, (-1.6, B, PLATFORM_Z + 2.4), (1.6, B + 0.3, eave), CLAD, step=None if lod else 1.5)
-    gable_roof(bm, -X, X, B, F, eave, 15.0, 0.2, seed=11, lod=lod)
+    gable_roof(bm, -X, X, B, F, eave, 15.0, 0.12, seed=11, lod=lod)       # the Heavy lip stays inside x +-9
     name_board(bm, 0.0, F, eave + 0.3, +1, lod)
     pts.update(saddle_rails(bm, -6.5, 0.4, eave, lod))
     for s in (-1, 1):
@@ -420,7 +421,7 @@ def base_station(kind, lod=0):
     for x, y in ((-X + 0.2, d0 + 0.2), (X - 0.2, d0 + 0.2), (-X + 0.2, d1 - 0.2), (X - 0.2, d1 - 0.2)):
         lsk.frame_member(bm, (x, y, deck), (x, y, droof), 0.34, 0.34, FRAME, seams=0, lod=lod)
     dk.cbox(bm, (-X - 0.05, d0, droof - 0.6), (X + 0.05, d1, droof), CLAD, c=0.02, lod=lod)
-    gable_roof(bm, -X, X, d0, d1, droof, 15.0, 0.2, seed=12, lod=lod, gables=CLAD)
+    gable_roof(bm, -X, X, d0, d1, droof, 15.0, 0.12, seed=12, lod=lod, gables=CLAD)
     pts["Bullwheel"] = (0.0, BULLWHEEL_BASE_Y, HAUL_Z)
     if lod == 0:
         for p0, p1 in (((-X + 0.15, d1 - 0.4, deck), (-X + 0.15, d0 + 0.4, deck)), ((X - 0.15, d0 + 0.4, deck), (X - 0.15, d1 - 0.4, deck)),
@@ -472,7 +473,7 @@ def base_station(kind, lod=0):
                 rope(bm, [(xr, sheave_y - 1.0, SADDLE_Z - 1.0), (xr, sheave_y - 1.0, 4.7)], lod)
             # grating gallery and railing at the slot
             dk.cbox(bm, (xw0 - s * 0.0, s0 + 0.9, slot1), (xw1, s1 - 1.3, slot1 + 0.08), GRATING, c=0.0)
-        gable_roof(bm, lo_x, hi_x, s0, s1, top, 25.0, 0.2, seed=13 + s, lod=lod, gables=CONCRETE)
+        gable_roof(bm, lo_x, hi_x, s0, s1, top, 25.0, 0.12, seed=13 + s, lod=lod, gables=CONCRETE)
     station_ropes(bm, sheave_y, HAUL_TURN_BASE_Y, BULLWHEEL_BASE_Y, lod)
 
     # Entrance between the shafts: canopy on posts, maze barriers, the lift sign, a ramp up the passage.
@@ -571,7 +572,7 @@ def top_station(kind, lod=0):
         if f.normal.z > 0.9:
             dk.set_tag(bm, f, ROOF)
     dk.cbox(bm, (-X, B - 0.05, eave - 0.3), (X, F, eave + 0.05), FRAME, c=0.02, lod=lod)
-    sx0, sx1, sy0, sy1 = -X + 0.3, -X + 3.3, B + 0.3, B + 3.5
+    sx0, sx1, sy0, sy1 = -X + 0.6, -X + 3.6, B + 0.6, B + 3.8      # its Heavy lip stays inside x +-8
     dk.gbox(bm, (sx0, sy0, roof), (sx1, sy1, roof + 2.6), CLAD, step=None if lod else 1.0, skip=("-z", "+z"))
     n0 = len(bm.faces)
     dk.cbox(bm, (sx0 - 0.15, sy0 - 0.15, roof + 2.6), (sx1 + 0.15, sy1 + 0.15, roof + 2.8), ROOF_SLAB, c=0.02, lod=lod)

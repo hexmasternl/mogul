@@ -24,7 +24,7 @@ Prerequisites: `game-art-detail-foundation` (#152) and `game-art-detail-tow-lift
 
 ## 5. Unity
 
-- [ ] 5.1 Re-export the FBX files under `game/Assets/Mogul/Content/Models/Lifts/CableCar/` with the same names and rebuild the prefabs in `CableCarPrefabBuilder` on the detail materials with the snow cap child; verify the prefabs import with UV1 and the AO colour and `CableCarViewTests` pass.
+- [x] 5.1 Re-export the FBX files under `game/Assets/Mogul/Content/Models/Lifts/CableCar/` with the same names and rebuild the prefabs in `CableCarPrefabBuilder` on the detail materials with the snow cap child; verify the prefabs import with UV1 and the AO colour and `CableCarViewTests` pass.
 - [ ] 5.2 Keep UV1 and the vertex colour in the merged tower mesh and switch the snow cap by snow level in `CableCarView`; extend `CableCarViewTests` (materials list, channels kept, snow cap on Heavy only) and verify they pass.
 - [ ] 5.3 Give the generated plinth UV1 in metres, the stone detail kind and the foot weathering on the detail material; add a test that the texture scale is equal on a 4 m and a 20 m plinth and verify it passes.
 - [ ] 5.4 Verify the night requirement: a PlayMode test at 21:00 finds no lit part on stations, towers and cabins, and the thumbnails show nothing lit.
