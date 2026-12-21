@@ -5,19 +5,19 @@
 
 ## 2. Detachable script on the shared kit
 
-- [ ] 2.1 Move `detach_kit.py` onto `detail_kit` parts and the chair-lift tower and station builders, keeping every part name, the `SitPoint_n` empties and the `COVER` submesh of `build_detachable.py`
-- [ ] 2.2 Terminal shell: concrete base with plinth and steps, chamfered steel frame, `metal` cladding with panel seams, one curved lofted roof with fascia over the whole rail, cladding skirt that leaves the rail and conveyor tyres visible underneath; bullwheel housed but visible
-- [ ] 2.3 Base terminal: glazed operator cabin facing the loading zone with door and door light, machine room, loading zone with load line, maze barriers, ramp railings, lift sign with number plate, garage door in the back wall
-- [ ] 2.4 Top terminal: glazed operator cabin facing the unloading ramp, tensioning carriage, unloading ramp with railings, lift sign, garage door
-- [ ] 2.5 Towers: heavier version of the chair-lift mast, ladder, work platform and sheave trains (6–8 wheels per train) at the type's gauge; support and compression heads; the mast segment still covers 6–25 m with equal rung spacing
-- [ ] 2.6 Chairs for all three types and six poses: grip with running wheels, hanger, seat and backrest cushions per place, armrests, padded restraint bar with footrest; cover hood in a steel frame (edge tubes and two ribs) that moves with the hood
-- [ ] 2.7 Heavy snow cap objects per terminal: curved roof cap with drooping lip, cabin roof cap, snow rolls on railings and maze barriers, icicles under the cabin eaves; no banks; LOD1 cap as one loft
-- [ ] 2.8 LOD1 for every part (shells, mast plus crossarm, chairs as seat plus hanger with the cover shape; no bevels below 5 cm, no props)
-- [ ] 2.9 Window seed 0 on cabin glazing and the door light glass; finish and AO bake every part and LOD through the foundation's pipeline
+- [x] 2.1 Move `detach_kit.py` onto `detail_kit` parts and the chair-lift tower and station builders, keeping every part name, the `SitPoint_n` empties and the `COVER` submesh of `build_detachable.py`
+- [x] 2.2 Terminal shell: concrete base with plinth and steps, chamfered steel frame, `metal` cladding with panel seams, one curved lofted roof with fascia over the whole rail, cladding skirt that leaves the rail and conveyor tyres visible underneath; bullwheel housed but visible
+- [x] 2.3 Base terminal: glazed operator cabin facing the loading zone with door and door light, machine room, loading zone with load line, maze barriers, ramp railings, lift sign with number plate, garage door in the back wall
+- [x] 2.4 Top terminal: glazed operator cabin facing the unloading ramp, tensioning carriage, unloading ramp with railings, lift sign, garage door
+- [x] 2.5 Towers: heavier version of the chair-lift mast, ladder, work platform and sheave trains (6–8 wheels per train) at the type's gauge; support and compression heads; the mast segment still covers 6–25 m with equal rung spacing
+- [x] 2.6 Chairs for all three types and six poses: grip with running wheels, hanger, seat and backrest cushions per place, armrests, padded restraint bar with footrest; cover hood in a steel frame (edge tubes and two ribs) that moves with the hood
+- [x] 2.7 Heavy snow cap objects per terminal: curved roof cap with drooping lip, cabin roof cap, snow rolls on railings and maze barriers, icicles under the cabin eaves; no banks; LOD1 cap as one loft
+- [x] 2.8 LOD1 for every part (shells, mast plus crossarm, chairs as seat plus hanger with the cover shape; no bevels below 5 cm, no props)
+- [x] 2.9 Window seed 0 on cabin glazing and the door light glass; finish and AO bake every part and LOD through the foundation's pipeline
 
 ## 3. Budgets, review and export
 
-- [ ] 3.1 Update the script's caps to terminal 18,000, tower 1,800, chairs 600 / 700 / 800 open and 800 / 900 / 1,000 covered, LOD1 30 %; trim in the design's order until the report is OK for every type
+- [x] 3.1 Update the script's caps to terminal 18,000, tower 1,800, chairs 600 / 700 / 800 open and 800 / 900 / 1,000 covered, LOD1 30 %; trim in the design's order until the report is OK for every type
 - [ ] 3.2 Darken `MogulCoverGlass` to a smoked tint (Blender stand-in and Unity material) and check riders stay visible through a closed cover
 - [ ] 3.3 Render the review set per type (close old and new, bare and Heavy, front and back, towers at 6 and 25 m, every chair pose, game camera 40 / 150 / 350 m with true-pixel crop, night at 21:00, 512 thumbnail) and check every detachable-lift-models must-have
 - [ ] 3.4 Export all detachable FBX files over the existing ones and confirm both UV sets, the `AO` colour and the cover submesh survive the import
