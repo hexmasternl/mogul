@@ -104,7 +104,8 @@ namespace Mogul.Tests
         public IEnumerator NewGame_WhenNewResortIsSaved_GetsTheNextSlug()
         {
             yield return NewGameWith(new OneSaveCatalog { Slugs = new[] { "new-resort" } });
-            Assert.AreEqual(new ResortIdentity("New Resort", "new-resort-2"), GameUi.Game.Resort);
+            // The New game screen suggests a name whose slug is free, so it can be started (game-play-new-game-setup).
+            Assert.AreEqual(new ResortIdentity("New Resort 2", "new-resort-2"), GameUi.Game.Resort);
         }
 
         // ---------- 3.2 Pill placement and size ----------
