@@ -12,8 +12,10 @@ using Object = UnityEngine.Object;
 namespace Mogul.Editor.Lifts
 {
     /// <summary>
-    /// Mogul ▸ Build detachable lift prefabs (detachable task 4.7): makes sure MogulCoverGlass exists and the kit is
-    /// imported with it, saves a prefab per terminal and bullwheel in Content/Prefabs/Lifts/Detachable, and fills the
+    /// Mogul ▸ Build detachable lift prefabs (detachable task 4.7, game-art-detail-detachable-lifts 4.1): makes sure
+    /// MogulCoverGlass exists and the kit is
+    /// imported with it, saves a prefab per terminal (with the buildings' snow switch) and bullwheel in
+    /// Content/Prefabs/Lifts/Detachable, and fills the
     /// DetachableLiftModelInfo with the tower and chair meshes, the cover submesh and the sitting points.
     /// </summary>
     public static class DetachableLiftPrefabBuilder
@@ -89,6 +91,13 @@ namespace Mogul.Editor.Lifts
 
                     var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
                     instance.name = Root(kit, part);
+                    if (part is "BaseTerminal" or "TopTerminal")
+                    {
+                        // The buildings' snow switch (game-art-detail-detachable-lifts 4.1, 4.2): the curved roof and
+                        // the machine-room roof follow the detail roof level, the Heavy caps show only at Heavy.
+                        TowLiftPrefabBuilder.AddSnowSwitch(instance);
+                    }
+
                     prefabs[part] = PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath(kit, part));
                     Object.DestroyImmediate(instance);
                 }
@@ -120,7 +129,9 @@ namespace Mogul.Editor.Lifts
                 .Select(l => ChairLiftPrefabBuilder.LoadMesh(null, "Tower_Foundation", l)).ToArray();
             info.TowerMastSegment = Lods(null, "Tower_MastSegment_L");
             info.GripToSeat = DetachableLiftCatalogue.GripToSeat;
-            info.Palette = AssetDatabase.LoadAssetAtPath<Material>(ModelImport.PaletteMaterialPath);
+            // The detailed models carry the Detail UV and the AO colour (game-art-detail-detachable-lifts 4.1): the
+            // merged towers and the instanced chairs draw with the shared palette detail material.
+            info.Palette = ModelImport.EnsurePaletteDetailMaterial();
             info.Cable = TowLiftPrefabBuilder.EnsureCableMaterial();
             info.Cover = cover;
             EditorUtility.SetDirty(info);

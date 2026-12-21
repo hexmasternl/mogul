@@ -42,7 +42,7 @@ MonoBehaviour:
     - {x: -0.29375, y: -2.9, z: 0.02}
     - {x: 0.29375, y: -2.9, z: 0.02}
     - {x: 0.88125, y: -2.9, z: 0.02}
-    SeatWidth: 2.31
+    SeatWidth: 2.2740002
   - TypeId: lift.detachable.six
     BaseTerminal: {fileID: 212050368752103853, guid: b90c0fd29c0e1574a8a78b6d59526ed2, type: 3}
     TopTerminal: {fileID: 1779220009882194207, guid: 34310502e399bfa4d8330040b8682167, type: 3}
@@ -74,7 +74,7 @@ MonoBehaviour:
     - {x: 0.2875, y: -2.9, z: 0.02}
     - {x: 0.8625, y: -2.9, z: 0.02}
     - {x: 1.4375, y: -2.9, z: 0.02}
-    SeatWidth: 3.41
+    SeatWidth: 3.374
   - TypeId: lift.detachable.eight
     BaseTerminal: {fileID: 3035521236753066977, guid: 55846b30491f36a41bf9d3fc7194cadc, type: 3}
     TopTerminal: {fileID: 5900684212335276505, guid: dffc988bc0f7c9141b50593a0509d793, type: 3}
@@ -108,7 +108,7 @@ MonoBehaviour:
     - {x: 0.8625, y: -2.9, z: 0.02}
     - {x: 1.4375, y: -2.9, z: 0.02}
     - {x: 2.0125, y: -2.9, z: 0.02}
-    SeatWidth: 4.56
+    SeatWidth: 4.524
   _towerFoundation:
   - {fileID: -5792981928346591301, guid: 7baffc35eb884924f96c72dc1bf3d089, type: 3}
   - {fileID: -737798195789550038, guid: 7baffc35eb884924f96c72dc1bf3d089, type: 3}
@@ -116,6 +116,6 @@ MonoBehaviour:
   - {fileID: 7612271645746401288, guid: e8bcb2bce2941e143a8e4f34465cc76c, type: 3}
   - {fileID: -1026048035274992442, guid: e8bcb2bce2941e143a8e4f34465cc76c, type: 3}
   _gripToSeat: 2.9
-  _palette: {fileID: 2100000, guid: 68946bd547931584a91cba136dccc821, type: 2}
+  _palette: {fileID: 2100000, guid: 3d8e5587a51b25444b3749450e6a8ee1, type: 2}
   _cable: {fileID: 2100000, guid: 5a46d42f3ee3dc2449257ca12e18ad98, type: 2}
   _cover: {fileID: 2100000, guid: acbbb7351fb5cd8428e8478a7192d695, type: 2}

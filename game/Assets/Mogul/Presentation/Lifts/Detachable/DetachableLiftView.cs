@@ -119,10 +119,43 @@ namespace Mogul.Presentation.Lifts.Detachable
             var terminal = Instantiate(prefab, transform);
             terminal.name = name;
             terminal.transform.SetLocalPositionAndRotation(new Vector3(at.x, altitude, at.y), yaw);
+            NumberSign(terminal, Lift.Id);
             wheel = Instantiate(_kit.Bullwheel, terminal.transform).transform;
             wheel.name = "Bullwheel";
             wheel.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             return terminal;
+        }
+
+        /// <summary>The sign meshes copied for this lift (destroyed with the view).</summary>
+        private readonly List<Mesh> _signMeshes = new List<Mesh>();
+
+        /// <summary>The number the terminals' lift signs show: the lift's id, its place in the resort's build order.</summary>
+        public int SignNumber { get; private set; }
+
+        /// <summary>
+        /// Points the terminal's sign digits (the <c>_Sign_</c> child, game-art-detail-detachable-lifts 2.3) at the
+        /// lift's number, as the chair and tow lifts do: the sign mesh is copied once and its two digit quads re-pointed
+        /// in UV0; the shared material stays.
+        /// </summary>
+        private void NumberSign(GameObject terminal, int number)
+        {
+            foreach (var filter in terminal.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (filter.sharedMesh == null || !filter.name.Contains("_Sign_"))
+                {
+                    continue;
+                }
+
+                var mesh = Instantiate(filter.sharedMesh);
+                mesh.name = filter.sharedMesh.name + $" #{number}";
+                var uv = new List<Vector2>(mesh.vertexCount);
+                mesh.GetUVs(0, uv);
+                LiftSignGlyphs.PointAt(uv, 0, uv.Count, number);
+                mesh.SetUVs(0, uv);
+                filter.sharedMesh = mesh;
+                _signMeshes.Add(mesh);
+                SignNumber = number;
+            }
         }
 
         /// <summary>Map position and ground altitude of tower <paramref name="i"/>.</summary>
@@ -268,6 +301,14 @@ namespace Mogul.Presentation.Lifts.Detachable
             if (_cableMesh != null)
             {
                 Destroy(_cableMesh);
+            }
+
+            foreach (var mesh in _signMeshes)
+            {
+                if (mesh != null)
+                {
+                    Destroy(mesh);
+                }
             }
 
             Chairs?.Dispose();
