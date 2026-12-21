@@ -25,6 +25,21 @@ namespace Mogul.Simulation.Session
         private void UseSetup(GameSetup setup)
         {
             Setup = setup ?? GameSetup.CareerNormal;
+            var difficulty = Setup.Difficulty;
+            Prices = Balance.Prices.WithConstructionFactor(difficulty.ConstructionPrices); // the same list on Normal
+        }
+
+        /// <summary>
+        /// A new game's starting balance (game-difficulty "Starting money"): the balance file's starting balance times the
+        /// starting money value, rounded to the money rounding step; exactly the file's balance on Normal.
+        /// </summary>
+        public static long StartingBalanceTaler(Mogul.Simulation.Economy.BalanceParameters balance, GameSetup setup)
+        {
+            var start = balance.Start.BalanceTaler;
+            var factor = setup?.Difficulty.StartingMoney ?? 1.0;
+            return factor == 1.0
+                ? start
+                : balance.Rounding.Round((long)System.Math.Round(start * factor, System.MidpointRounding.AwayFromZero));
         }
     }
 }

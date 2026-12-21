@@ -62,7 +62,7 @@ namespace Mogul.Simulation.Economy
                 parts.Add(new QuotePart(QuotePartKind.TerrainWork, work));
             }
 
-            return Prices.Rounding.RoundQuote(parts.ToArray(), trees, 0);
+            return Prices.QuoteBuild(parts.ToArray(), trees, 0);
         }
 
         /// <summary>
@@ -106,7 +106,7 @@ namespace Mogul.Simulation.Economy
 
         /// <summary>Any priced building design and the trees removed under it.</summary>
         public Quote QuoteBuilding(string designId, int trees) =>
-            Prices.Rounding.RoundQuote(new[]
+            Prices.QuoteBuild(new[]
             {
                 new QuotePart(QuotePartKind.Building, Prices.Building(designId).BuildTaler),
                 new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),
@@ -118,7 +118,7 @@ namespace Mogul.Simulation.Economy
         /// (rounded to whole Taler) and the trees removed under it, then the price rounding rule.
         /// </summary>
         public Quote QuoteHotel(in Mogul.Simulation.Accommodation.Hotels.HotelLayout layout, int trees) =>
-            Prices.Rounding.RoundQuote(new[]
+            Prices.QuoteBuild(new[]
             {
                 new QuotePart(QuotePartKind.Building,
                     (long)Math.Round(Prices.Building(layout.DesignId).BuildTaler * Mogul.Simulation.Accommodation.Hotels.HotelPricing.Factor(layout),
@@ -139,7 +139,7 @@ namespace Mogul.Simulation.Economy
 
             var cubicMetres = (long)Math.Ceiling(Math.Max(0.0, plan.Volume) - 1e-6);
             var squareMetres = (long)Math.Ceiling(ReshapedArea(plan.Side, plan.Band) - 1e-6);
-            return Prices.Rounding.RoundQuote(new[]
+            return Prices.QuoteBuild(new[]
             {
                 new QuotePart(QuotePartKind.Earthworks, cubicMetres * Prices.PerCubicMetreTaler + squareMetres * Prices.PerSquareMetreTaler),
                 new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler + rocks * Prices.PerRockTaler),
@@ -166,7 +166,7 @@ namespace Mogul.Simulation.Economy
                 parts.Add(new QuotePart(QuotePartKind.Earthworks, cubic * Prices.PerCubicMetreTaler + square * Prices.PerSquareMetreTaler));
             }
 
-            return Prices.Rounding.RoundQuote(parts, trees, rocks);
+            return Prices.QuoteBuild(parts, trees, rocks);
         }
 
         /// <summary>The square of <paramref name="side"/> plus every point within <paramref name="band"/> of it (m²).</summary>

@@ -63,7 +63,7 @@ namespace Mogul.UI.Build.Apartment
         /// <param name="prices">Build prices for the cards; the default price list when null.</param>
         public ApartmentDesignPicker(VisualTreeAsset asset, IReadOnlyList<AccommodationDesign> designs, BuildCardPrices prices = null)
         {
-            prices ??= new BuildCardPrices(DefaultPrices.List);
+            prices ??= BuildCardPrices.ForCurrentGame();
             Root = asset.Instantiate();
             Root.name = "apartment-picker-root";
             Root.pickingMode = PickingMode.Ignore;

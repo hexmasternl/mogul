@@ -119,7 +119,7 @@ namespace Mogul.Simulation.Session
             var type = ParkingLotTypes.OrSmall(typeId);
             var spaces = ParkingLotDesign.SpacesOf(type.ClampSize(sizeM ?? type.DefaultSizeM));
             var trees = placement.Trees?.Length ?? 0;
-            return Prices.Rounding.RoundQuote(new[]
+            return Prices.QuoteBuild(new[]
             {
                 new QuotePart(QuotePartKind.Building, Prices.Parking.Type(type.Id).BuildTaler(spaces)),
                 new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),

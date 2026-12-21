@@ -238,7 +238,7 @@ namespace Mogul.Simulation.Session
 
         /// <summary>The price of a road of <paramref name="lengthM"/> metres (whole metres at the price per metre).</summary>
         public Quote QuoteRoad(float lengthM) =>
-            Prices.Rounding.RoundQuote(new[] { new QuotePart(QuotePartKind.Building, PriceList.WholeMetres(lengthM) * Prices.Infrastructure.RoadPerMetreTaler) }, 0, 0);
+            Prices.QuoteBuild(new[] { new QuotePart(QuotePartKind.Building, PriceList.WholeMetres(lengthM) * Prices.Infrastructure.RoadPerMetreTaler) }, 0, 0);
 
         internal Affordability ChargeRoad(Quote fresh, Quote shown) => ChargeBuild(fresh, shown, InfrastructureItems.Road);
 

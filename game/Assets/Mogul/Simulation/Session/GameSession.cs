@@ -31,11 +31,10 @@ namespace Mogul.Simulation.Session
             MapProfile profile = null, Mogul.Simulation.Setup.GameSetup setup = null)
         {
             Profile = profile ?? MapProfile.Base;
-            UseSetup(setup);
             Weather = new Mogul.Simulation.Weather.WeatherService(Mogul.Simulation.Weather.WeatherService.LegacySeed, Profile.Climate);
             Balance = balance ?? Mogul.Simulation.Economy.BalanceCatalogue.Shipped;
-            Prices = Balance.Prices;
-            Ledger = new Mogul.Simulation.Economy.Ledger(Balance.Start.BalanceTaler);
+            UseSetup(setup); // the price list with the construction factor (game-play-new-game-setup design §2)
+            Ledger = new Mogul.Simulation.Economy.Ledger(StartingBalanceTaler(Balance, Setup));
             TowTerrain = towTerrain ?? throw new ArgumentNullException(nameof(towTerrain));
             _removedTrees = removedTrees ?? throw new ArgumentNullException(nameof(removedTrees));
             _removedRocks = removedRocks ?? new HashSet<int>();

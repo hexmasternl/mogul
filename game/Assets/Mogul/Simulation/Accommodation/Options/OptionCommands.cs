@@ -74,7 +74,7 @@ namespace Mogul.Simulation.Accommodation.Options
                 return new OptionChangeResult(OptionChangeKind.Unchanged);
             }
 
-            var quote = QuoteOf(Option);
+            var quote = QuoteOf(Option, session.Prices); // × the game's construction prices (game-play-new-game-setup)
             var paid = session.Ledger.Charge(quote, Mogul.Simulation.Economy.Finance.FinanceCategory.Construction, Building);
             if (!paid.IsOk)
             {
@@ -86,9 +86,13 @@ namespace Mogul.Simulation.Accommodation.Options
             return new OptionChangeResult(OptionChangeKind.Enabled, quote.TotalTaler, paid);
         }
 
-        /// <summary>The price of <paramref name="option"/> as a quote, rounded (price-rounding), for the confirm dialog's affordability check.</summary>
-        public static Quote QuoteOf(AccommodationOption option) =>
-            Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Rounding.RoundQuote(
+        /// <summary>
+        /// The price of <paramref name="option"/> as a quote, multiplied by the game's construction prices and rounded
+        /// (price-rounding, game-difficulty "Construction prices"), for the confirm dialog and the booking. Without a price
+        /// list: the shipped one, unmultiplied.
+        /// </summary>
+        public static Quote QuoteOf(AccommodationOption option, Mogul.Simulation.Economy.PriceList prices = null) =>
+            (prices ?? Mogul.Simulation.Economy.BalanceCatalogue.Shipped.Prices).QuoteBuild(
                 new[] { new QuotePart(QuotePartKind.Option, AccommodationOptionTable.Get(option).PriceTaler) }, 0, 0);
     }
 

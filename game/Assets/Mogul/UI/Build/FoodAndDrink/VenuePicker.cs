@@ -44,7 +44,7 @@ namespace Mogul.UI.Build.FoodAndDrink
         /// <param name="lockingProject">The name of the research project a design id needs, or null when it is unlocked; all unlocked when null.</param>
         public VenuePicker(VisualTreeAsset asset, BuildCardPrices prices = null, Func<string, string> lockingProject = null)
         {
-            _prices = prices ?? new BuildCardPrices(DefaultPrices.List);
+            _prices = prices ?? BuildCardPrices.ForCurrentGame();
             _lockingProject = lockingProject;
             Root = asset.Instantiate();
             Root.name = "venue-picker-root";

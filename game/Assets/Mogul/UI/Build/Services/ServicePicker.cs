@@ -269,7 +269,7 @@ namespace Mogul.UI.Build.Services
                 .WithPrice((prices ?? DefaultCardPrices).TryBuilding(design.Id));
 
         /// <summary>Card prices from the game's default price list.</summary>
-        public static BuildCardPrices DefaultCardPrices => _defaultPrices ??= new BuildCardPrices(DefaultPrices.List);
+        public static BuildCardPrices DefaultCardPrices => _defaultPrices ??= BuildCardPrices.ForCurrentGame();
 
         private static BuildCardPrices _defaultPrices;
 

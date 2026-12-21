@@ -77,10 +77,11 @@ namespace Mogul.Simulation.Session
             }
 
             var trees = quote.Trees?.Length ?? 0;
+            // The move part derives from the build value, which already carries the construction factor; the clearing does not.
             quote.Price = Prices.Rounding.RoundQuote(new[]
             {
                 new QuotePart(QuotePartKind.Move, ResaleValue.MovePrice(BuildValueOf(structure))),
-                new QuotePart(QuotePartKind.Clearing, trees * Prices.PerTreeTaler),
+                new QuotePart(QuotePartKind.Clearing, Prices.Construction(trees * Prices.PerTreeTaler)),
             }, trees, 0);
             return quote;
         }

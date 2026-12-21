@@ -33,27 +33,39 @@ namespace Mogul.Simulation.Economy
     /// </summary>
     public sealed class BuildCardPrices
     {
-        private readonly CostCalculator _costs;
+        private readonly CostCalculator _fixed;
 
-        public BuildCardPrices(PriceList prices) => _costs = new CostCalculator(prices ?? throw new ArgumentNullException(nameof(prices)));
+        public BuildCardPrices(PriceList prices) => _fixed = new CostCalculator(prices ?? throw new ArgumentNullException(nameof(prices)));
 
-        public PriceList Prices => _costs.Prices;
+        private BuildCardPrices()
+        {
+        }
+
+        /// <summary>
+        /// Card prices from the running game's price list (with its construction prices value, game-play-new-game-setup
+        /// design §2), read at every call; the shipped list when no game runs. The default of the build pickers.
+        /// </summary>
+        public static BuildCardPrices ForCurrentGame() => new BuildCardPrices();
+
+        private CostCalculator Costs => _fixed ?? new CostCalculator(Mogul.Simulation.Session.CurrentGame.Session?.Prices ?? DefaultPrices.List);
+
+        public PriceList Prices => Costs.Prices;
 
         /// <summary>A building's build cost, rounded, without trees (cleared trees are added during placement).</summary>
-        public CardPrice Building(string designId) => new CardPrice(_costs.Prices.Rounding.Round(_costs.Prices.Building(designId).BuildTaler), false);
+        public CardPrice Building(string designId) => new CardPrice(Costs.Prices.Rounding.Round(Costs.Prices.Construction(Costs.Prices.Building(designId).BuildTaler)), false);
 
         /// <summary>A building's build cost, or null when the price list has no entry for <paramref name="designId"/>.</summary>
         public CardPrice? TryBuilding(string designId) =>
-            _costs.Prices.TryGetBuilding(designId, out var price) ? new CardPrice(_costs.Prices.Rounding.Round(price.BuildTaler), false) : (CardPrice?)null;
+            Costs.Prices.TryGetBuilding(designId, out var price) ? new CardPrice(Costs.Prices.Rounding.Round(Costs.Prices.Construction(price.BuildTaler)), false) : (CardPrice?)null;
 
         /// <summary>A parking lot type's build price at its default size (<paramref name="spaces"/> spaces), rounded, without trees.</summary>
-        public CardPrice ParkingLot(string typeId, int spaces) => new CardPrice(_costs.Prices.Rounding.Round(_costs.Prices.Parking.Type(typeId).BuildTaler(spaces)), false);
+        public CardPrice ParkingLot(string typeId, int spaces) => new CardPrice(Costs.Prices.Rounding.Round(Costs.Prices.Construction(Costs.Prices.Parking.Type(typeId).BuildTaler(spaces))), false);
 
         /// <summary>
         /// A lift's minimum price: the shortest valid line, <paramref name="stations"/> stations plus
         /// <paramref name="minLengthM"/> at the type's price per metre, with no trees.
         /// </summary>
         public CardPrice Lift(string typeId, float minLengthM, int stations = 2) =>
-            new CardPrice(_costs.QuoteLine(typeId, minLengthM, 0, stations).TotalTaler, true);
+            new CardPrice(Costs.QuoteLine(typeId, minLengthM, 0, stations).TotalTaler, true);
     }
 }

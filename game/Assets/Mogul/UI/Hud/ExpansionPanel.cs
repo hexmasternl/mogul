@@ -408,9 +408,9 @@ namespace Mogul.UI.Hud
             AreaLabel.text = area.Name;
             var heights = HeightsOf(session, area);
             FactsLabel.text = FactsText(area.Area, heights?.Min, heights?.Max);
-            PriceLabel.text = HudFormat.Taler(offer.PriceTaler);
+            PriceLabel.text = HudFormat.Taler(session.LandPriceTaler(offer)); // × the game's construction prices
             BalanceLabel.text = "Balance " + HudFormat.Taler(session.BalanceTaler);
-            ConfirmText.text = ConfirmPrompt(area.Name, offer.PriceTaler);
+            ConfirmText.text = ConfirmPrompt(area.Name, session.LandPriceTaler(offer));
 
             var progress = unlocks.Progress();
             if (_rows.Count != progress.Count)
@@ -452,7 +452,7 @@ namespace Mogul.UI.Hud
             UpdateContext(session);
 
             var reason = !allMet ? StillNeededText(progress)
-                : session.BalanceTaler < offer.PriceTaler ? MissingText(offer.PriceTaler - Math.Max(0L, session.BalanceTaler))
+                : session.BalanceTaler < session.LandPriceTaler(offer) ? MissingText(session.LandPriceTaler(offer) - Math.Max(0L, session.BalanceTaler))
                 : null;
             BuyButton.SetEnabled(reason == null);
             ConfirmButton.SetEnabled(reason == null);
