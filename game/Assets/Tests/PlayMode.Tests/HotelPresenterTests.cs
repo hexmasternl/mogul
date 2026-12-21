@@ -27,6 +27,13 @@ namespace Mogul.Tests
 
         private static HotelPresenter Presenter => Object.FindAnyObjectByType<HotelPresenter>();
 
+        /// <summary>Leaves the Game scene, so its sun and lights don't carry into the next test class.</summary>
+        [UnityTearDown]
+        public IEnumerator LeaveTheGame()
+        {
+            yield return LeaveToEmptyScene();
+        }
+
         private IEnumerator NewGameWithTheSaveFolder()
         {
             Boot(catalog: new FileSaveCatalog());
