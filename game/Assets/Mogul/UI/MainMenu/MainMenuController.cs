@@ -178,6 +178,7 @@ namespace Mogul.UI.MainMenu
             _leaving = true;
             SaveHub.PendingLoad = null;
             MapChoice.Pending = setup?.MapId;
+            Mogul.Simulation.Setup.GameSetupChoice.Pending = setup?.Game; // null: Career, Normal
             _app.Navigator.LoadGame();
         }
 
@@ -195,6 +196,7 @@ namespace Mogul.UI.MainMenu
 
             _leaving = true;
             MapChoice.Pending = null; // the save's header names its map
+            Mogul.Simulation.Setup.GameSetupChoice.Pending = null; // and the save holds its setup
             SaveHub.PendingLoad = latest.Path;
             _app.Navigator.LoadGame();
         }

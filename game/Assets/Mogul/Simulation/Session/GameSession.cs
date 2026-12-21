@@ -28,9 +28,10 @@ namespace Mogul.Simulation.Session
         /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
         public GameSession(ITowTerrain towTerrain, ISet<int> removedTrees, HeightField field = null, TreeGridIndex trees = null,
             MapCover cover = null, ISet<int> removedRocks = null, Mogul.Simulation.Economy.BalanceParameters balance = null,
-            MapProfile profile = null)
+            MapProfile profile = null, Mogul.Simulation.Setup.GameSetup setup = null)
         {
             Profile = profile ?? MapProfile.Base;
+            Setup = setup ?? Mogul.Simulation.Setup.GameSetup.CareerNormal;
             Weather = new Mogul.Simulation.Weather.WeatherService(Mogul.Simulation.Weather.WeatherService.LegacySeed, Profile.Climate);
             Balance = balance ?? Mogul.Simulation.Economy.BalanceCatalogue.Shipped;
             Prices = Balance.Prices;
@@ -68,13 +69,14 @@ namespace Mogul.Simulation.Session
         /// <summary>A session on a base map's height field and cover.</summary>
         /// <param name="balance">The economic values of this game; the shipped balance file when null.</param>
         /// <param name="profile">The altitude profile of the map; the base map's when null.</param>
+        /// <param name="setup">The game's mode and difficulty; Career, Normal when null.</param>
         public static GameSession FromMap(HeightField field, MapCover cover, Mogul.Simulation.Economy.BalanceParameters balance = null,
-            MapProfile profile = null)
+            MapProfile profile = null, Mogul.Simulation.Setup.GameSetup setup = null)
         {
             var removed = new HashSet<int>();
             var removedRocks = new HashSet<int>();
             return new GameSession(new MapTowTerrain(field, cover, removed, removedRocks), removed, field, TreeGridIndex.FromCover(cover),
-                cover, removedRocks, balance, profile);
+                cover, removedRocks, balance, profile, setup);
         }
 
         private readonly ISet<int> _removedRocks;

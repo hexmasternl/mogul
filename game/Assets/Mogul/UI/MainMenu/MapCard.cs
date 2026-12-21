@@ -90,10 +90,17 @@ namespace Mogul.UI.MainMenu
     /// <summary>What Start begins a new game with. game-play-new-game-setup (#81) adds mode, name, difficulty and scenario.</summary>
     public sealed class NewGameSetup
     {
-        public NewGameSetup(string mapId) => MapId = mapId;
+        public NewGameSetup(string mapId, Mogul.Simulation.Setup.GameSetup game = null)
+        {
+            MapId = mapId;
+            Game = game;
+        }
 
         /// <summary>The chosen map's catalogue id; null for the default map.</summary>
         public string MapId { get; }
+
+        /// <summary>The chosen mode and difficulty (game-play-new-game-setup design §1); null for Career, Normal.</summary>
+        public Mogul.Simulation.Setup.GameSetup Game { get; }
     }
 
     /// <summary>A source with fixed cards (tests, and a menu without a catalogue).</summary>

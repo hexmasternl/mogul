@@ -53,6 +53,7 @@ namespace Mogul.Presentation.Session
             Current = null;
             CurrentGame.Reset();
             Mogul.Simulation.Progression.ExpansionLinks.Reset();
+            Mogul.Simulation.Setup.GameSetupChoice.Reset();
         }
 
         private void Awake()
@@ -89,7 +90,9 @@ namespace Mogul.Presentation.Session
                 return null;
             }
 
-            Session = GameSession.FromMap(_loader.Heights, _loader.Map.BuildCover(), profile: _loader.Profile);
+            // The New game screen's mode and difficulty (game-play-new-game-setup design §1); a load replaces it with the save's.
+            Session = GameSession.FromMap(_loader.Heights, _loader.Map.BuildCover(), profile: _loader.Profile,
+                setup: Mogul.Simulation.Setup.GameSetupChoice.Take());
             if (_resortValueSettings != null)
             {
                 Session.ResortValueTuning = _resortValueSettings.ToTuning();
