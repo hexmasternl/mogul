@@ -16,7 +16,7 @@ MonoBehaviour:
   - Id: base
     Name: Mogul Valley
     Description: The classic range. A broad valley, forest up to the treeline and a summit above open bowls and rock walls.
-    Preview: {fileID: 0}
+    Preview: {fileID: 2800000, guid: c4e71b199f1ff1048bcd77f4e3f05f74, type: 3}
     Difficulty: 1
     Map: {fileID: 11400000, guid: 6efa3450451d68b4fb84af425416b196, type: 2}
     Settings: {fileID: 11400000, guid: e88e87b5198cbd247ae1ce9cec6d0720, type: 2}

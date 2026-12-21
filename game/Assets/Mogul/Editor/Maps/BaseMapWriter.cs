@@ -18,7 +18,11 @@ namespace Mogul.Editor.Maps
     /// </summary>
     public static class BaseMapWriter
     {
-        public const string Folder = "Assets/Mogul/Content/Maps/Base/";
+        /// <summary>The folder every map's own folder sits in (game-play-map-selection design §3).</summary>
+        public const string MapsFolder = "Assets/Mogul/Content/Maps/";
+
+        /// <summary>The base map's folder; the constants below are its files. Other maps have the same files in their own folder.</summary>
+        public const string Folder = MapsFolder + "Base/";
         public const string SettingsPath = Folder + "BaseMapSettings.asset";
         public const string DefinitionPath = Folder + "BaseMap.asset";
         public const string HeightsPath = Folder + "BaseHeights.bytes";
@@ -40,7 +44,28 @@ namespace Mogul.Editor.Maps
             ("Outcrop_A", PrototypeKind.Outcrop), ("Outcrop_B", PrototypeKind.Outcrop),
         };
 
-        public static string TilePath(int tx, int tz) => $"{Folder}Tile_{tx}_{tz}.asset";
+        public static string TilePath(int tx, int tz) => TilePath(Folder, tx, tz);
+
+        public static string TilePath(string folder, int tx, int tz) => $"{folder}Tile_{tx}_{tz}.asset";
+
+        public static string DefinitionPathIn(string folder) => folder + "BaseMap.asset";
+
+        public static string HeightsPathIn(string folder) => folder + "BaseHeights.bytes";
+
+        public static string SmallCoverPathIn(string folder) => folder + "SmallCover.bytes";
+
+        public static string SnowMaskPathIn(string folder) => folder + "SnowMask.png";
+
+        public static string BackdropPathIn(string folder) => folder + "Backdrop.asset";
+
+        public static string PreviewPathIn(string folder) => folder + "Preview.png";
+
+        /// <summary>The map folder an asset lives in ("Assets/…/Maps/LowRange/"); the base map's folder for an asset not on disk.</summary>
+        public static string FolderOf(UnityEngine.Object asset)
+        {
+            var path = asset != null ? AssetDatabase.GetAssetPath(asset) : null;
+            return string.IsNullOrEmpty(path) ? Folder : Path.GetDirectoryName(path).Replace('\\', '/') + "/";
+        }
 
         public static BaseMapSettingsAsset LoadOrCreateSettings()
         {
@@ -56,8 +81,13 @@ namespace Mogul.Editor.Maps
             return asset;
         }
 
+        /// <summary>
+        /// Writes the map into the folder of its settings asset (<c>Content/Maps/&lt;Folder&gt;/</c>), so every catalogue
+        /// map keeps its files next to its settings (game-play-map-selection 2.4).
+        /// </summary>
         public static BaseMapDefinition Write(GeneratedMap map, AuditReport report, BaseMapSettingsAsset settings)
         {
+            var folder = FolderOf(settings);
             var field = map.Heights;
             var cells = field.SizeX - 1;
             if (field.SizeX != field.SizeZ || cells % BaseMapDefinition.TilesPerSide != 0 || !math.ispow2(cells / BaseMapDefinition.TilesPerSide))
@@ -65,7 +95,7 @@ namespace Mogul.Editor.Maps
                 throw new ArgumentException($"A {field.SizeX}² grid cannot be split into {BaseMapDefinition.TilesPerSide}² power-of-two tiles.");
             }
 
-            Directory.CreateDirectory(Folder);
+            Directory.CreateDirectory(folder);
             try
             {
                 EditorUtility.DisplayProgressBar("Writing base map", "Shared assets", 0f);
@@ -75,33 +105,33 @@ namespace Mogul.Editor.Maps
                 var prototypes = LoadPrototypes();
 
                 EditorUtility.DisplayProgressBar("Writing base map", "Heights", 0.1f);
-                File.WriteAllBytes(HeightsPath, field.ToBytes(ProfileOf(map)));
-                AssetDatabase.ImportAsset(HeightsPath, ImportAssetOptions.ForceUpdate);
+                File.WriteAllBytes(HeightsPathIn(folder), field.ToBytes(ProfileOf(map)));
+                AssetDatabase.ImportAsset(HeightsPathIn(folder), ImportAssetOptions.ForceUpdate);
 
                 EditorUtility.DisplayProgressBar("Writing base map", "Snow mask", 0.2f);
-                WriteSnowMask(map);
+                WriteSnowMask(map, folder);
 
-                var definition = LoadOrCreate<BaseMapDefinition>(DefinitionPath);
+                var definition = LoadOrCreate<BaseMapDefinition>(DefinitionPathIn(folder));
                 for (var tz = 0; tz < BaseMapDefinition.TilesPerSide; tz++)
                 {
                     for (var tx = 0; tx < BaseMapDefinition.TilesPerSide; tx++)
                     {
                         EditorUtility.DisplayProgressBar("Writing base map", $"Tile {tx},{tz}", 0.3f + 0.15f * (tz * 2 + tx));
-                        definition.Tiles[tz * BaseMapDefinition.TilesPerSide + tx] = WriteTile(map, tx, tz, layers, prototypes);
+                        definition.Tiles[tz * BaseMapDefinition.TilesPerSide + tx] = WriteTile(map, folder, tx, tz, layers, prototypes);
                     }
                 }
 
                 EditorUtility.DisplayProgressBar("Writing base map", "Backdrop", 0.9f);
-                var backdrop = WriteBackdrop(map);
+                var backdrop = WriteBackdrop(map, folder);
 
                 definition.SettingsHash = BaseMapSettingsAsset.Hash(map.Settings);
                 definition.GeneratorVersion = BaseMapSettings.GeneratorVersion;
                 definition.Seed = map.Settings.Seed;
                 definition.Settings = settings;
                 definition.TerrainMaterial = terrainMaterial;
-                definition.Heights = AssetDatabase.LoadAssetAtPath<TextAsset>(HeightsPath);
+                definition.Heights = AssetDatabase.LoadAssetAtPath<TextAsset>(HeightsPathIn(folder));
                 WriteSmallCover(map, definition);
-                definition.SnowMask = AssetDatabase.LoadAssetAtPath<Texture2D>(SnowMaskPath);
+                definition.SnowMask = AssetDatabase.LoadAssetAtPath<Texture2D>(SnowMaskPathIn(folder));
                 definition.Backdrop = backdrop;
                 definition.BackdropMaterial = backdropMaterial;
                 definition.MountainHut = AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.BuildingPrefabFolder + "MountainHut.prefab");
@@ -139,12 +169,12 @@ namespace Mogul.Editor.Maps
             return prefabs;
         }
 
-        private static TerrainData WriteTile(GeneratedMap map, int tx, int tz, TerrainLayer[] layers, GameObject[] prototypes)
+        private static TerrainData WriteTile(GeneratedMap map, string folder, int tx, int tz, TerrainLayer[] layers, GameObject[] prototypes)
         {
             var field = map.Heights;
             var cells = (field.SizeX - 1) / BaseMapDefinition.TilesPerSide;
             var resolution = cells + 1;
-            var data = LoadOrCreate<TerrainData>(TilePath(tx, tz));
+            var data = LoadOrCreate<TerrainData>(TilePath(folder, tx, tz));
             var profile = ProfileOf(map);
 
             data.heightmapResolution = resolution;
@@ -217,9 +247,10 @@ namespace Mogul.Editor.Maps
         /// </summary>
         public static void WriteSmallCover(GeneratedMap map, BaseMapDefinition definition)
         {
-            File.WriteAllBytes(SmallCoverPath, SmallCoverCodec.Write(map.SmallCover));
-            AssetDatabase.ImportAsset(SmallCoverPath, ImportAssetOptions.ForceUpdate);
-            definition.SmallCover = AssetDatabase.LoadAssetAtPath<TextAsset>(SmallCoverPath);
+            var path = SmallCoverPathIn(FolderOf(definition));
+            File.WriteAllBytes(path, SmallCoverCodec.Write(map.SmallCover));
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            definition.SmallCover = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
             definition.SmallCoverPrefabs = Array.ConvertAll(SmallCoverPrefabs,
                 name => AssetDatabase.LoadAssetAtPath<GameObject>(ModelImport.NaturePrefabFolder + name + ".prefab"));
             EditorUtility.SetDirty(definition);
@@ -255,16 +286,19 @@ namespace Mogul.Editor.Maps
             };
         }
 
-        public static void WriteSnowMask(GeneratedMap map)
+        public static void WriteSnowMask(GeneratedMap map) => WriteSnowMask(map, Folder);
+
+        public static void WriteSnowMask(GeneratedMap map, string folder)
         {
+            var snowMaskPath = SnowMaskPathIn(folder);
             const int size = SnowMaskBuilder.DefaultSize;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, true);
             texture.SetPixelData(SnowMaskBuilder.Build(map, size), 0);
             texture.Apply();
-            File.WriteAllBytes(SnowMaskPath, texture.EncodeToPNG());
+            File.WriteAllBytes(snowMaskPath, texture.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(texture);
-            AssetDatabase.ImportAsset(SnowMaskPath, ImportAssetOptions.ForceUpdate);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(SnowMaskPath);
+            AssetDatabase.ImportAsset(snowMaskPath, ImportAssetOptions.ForceUpdate);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(snowMaskPath);
             importer.textureType = TextureImporterType.Default;
             importer.sRGBTexture = false;
             importer.alphaSource = TextureImporterAlphaSource.None;
@@ -276,10 +310,10 @@ namespace Mogul.Editor.Maps
             importer.SaveAndReimport();
         }
 
-        private static Mesh WriteBackdrop(GeneratedMap map)
+        private static Mesh WriteBackdrop(GeneratedMap map, string folder)
         {
             var (vertices, triangles) = BackdropBuilder.Build(map.Settings, map.Heights);
-            var mesh = LoadOrCreate<Mesh>(BackdropPath);
+            var mesh = LoadOrCreate<Mesh>(BackdropPathIn(folder));
             mesh.Clear();
             mesh.name = "Backdrop";
             mesh.vertices = Array.ConvertAll(vertices, v => new Vector3(v.x, v.y, v.z));

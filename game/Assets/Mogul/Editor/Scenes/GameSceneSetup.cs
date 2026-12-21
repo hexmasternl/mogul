@@ -56,7 +56,7 @@ namespace Mogul.Editor.Scenes
             var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.Folder + "BaseMap.asset");
             if (definition == null)
             {
-                throw new FileNotFoundException("Generate the base map first (Mogul > Generate base terrain).");
+                throw new FileNotFoundException("Generate the base map first (Mogul > Generate map…).");
             }
 
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);

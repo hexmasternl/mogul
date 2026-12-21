@@ -37,7 +37,12 @@ namespace Mogul.Tests.Terrain
                 Assert.That(entry.Id, Is.Not.Null.And.Not.Empty, "id");
                 Assert.That(entry.Name, Is.Not.Null.And.Not.Empty, $"{entry.Id}: name");
                 Assert.That(entry.Description, Is.Not.Null.And.Not.Empty, $"{entry.Id}: description");
+                Assert.That(entry.Preview, Is.Not.Null, $"{entry.Id}: preview image (Mogul ▸ Generate map…)");
+                Assert.That(AssetDatabase.GetAssetPath(entry.Preview), Is.EqualTo(Mogul.Editor.Maps.BaseMapWriter.PreviewPathIn(Mogul.Editor.Maps.BaseMapWriter.FolderOf(entry.Settings))),
+                    $"{entry.Id}: the preview lives in the map's folder");
                 Assert.That(entry.Map, Is.Not.Null, $"{entry.Id}: map definition");
+                Assert.That(Mogul.Editor.Maps.BaseMapWriter.FolderOf(entry.Map), Is.EqualTo(Mogul.Editor.Maps.BaseMapWriter.FolderOf(entry.Settings)),
+                    $"{entry.Id}: the map is written next to its settings");
                 Assert.That(entry.Settings, Is.Not.Null, $"{entry.Id}: generator settings");
                 Assert.That(entry.Map.Settings, Is.SameAs(entry.Settings), $"{entry.Id}: the map was written from the entry's settings");
                 Assert.That(entry.PlayAreas, Is.Not.Null, $"{entry.Id}: play areas");

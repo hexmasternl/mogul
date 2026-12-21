@@ -10,12 +10,17 @@ using Debug = UnityEngine.Debug;
 namespace Mogul.Editor.Maps
 {
     /// <summary>
-    /// Mogul ▸ Generate base terrain (design §2): runs the generator on the committed settings, shows a
-    /// preview and the audit report, and writes the assets. Writing a map that fails the audit needs an
-    /// explicit override. Also runnable in batch mode through <see cref="GenerateFromCommandLine"/>.
+    /// Mogul ▸ Generate map… (base-terrain design §2, game-play-map-selection 2.4): picks a map of the catalogue, runs the
+    /// generator on its committed settings, shows a quick relief and the audit report, and writes the assets into the
+    /// map's folder (the folder of its settings asset), then renders its card preview and points its catalogue entry at
+    /// the written map. Writing a map that fails the audit needs an explicit override. Also runnable in batch mode:
+    /// <see cref="GenerateMapFromCommandLine"/>, <see cref="VerifyMapFromCommandLine"/> and
+    /// <see cref="RenderPreviewsFromCommandLine"/> take <c>-mapId &lt;id&gt;</c>.
     /// </summary>
     public sealed class BaseMapGeneratorWindow : EditorWindow
     {
+        private MapCatalogue _catalogue;
+        private int _selected;
         private BaseMapSettingsAsset _settings;
         private float _spacing = 2f;
         private GeneratedMap _map;
@@ -25,14 +30,38 @@ namespace Mogul.Editor.Maps
         private Vector2 _scroll;
         private string _timing;
 
-        [MenuItem("Mogul/Generate base terrain")]
-        public static void Open() => GetWindow<BaseMapGeneratorWindow>("Base terrain");
+        [MenuItem("Mogul/Generate map…")]
+        public static void Open() => GetWindow<BaseMapGeneratorWindow>("Generate map");
 
-        private void OnEnable() => _settings = BaseMapWriter.LoadOrCreateSettings();
+        private void OnEnable() => _catalogue = LoadCatalogue();
+
+        private MapEntry SelectedEntry =>
+            _catalogue != null && _selected >= 0 && _selected < _catalogue.Maps.Count ? _catalogue.Maps[_selected] : null;
 
         private void OnGUI()
         {
-            _settings = (BaseMapSettingsAsset)EditorGUILayout.ObjectField("Settings", _settings, typeof(BaseMapSettingsAsset), false);
+            _catalogue = (MapCatalogue)EditorGUILayout.ObjectField("Catalogue", _catalogue, typeof(MapCatalogue), false);
+            if (_catalogue == null || _catalogue.Maps.Count == 0)
+            {
+                EditorGUILayout.HelpBox("No map catalogue (" + MapCatalogue.AssetPath + ").", MessageType.Error);
+                return;
+            }
+
+            var names = _catalogue.Maps.ConvertAll(m => $"{m.Name} ({m.Id})").ToArray();
+            var selected = EditorGUILayout.Popup("Map", _selected, names);
+            if (selected != _selected)
+            {
+                _selected = selected;
+                _map = null;
+            }
+
+            _settings = SelectedEntry?.Settings;
+            using (new EditorGUI.DisabledScope(true))
+            {
+                EditorGUILayout.ObjectField("Settings", _settings, typeof(BaseMapSettingsAsset), false);
+                EditorGUILayout.TextField("Folder", _settings != null ? BaseMapWriter.FolderOf(_settings) : "");
+            }
+
             _spacing = EditorGUILayout.Popup("Resolution", _spacing >= 2f && _spacing < 4f ? 0 : 1, new[] { "2 m (final)", "8 m (quick look)" }) == 0 ? 2f : 8f;
 
             using (new EditorGUI.DisabledScope(_settings == null))
@@ -80,10 +109,73 @@ namespace Mogul.Editor.Maps
             {
                 if (GUILayout.Button(final ? "Write assets" : "Write assets (needs the 2 m resolution)", GUILayout.Height(28)))
                 {
-                    BaseMapWriter.Write(_map, _report, _settings);
-                    Debug.Log("Base map written to " + BaseMapWriter.Folder);
+                    var how = WriteEntry(_catalogue, SelectedEntry, _map, _report, true);
+                    Debug.Log($"Map '{SelectedEntry.Id}' written to {BaseMapWriter.FolderOf(_settings)}; preview {how}");
                 }
             }
+
+            using (new EditorGUI.DisabledScope(SelectedEntry?.Map == null))
+            {
+                if (GUILayout.Button("Render preview only"))
+                {
+                    var entry = SelectedEntry;
+                    var how = MapPreviewRenderer.RenderInto(entry, BaseMapWriter.FolderOf(entry.Settings));
+                    SaveCatalogue(_catalogue);
+                    Debug.Log($"Preview of '{entry.Id}' {how}");
+                }
+            }
+        }
+
+        /// <summary>The committed map catalogue.</summary>
+        public static MapCatalogue LoadCatalogue() => AssetDatabase.LoadAssetAtPath<MapCatalogue>(MapCatalogue.AssetPath);
+
+        private static void SaveCatalogue(MapCatalogue catalogue)
+        {
+            EditorUtility.SetDirty(catalogue);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Writes a generated map into its entry's folder, points the entry at the written definition and (optionally)
+        /// renders its preview; saves the catalogue. Returns how the preview was made, or "kept" without one.
+        /// </summary>
+        public static string WriteEntry(MapCatalogue catalogue, MapEntry entry, GeneratedMap map, AuditReport report, bool preview)
+        {
+            var definition = BaseMapWriter.Write(map, report, entry.Settings);
+            entry.Map = definition;
+            var how = preview ? MapPreviewRenderer.RenderInto(entry, BaseMapWriter.FolderOf(entry.Settings)) : "kept";
+            SaveCatalogue(catalogue);
+            return how;
+        }
+
+        /// <summary>The value after <paramref name="name"/> on the command line, or null.</summary>
+        private static string Argument(string name)
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            var i = System.Array.IndexOf(args, name);
+            return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+        }
+
+        /// <summary>The catalogue entry named by <c>-mapId</c> (the base map without one); logs and exits with 1 when unknown.</summary>
+        private static MapEntry EntryFromCommandLine(string tag, out MapCatalogue catalogue)
+        {
+            catalogue = LoadCatalogue();
+            var id = Argument("-mapId") ?? MapCatalogue.BaseId;
+            var entry = catalogue != null ? catalogue.Find(id) : null;
+            if (entry == null || entry.Settings == null)
+            {
+                Debug.LogError($"[{tag}] No catalogue map '{id}' with settings in {MapCatalogue.AssetPath}.");
+                EditorApplication.Exit(1);
+            }
+
+            return entry;
+        }
+
+        private static BaseMapSettings FinalSettings(BaseMapSettingsAsset asset)
+        {
+            var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
+            settings.Spacing = 2f;
+            return settings;
         }
 
         private void Generate()
@@ -93,8 +185,8 @@ namespace Mogul.Editor.Maps
             var watch = Stopwatch.StartNew();
             try
             {
-                _map = BaseMapGenerator.Generate(settings, (label, at) => EditorUtility.DisplayProgressBar("Generating base terrain", label, at));
-                EditorUtility.DisplayProgressBar("Generating base terrain", "Auditing", 1f);
+                _map = BaseMapGenerator.Generate(settings, (label, at) => EditorUtility.DisplayProgressBar("Generating map", label, at));
+                EditorUtility.DisplayProgressBar("Generating map", "Auditing", 1f);
                 _report = MapAudit.Run(_map);
                 _preview = Preview(_map, 512);
                 _timing = $"Generated at {_spacing} m in {watch.Elapsed.TotalSeconds:F0} s";
@@ -106,30 +198,58 @@ namespace Mogul.Editor.Maps
             }
         }
 
+        /// <summary>Batch mode: <see cref="GenerateMapFromCommandLine"/> for the base map (kept for existing scripts).</summary>
+        public static void GenerateFromCommandLine() => GenerateMapFromCommandLine();
+
         /// <summary>
-        /// Batch mode: generates at 2 m from BaseMapSettings.asset, audits and writes. Exits with 1 when the audit
-        /// fails (nothing is written) unless the command line has <c>-forceWrite</c>.
+        /// Batch mode (game-play-map-selection 2.4): generates the catalogue map <c>-mapId &lt;id&gt;</c> (default
+        /// <c>base</c>) at 2 m from its settings, audits it, writes it into its folder, points its entry at it and
+        /// renders its preview (<c>-noPreview</c> skips that). Exits with 1 when the audit fails (nothing is written)
+        /// unless the command line has <c>-forceWrite</c>.
         /// </summary>
-        public static void GenerateFromCommandLine()
+        public static void GenerateMapFromCommandLine()
         {
-            var force = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-forceWrite") >= 0;
-            var asset = BaseMapWriter.LoadOrCreateSettings();
-            var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
-            settings.Spacing = 2f;
+            var args = System.Environment.GetCommandLineArgs();
+            var force = System.Array.IndexOf(args, "-forceWrite") >= 0;
+            var preview = System.Array.IndexOf(args, "-noPreview") < 0;
+            var entry = EntryFromCommandLine("GenerateMap", out var catalogue);
             var watch = Stopwatch.StartNew();
-            var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[BaseMap] {at:P0} {label} ({watch.Elapsed.TotalSeconds:F0} s)"));
+            var map = BaseMapGenerator.Generate(FinalSettings(entry.Settings), (label, at) => Debug.Log($"[GenerateMap] {at:P0} {label} ({watch.Elapsed.TotalSeconds:F0} s)"));
             var report = MapAudit.Run(map);
-            Debug.Log("[BaseMap] " + report + "\n" + string.Join("\n", map.Notes) + "\n" + string.Join("\n", map.Warnings));
-            Debug.Log($"[BaseMap] {map.Trees.Count} trees, {map.Rocks.Count} rocks, {map.Shacks.Count} shacks, generated in {watch.Elapsed.TotalSeconds:F0} s");
+            Debug.Log($"[GenerateMap] {entry.Id}: profile {map.Settings.Profile}\n" + report + "\n" + string.Join("\n", map.Notes) + "\n" + string.Join("\n", map.Warnings));
+            Debug.Log($"[GenerateMap] {map.Trees.Count} trees, {map.Rocks.Count} rocks, {map.Shacks.Count} shacks, generated in {watch.Elapsed.TotalSeconds:F0} s");
             if (!report.Passed && !force)
             {
-                Debug.LogError("[BaseMap] The audit failed; nothing was written.");
+                Debug.LogError("[GenerateMap] The audit failed; nothing was written.");
                 EditorApplication.Exit(1);
                 return;
             }
 
-            BaseMapWriter.Write(map, report, asset);
-            Debug.Log($"[BaseMap] Written in {watch.Elapsed.TotalSeconds:F0} s total");
+            var how = WriteEntry(catalogue, entry, map, report, preview);
+            var crc = Mogul.Simulation.Saving.Crc32.Compute(entry.Map.Heights.bytes);
+            Debug.Log($"[GenerateMap] {entry.Id} written to {BaseMapWriter.FolderOf(entry.Settings)} (heights CRC32 {crc:x8}), preview {how}, {watch.Elapsed.TotalSeconds:F0} s total");
+        }
+
+        /// <summary>
+        /// Batch mode (game-play-map-selection 2.4): renders the card preview of <c>-mapId &lt;id&gt;</c>, or of every
+        /// catalogue map that has a committed map when no id is given, and saves the catalogue.
+        /// </summary>
+        public static void RenderPreviewsFromCommandLine()
+        {
+            var catalogue = LoadCatalogue();
+            var id = Argument("-mapId");
+            foreach (var entry in catalogue.Maps)
+            {
+                if ((id != null && entry.Id != id) || entry.Map == null)
+                {
+                    continue;
+                }
+
+                var how = MapPreviewRenderer.RenderInto(entry, BaseMapWriter.FolderOf(entry.Settings));
+                Debug.Log($"[MapPreview] {entry.Id}: {how} ({SystemInfo.graphicsDeviceType})");
+            }
+
+            SaveCatalogue(catalogue);
         }
 
         /// <summary>
@@ -165,15 +285,24 @@ namespace Mogul.Editor.Maps
         /// trees and rocks of the tiles, the shacks, the small-cover count, the settings hash and the audit. Exits with 1
         /// when anything differs or the audit fails.
         /// </summary>
-        public static void VerifyCommittedFromCommandLine()
+        public static void VerifyCommittedFromCommandLine() => VerifyMapFromCommandLine();
+
+        /// <summary>
+        /// Batch mode (game-play-map-selection 2.4): <see cref="VerifyCommittedFromCommandLine"/> for the catalogue map
+        /// <c>-mapId &lt;id&gt;</c> (default <c>base</c>): regenerates it from its settings and checks it against its
+        /// committed files. Exits with 1 when anything differs or the audit fails.
+        /// </summary>
+        public static void VerifyMapFromCommandLine()
         {
-            var asset = BaseMapWriter.LoadOrCreateSettings();
-            var settings = JsonUtility.FromJson<BaseMapSettings>(JsonUtility.ToJson(asset.Settings));
-            settings.Spacing = 2f;
+            var entry = EntryFromCommandLine("VerifyMap", out _);
+            var asset = entry.Settings;
+            var folder = BaseMapWriter.FolderOf(asset);
+            var settings = FinalSettings(asset);
             var watch = Stopwatch.StartNew();
             var map = BaseMapGenerator.Generate(settings, (label, at) => Debug.Log($"[VerifyMap] {at:P0} {label} ({watch.Elapsed.TotalSeconds:F0} s)"));
-            var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.DefinitionPath);
-            var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPath);
+            var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.DefinitionPathIn(folder));
+            var committed = System.IO.File.ReadAllBytes(BaseMapWriter.HeightsPathIn(folder));
+            Debug.Log($"[VerifyMap] map '{entry.Id}' in {folder}");
             var regenerated = map.Heights.ToBytes(map.Settings.Profile);
             var committedCrc = Mogul.Simulation.Saving.Crc32.Compute(committed);
             var regeneratedCrc = Mogul.Simulation.Saving.Crc32.Compute(regenerated);
@@ -296,7 +425,8 @@ namespace Mogul.Editor.Maps
         /// <summary>Batch mode: runs the full audit on the committed map and logs the report and a start-area steepness sketch.</summary>
         public static void AuditCommittedFromCommandLine()
         {
-            var definition = AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.Folder + "BaseMap.asset");
+            var id = Argument("-mapId");
+            var definition = id != null ? LoadCatalogue().Find(id).Map : AssetDatabase.LoadAssetAtPath<BaseMapDefinition>(BaseMapWriter.DefinitionPath);
             var field = definition.LoadHeightField();
             var samples = new AuditSamples(field, new MapRegions(definition.Settings.Settings));
             var report = MapAudit.Run(samples, definition.BuildCover());
@@ -304,14 +434,14 @@ namespace Mogul.Editor.Maps
         }
 
         /// <summary>
-        /// Batch mode, for tuning: generates from BaseMapSettings.asset at <c>-spacing</c> metres (default 8), with
+        /// Batch mode, for tuning: generates from BaseMapSettings.asset (or the settings of catalogue map <c>-mapId</c>) at <c>-spacing</c> metres (default 8), with
         /// optional field overrides <c>-set Name=Value,Name=Value</c>, and logs the audit and a start-area sketch.
         /// Writes nothing.
         /// </summary>
         public static void TuneFromCommandLine()
         {
             var args = System.Environment.GetCommandLineArgs();
-            var asset = BaseMapWriter.LoadOrCreateSettings();
+            var asset = Argument("-mapId") != null ? LoadCatalogue().Find(Argument("-mapId")).Settings : BaseMapWriter.LoadOrCreateSettings();
             var spacing = 8f;
             var variants = new System.Collections.Generic.List<string>();
             for (var i = 0; i < args.Length - 1; i++)
