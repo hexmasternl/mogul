@@ -9,6 +9,8 @@ same hash, Heavy cap and banks as caps) under a review root turned so its front 
 and renders review_kit.review into art/blender/buildings/hotels/review/<Variant>_<Shape>/: the game camera at 40,
 150 and 350 m with the true-pixel crops, close views front and back, bare and Heavy, the thumbnail and the night
 renders at 21:00. The committed PNGs next to this file are the renders of the old kit (the "old" close views).
+Each case also gets game_150m_lod1.png (+ crop): the same hotel assembled from the LOD1 pieces at the game camera's
+150 m, to check that LOD1 keeps the recessed windows (look-and-feel §5, §7.5). `--lod1-only` renders just those.
 """
 import math
 import os
@@ -50,6 +52,37 @@ def assemble_root(name, variant, angled, size="Medium", lod=0):
     return root
 
 
+def render_lod1(case, distance=150):
+    """The game camera at `distance` on the hotel assembled from LOD1 pieces (Heavy snow), into review/<case>/."""
+    import review_kit as rk
+    variant, angled = CASES[case]
+    root = assemble_root(f"Hotel_{case}_LOD1", variant, angled, lod=1)
+    folder = os.path.join(HERE, "review", case)
+    os.makedirs(folder, exist_ok=True)
+    scene = bpy.context.scene
+    saved = rk._Saved(scene)
+    try:
+        rk._remove_stage()
+        _sun, cam = rk.build_stage(scene)
+        objs = [root, *root.children_recursive]
+        keep = set(objs) | set(bpy.data.collections[rk.STAGE].objects)
+        for o in scene.objects:
+            if o not in keep:
+                o.hide_render = True
+        for o in objs:      # every placed piece is a LOD1 piece (their names carry no LOD suffix)
+            o.hide_render = o.type != "MESH"
+        lo, hi, pts = rk._bounds([o for o in objs if o.type == "MESH" and not o.hide_render])
+        centre = (lo + hi) / 2
+        rk._aim(cam, rk._orbit(centre, distance, rk.game_pitch(distance, rk.camera_limits()), rk.GAME_YAW), centre,
+                rk.GAME_FOV, rk.GAME_FRAME)
+        path = rk._render(os.path.join(folder, f"game_{distance}m_lod1.png"))
+        rk.crop_true_pixels(path, pts, cam, os.path.join(folder, f"game_{distance}m_lod1_crop_x{rk.CROP_SCALE}.png"))
+    finally:
+        rk._remove_stage()
+        saved.restore()
+    return path
+
+
 def review_all(argv=()):
     import review_kit as rk
     argv = list(argv)
@@ -59,7 +92,9 @@ def review_all(argv=()):
     for case in only:
         variant, angled = CASES[case]
         root = assemble_root(f"Hotel_{case}", variant, angled)
-        out[case] = rk.review(root, "hotel-large", area=os.path.join("buildings", "hotels"), model=case)
+        if "--lod1-only" not in argv:
+            out[case] = rk.review(root, "hotel-large", area=os.path.join("buildings", "hotels"), model=case)
+        render_lod1(case)
     bh.hide_kit(False)
     return out
 

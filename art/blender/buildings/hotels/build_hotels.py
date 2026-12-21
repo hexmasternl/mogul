@@ -32,7 +32,7 @@ import mogul_blender as mb  # noqa: E402
 KIT = "HotelKit"
 REVIEW = "HotelReview"
 BUDGET = {  # LOD0 triangles per piece (game-art-detail-hotels design D2, tuned by this report); LOD1 within 25 %
-    ("Guest", "Section"): 470, ("Guest", "EndCap"): 620, ("Guest", "Entrance"): 820,
+    ("Guest", "Section"): 470, ("Guest", "EndCap"): 640, ("Guest", "Entrance"): 820,
     ("Ground", "Section"): 1000, ("Ground", "EndCap"): 1400, ("Ground", "Entrance"): 4000,
     ("Roof", "Section"): 400, ("Roof", "EndCap"): 500, ("Roof", "Entrance"): 450,
     ("SnowCap", None): 260, ("SnowBank", "Section"): 100, ("SnowBank", "EndCap"): 180, ("SnowBank", "Entrance"): 160,

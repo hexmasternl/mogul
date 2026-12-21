@@ -175,8 +175,10 @@ class Wall:
 def plate(bm, wall, s0, s1, z0, z1, d0, d1, tag, top=None, mitre=False, back=None, ends=True, caps=True):
     """A box on the outside of a wall: s along the wall, z up, d out from the wall plane. Mitred ends follow the
     joint faces (story bands). The face against the wall is left out unless the plate floats (d0 > 0); `ends`
-    False leaves out the faces at s0 and s1, `caps` False the top and bottom (pieces stacked per floor)."""
+    False leaves out the faces at s0 and s1 (or a pair of flags, one per end), `caps` False the top and bottom
+    (pieces stacked per floor)."""
     with_back = back if back is not None else d0 > 1e-6
+    e0, e1 = ends if isinstance(ends, tuple) else (ends, ends)
     p = {}
     for i, s in enumerate((s0, s1)):
         for j, d in enumerate((d0, d1)):
@@ -188,8 +190,9 @@ def plate(bm, wall, s0, s1, z0, z1, d0, d1, tag, top=None, mitre=False, back=Non
     if caps:
         quads.append(([p[0, 0, 1], p[1, 0, 1], p[1, 1, 1], p[0, 1, 1]], top or tag))   # top
         quads.append(([p[0, 0, 0], p[1, 0, 0], p[1, 1, 0], p[0, 1, 0]], tag))          # bottom
-    if ends:
+    if e0:
         quads.append(([p[0, 0, 0], p[0, 1, 0], p[0, 1, 1], p[0, 0, 1]], tag))          # end at s0
+    if e1:
         quads.append(([p[1, 0, 0], p[1, 1, 0], p[1, 1, 1], p[1, 0, 1]], tag))          # end at s1
     if with_back:
         quads.append(([p[0, 0, 0], p[1, 0, 0], p[1, 0, 1], p[0, 0, 1]], tag))
@@ -259,6 +262,33 @@ def glazing(bm, wall, s, b, t, w, st, ring=True, sill=True, mullion=True, transo
     return None
 
 
+def lod1_wall(bm, wall, z0, z1, openings, sill, head, tag, reveal_tag):
+    """A LOD1 wall that keeps the recessed windows as geometry (look-and-feel §5, §7.5) on few triangles: the wall
+    in three bands (below the sills, split only at openings that reach z0; between sill and head, split at every
+    opening; above the heads, whole), every opening (s, w, bottom, top) a pane that leans back from the
+    wall face at the bottom to GLASS_D at the head, closed by two triangular side reveals (4 triangles per opening;
+    a full box recess with a sill reveal took 8 and put the guest pieces' LOD1 over 25 % of LOD0). No frame ring,
+    mullion or sill; the recess is deepest under the head, where its shadow reads from the game camera above. Every
+    opening runs from z0 or `sill` up to `head`, so each joint edge is cut at z0, sill, head and z1
+    on every module of a variant."""
+    def band(z_a, z_b, cuts):
+        x = 0.0
+        for l, r in sorted(cuts) + [(wall.length, wall.length)]:
+            if l - x > 1e-6:
+                flat(bm, wall, x, l, z_a, z_b, 0.0, tag)
+            x = max(x, r)
+
+    band(z0, sill, [(s - w / 2, s + w / 2) for s, w, b, t in openings if b <= z0 + 1e-6])
+    band(sill, head, [(s - w / 2, s + w / 2) for s, w, b, t in openings])
+    flat(bm, wall, 0.0, wall.length, head, z1, 0.0, tag)
+    along = Vector((wall.u.x, wall.u.y, 0.0))
+    for s, w, b, t in openings:
+        l, r = s - w / 2, s + w / 2
+        poly(bm, [wall.p(l, b), wall.p(r, b), wall.p(r, t, GLASS_D), wall.p(l, t, GLASS_D)], GLASS, wall.n3)
+        poly(bm, [wall.p(l, b), wall.p(l, t), wall.p(l, t, GLASS_D)], reveal_tag, along)
+        poly(bm, [wall.p(r, b), wall.p(r, t), wall.p(r, t, GLASS_D)], reveal_tag, -along)
+
+
 # --- facade pieces ----------------------------------------------------------------------------------------------
 
 
@@ -267,12 +297,13 @@ STYLE = {
                     frame=bp.DARK, cornice=bp.DARK, corner=("timber-dark", "planks_v"), sill=bp.DARK,
                     sill_top=bp.DARK, balcony_depth=1.1, fascia=bp.DARK, gutter=bp.STEEL, ridge=bp.SLATE_TOP,
                     slab=bp.DARK, deck=bp.DECK_TOP, panel=("timber", "planks_v"), rail=bp.DARK, rail_top=bp.DARK_TOP,
+                    long_balcony=True,
                     shutter=("motor-green", "louvre"), window=(1.2, 0.85, 2.35), door=1.0, ground_window=(1.4, 0.9, 3.3)),
     "Luxurious": dict(ground=bp.CUT_STONE, plinth=("rock", "shingle"), guest=bp.PLASTER, band=("stone", "plain"),
                       frame=bp.DARK, cornice=("rock", "plain"), corner=bp.QUOIN, sill=("stone", "plain"),
                       sill_top=("stone", "plain"), balcony_depth=1.6, fascia=bp.COPPER, gutter=bp.COPPER,
-                      ridge=bp.COPPER, slab=("stone", "plain"), deck=bp.DECK_TOP, panel=("cab-glass", "glass"),
-                      rail=("copper", "metal"), rail_top=("copper", "metal"), shutter=None,
+                      ridge=bp.COPPER, slab=("stone", "plain"), deck=bp.DECK_TOP, panel=("timber-light", "planks_v"),
+                      rail=("copper", "metal"), rail_top=("copper", "metal"), shutter=None, long_balcony=False,
                       window=(1.5, 0.6, 2.45), door=1.3, ground_window=(1.4, 0.9, 3.3)),
 }
 
@@ -288,8 +319,9 @@ def window_spots(frame, wall):
     return [1.0 + 2.0 * i for i in range(int(round(wall.length / 2.0)))]
 
 
-def balcony_spots(frame, wall):
-    """Balconies on the front only: one per front room (two bays), one wide one in the middle of an entrance."""
+def door_spots(frame, wall):
+    """The balcony doors on the front only: one room (two bays) wide per front room, one wide one in the middle of
+    an entrance; the windows within half a width of a spot become doors."""
     if wall.name != "front":
         return []
     if frame.entrance:
@@ -299,31 +331,76 @@ def balcony_spots(frame, wall):
     return [(2.0, 1.6), (6.0, 1.6)]
 
 
+CAP_BALCONY_GAP = 0.35   # a long balcony stops this far before an end cap's outer corner
+
+
+def balcony_spans(frame, wall, st):
+    """[(s0, s1)] of the balconies of a guest floor wall. Regular (look-and-feel §7.5): one long balcony per module
+    from joint to joint, so neighbouring modules join into one balcony along the whole front, stopping
+    CAP_BALCONY_GAP before an end cap's outer corner. Luxurious: one per front room, at the door spots."""
+    if wall.name != "front":
+        return []
+    if not st["long_balcony"]:
+        return [(c - h, c + h) for c, h in door_spots(frame, wall)]
+    s0 = CAP_BALCONY_GAP if wall.ea is None else 0.0
+    s1 = wall.length - (CAP_BALCONY_GAP if wall.eb is None else 0.0)
+    return [(s0, s1)]
+
+
 def guest_openings(frame, wall, st):
-    """[(s, w, bottom, top, is_door)] of one guest floor wall: balcony doors behind balconies, windows elsewhere."""
+    """[(s, w, bottom, top, is_door)] of one guest floor wall: balcony doors at the door spots, windows elsewhere
+    (on the Regular long balcony also behind its balustrade)."""
     ww, sill, head = st["window"]
     out = []
-    balconies = balcony_spots(frame, wall)
+    doors = door_spots(frame, wall)
     for s in window_spots(frame, wall):
-        door = any(abs(s - c) < h for c, h in balconies)
+        door = any(abs(s - c) < h for c, h in doors)
         out.append((s, st["door"], 0.0, head, True) if door else (s, ww, sill, head, False))
     return out
 
 
-def balcony(bm, wall, c, half, variant, st, guest):
-    """Slab with an edge, two brackets, a solid balustrade with side returns and a capping rail (design D2), and
-    the props of the Guest variant (design D3)."""
+def shutters(bm, wall, s, w, b, t, st):
+    """Flat louvre shutters either side of every Regular window and balcony door, 0.34 m wide so the shutters of
+    openings on the 2 m grid (0.8 m piers) never overlap, also across a joint. Left out on a window whose shutter would run into an
+    end cap's corner board or downpipe (within 0.3 m of a closed corner)."""
+    lo = 0.3 if wall.ea is None else 0.0
+    hi = wall.length - (0.3 if wall.eb is None else 0.0)
+    pair = ((s - w / 2 - 0.38, s - w / 2 - 0.04), (s + w / 2 + 0.04, s + w / 2 + 0.38))
+    if pair[0][0] < lo - 1e-6 or pair[1][1] > hi + 1e-6:
+        return
+    for a0, a1 in pair:
+        poly(bm, [wall.p(a0, b, 0.03), wall.p(a1, b, 0.03), wall.p(a1, t, 0.03), wall.p(a0, t, 0.03)], st["shutter"],
+             wall.n3)
+
+
+def balcony(bm, wall, s0, s1, variant, st, guest, with_props=True):
+    """Slab with an edge, brackets, a solid balustrade with side returns and a capping rail (design D2), and the
+    props of the Guest variant (design D3). At a joint the balcony ends open on the joint face (slab, balustrade
+    and rail mitred to it, no side return), so it continues into the neighbouring module's balcony."""
     depth = st["balcony_depth"]
-    plate(bm, wall, c - half, c + half, -0.15, 0.05, 0.0, depth, st["slab"], top=st["deck"])
-    for e in (c - half + 0.25, c + half - 0.33):
+    j0 = s0 <= 1e-6 and wall.ea is not None
+    j1 = s1 >= wall.length - 1e-6 and wall.eb is not None
+    ends = (not j0, not j1)
+    c = (s0 + s1) / 2
+    plate(bm, wall, s0, s1, -0.15, 0.05, 0.0, depth, st["slab"], top=st["deck"], mitre=True, ends=ends)
+    if s1 - s0 > 4.0:
+        brackets = [2.0 + 4.0 * k - 0.04 for k in range(int(wall.length / 4.0) + 1)
+                    if s0 + 0.3 < 2.0 + 4.0 * k < s1 - 0.3]
+    else:
+        brackets = [s0 + 0.25, s1 - 0.33]
+    for e in brackets:
         plate(bm, wall, e, e + 0.08, -0.5, -0.15, 0.0, 0.55, st["slab"], caps=False)
     pd = depth - 0.05
-    plate(bm, wall, c - half, c + half, 0.05, 0.95, pd, depth, st["panel"], caps=False)
-    for s, sign in ((c - half, -1.0), (c + half, 1.0)):
+    plate(bm, wall, s0, s1, 0.05, 0.95, pd, depth, st["panel"], caps=False, mitre=True, ends=ends)
+    for s, sign, joint in ((s0, -1.0, j0), (s1, 1.0, j1)):
+        if joint:
+            continue
         along = Vector((wall.u.x, wall.u.y, 0.0)) * sign
         poly(bm, [wall.p(s, 0.05, 0.0), wall.p(s, 0.05, pd), wall.p(s, 0.95, pd), wall.p(s, 0.95, 0.0)], st["panel"], along)
-    plate(bm, wall, c - half - 0.02, c + half + 0.02, 0.95, 1.02, pd - 0.03, depth + 0.02, st["rail"], top=st["rail_top"],
-          back=True)
+    plate(bm, wall, s0 - (0.0 if j0 else 0.02), s1 + (0.0 if j1 else 0.02), 0.95, 1.02, pd - 0.03, depth + 0.02,
+          st["rail"], top=st["rail_top"], back=True, mitre=True, ends=ends)
+    if not with_props:
+        return
     if guest == "GuestB":
         # Two chairs and a small table (design D3).
         seat, wood = ("timber", "plain"), ("timber-dark", "plain")
@@ -341,10 +418,11 @@ def balcony(bm, wall, c, half, variant, st, guest):
             dk.cbox(bm, wall.p(c + 0.5, 0.05, pd - 0.75), wall.p(c + 0.85, 0.75, pd - 0.1), ("snow", "fabric"),
                     c=0.0, skip=("-z",))
         else:
-            # A ski bag and a towel over the rail.
-            dk.cbox(bm, wall.p(c + 0.2, 0.45, depth - 0.02), wall.p(c + 0.5, 1.07, depth + 0.1), ("rental-blue", "fabric"),
+            # A ski bag and a towel over the rail, in muted colours so they read as life, not as signal spots
+            # (design review): a graphite bag and a bark-red towel.
+            dk.cbox(bm, wall.p(c + 0.2, 0.45, depth - 0.02), wall.p(c + 0.5, 1.07, depth + 0.1), ("graphite", "fabric"),
                     c=0.0, skip=("-z",))
-            dk.cbox(bm, wall.p(c - 0.8, 0.6, pd - 0.06), wall.p(c - 0.3, 1.04, depth + 0.05), ("signal-red", "fabric"),
+            dk.cbox(bm, wall.p(c - 0.8, 0.6, pd - 0.06), wall.p(c - 0.3, 1.04, depth + 0.05), ("bark-red", "fabric"),
                     c=0.0, skip=("-z",))
 
 
@@ -383,19 +461,22 @@ def guest_piece(frame, variant, lod, guest="Guest"):
             for s, w, b, t, door in ops:
                 detail = wall.name != "back"
                 glazing(bm, wall, s, b, t, w, st, ring=detail, sill=not door, mullion=True)
-                if st["shutter"] and not door and wall.name == "front":
-                    for a0, a1 in ((s - w / 2 - 0.62, s - w / 2 - 0.04), (s + w / 2 + 0.04, s + w / 2 + 0.62)):
-                        poly(bm, [wall.p(a0, b, 0.03), wall.p(a1, b, 0.03), wall.p(a1, t, 0.03), wall.p(a0, t, 0.03)],
-                             st["shutter"], wall.n3)
-            for c, h in balcony_spots(frame, wall):
-                balcony(bm, wall, c, h, variant, st, guest)
+                if st["shutter"]:     # every window and balcony door (design review)
+                    shutters(bm, wall, s, w, b, t, st)
+            for i, (s0, s1) in enumerate(balcony_spans(frame, wall, st)):
+                # The GuestC props on one balcony per piece (design review).
+                balcony(bm, wall, s0, s1, variant, st, guest, with_props=guest != "GuestC" or i == 0)
             corner_boards(bm, frame, wall, 0.0, GUEST_H, st)
             downpipes(bm, frame, wall, 0.0, GUEST_H, st)
         else:
-            flat(bm, wall, 0.0, wall.length, 0.0, GUEST_H, 0.0, st["guest"])
-            flat(bm, wall, 0.3, wall.length - 0.3, sill, head, 0.04, GLASS)
-            for c, h in balcony_spots(frame, wall):
-                plate(bm, wall, c - h, c + h, -0.15, 1.0, 0.0, st["balcony_depth"], st["slab"], top=st["deck"])
+            ops = guest_openings(frame, wall, st)
+            lod1_wall(bm, wall, 0.0, GUEST_H, [(s, w, b, t) for s, w, b, t, _ in ops], sill, head, st["guest"],
+                      st["sill"])
+            for s0, s1 in balcony_spans(frame, wall, st):
+                j0 = s0 <= 1e-6 and wall.ea is not None
+                j1 = s1 >= wall.length - 1e-6 and wall.eb is not None
+                plate(bm, wall, s0, s1, -0.15, 1.0, 0.0, st["balcony_depth"], st["slab"], top=st["deck"], mitre=True,
+                      ends=(not j0, not j1))
     return bm
 
 
@@ -543,8 +624,9 @@ def ground_piece(frame, variant, lod):
             corner_boards(bm, frame, wall, 0.6, GROUND_H - 0.3, st, caps=True)
             downpipes(bm, frame, wall, 0.0, GROUND_H, st)
         else:
-            flat(bm, wall, 0.0, wall.length, 0.0, GROUND_H, 0.0, st["ground"])
-            flat(bm, wall, 0.3, wall.length - 0.3, sill, head, 0.04, GLASS)
+            ops = ground_openings(frame, wall, variant, st)
+            lod1_wall(bm, wall, 0.0, GROUND_H, [(s, w, b, t) for s, w, b, t, _ in ops], sill, head, st["ground"],
+                      st["sill"])
         if entrance:
             entrance_front(bm, wall, variant, st, lod)
     return bm
