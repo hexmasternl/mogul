@@ -1,52 +1,56 @@
-Gondola kit report (game-play-gondola-lift 3.1-3.2)
+Gondola kit report (game-art-detail-gondolas 1.1-2.3)
 
+  --   Tower_Foundation (fixed-grip kit): LOD0 70, LOD1 10; Tower_MastSegment_L (detachable kit): LOD0 34, LOD1 10
 Eight (gauge 6.4 m, 8 seats)
   ok   bullwheel diameter 6.400 m = gauge
   ok   BaseStation: rail at y = +26 m on x = +3.200 / -3.200 (cable line +-3.20)
   ok   BaseStation: rail level at 5.05 m (cable 4.6 m + 0.45)
   ok   BaseStation: platform top 1.000 m, cabin floor 1.000 m (grip 4.6 - 3.6), difference 0.000 <= 0.05
-  ok   BaseStation: parts hall glazing, hall roof, rail, conveyor tyres, drive motor, machine room windows, operator cabin, platform, entrance sign, exit sign
+  ok   BaseStation: parts steps, ramps, roof, hall glazing, portal frame, plinth, rail, conveyor tyres, parking rail, platform, turnstiles, mezzanine, control room, drive motor, machine room, maze, operator cabin, lift sign
   ok   TopStation: rail at y = -26 m on x = +3.200 / -3.200 (cable line +-3.20)
   ok   TopStation: rail level at 5.05 m (cable 4.6 m + 0.45)
   ok   TopStation: platform top 1.000 m, cabin floor 1.000 m (grip 4.6 - 3.6), difference 0.000 <= 0.05
-  ok   TopStation: parts hall glazing, hall roof, rail, conveyor tyres, tensioning carriage, operator cabin, platform, exit sign
+  ok   TopStation: parts ramps, steps, roof, hall glazing, portal frame, plinth, rail, conveyor tyres, platform, turnstiles, tensioning carriage, mezzanine, maze, operator cabin, lift sign
   ok   MidStation: rail at y = -26 m on x = +3.200 / -3.200 (cable line +-3.20)
   ok   MidStation: rail at y = +26 m on x = +3.200 / -3.200 (cable line +-3.20)
   ok   MidStation: rail level at 5.05 m (cable 4.6 m + 0.45)
   ok   MidStation: platform top 1.000 m, cabin floor 1.000 m (grip 4.6 - 3.6), difference 0.000 <= 0.05
-  ok   MidStation: parts hall glazing, hall roof, rails, conveyor tyres, line sheaves, operator cabin, platforms
+  ok   MidStation: parts steps, ramps, roof, open sides, portal frame, plinth, line sheaves, rails, conveyor tyres, platform, turnstiles, control room, lift sign
   ok   MidStation: no bullwheel
   ok   BaseStation: 8 parking slots on the parking rail
-  ok   BaseStation: LOD0 2742 + wheel 396 = 3138 <= 14000
-  ok   BaseStation: LOD1 752 (27% of LOD0)
-  ok   TopStation: LOD0 2350 + wheel 396 = 2746 <= 14000
-  ok   TopStation: LOD1 680 (29% of LOD0)
-  ok   MidStation: LOD0 3748 <= 12000
-  ok   MidStation: LOD1 918 (24% of LOD0)
-  --   Bullwheel: LOD0 396
-  ok   Bullwheel: LOD1 104 (26% of LOD0)
-  ok   TowerHead_Support: sheaves at x = +-3.200 m, cable side of the rims at z = -0.020 m (cable point 0)
-  ok   TowerHead_Support: LOD0 388, LOD1 92 (24%)
-  ok   TowerHead_Compression: sheaves at x = +-3.200 m, cable side of the rims at z = +0.020 m (cable point 0)
-  ok   TowerHead_Compression: LOD0 388, LOD1 92 (24%)
-  ok   8 m tower (support): LOD0 608 <= 1600 (LOD1 152)
-  ok   8 m tower (compression): LOD0 608 <= 1600 (LOD1 152)
-  ok   40 m tower (support): LOD0 1568 <= 1600 (LOD1 408)
-  ok   40 m tower (compression): LOD0 1568 <= 1600 (LOD1 408)
+  ok   BaseStation: LOD0 19284 + wheel 1024 = 20308 <= 24000 (incl. snow and sign; body 14476)
+  ok   BaseStation: LOD1 2232 (11%)
+  ok   TopStation: LOD0 15628 + wheel 1024 = 16652 <= 24000 (incl. snow and sign; body 11556)
+  ok   TopStation: LOD1 1870 (11%)
+  ok   MidStation: LOD0 19606 <= 20000 (incl. snow and sign; body 14482)
+  ok   MidStation: LOD1 1982 (10%)
+  ok   Bullwheel: LOD0 1024, LOD1 104 (10%)
+  ok   TowerHead_Support: sheaves at x = +-3.200 m, cable side of the rims at z = +0.000 m (cable point 0)
+  ok   TowerHead_Support: LOD0 952, LOD1 100 (11%)
+  ok   TowerHead_Compression: sheaves at x = +-3.200 m, cable side of the rims at z = +0.000 m (cable point 0)
+  ok   TowerHead_Compression: LOD0 952, LOD1 100 (11%)
+  ok   8 m tower (support): LOD0 1226 <= 2400, LOD1 170 (14%); the same head mesh at every height
+  ok   8 m tower (compression): LOD0 1226 <= 2400, LOD1 170 (14%); the same head mesh at every height
+  ok   40 m tower (support): LOD0 2314 <= 2400, LOD1 490 (21%); the same head mesh at every height
+  ok   40 m tower (compression): LOD0 2314 <= 2400, LOD1 490 (21%); the same head mesh at every height
   ok   Cabin_DoorsClosed: cabin 2.05 m wide (spec 1.9-2.2)
   ok   Cabin_DoorsClosed: passing cabins 4.22 m apart (>= 1.5)
   ok   Cabin_DoorsClosed: 2.30 m from the floor to the roof at the door (2.2-2.5)
-  ok   Cabin_DoorsClosed: LOD0 376 <= 700
-  ok   Cabin_DoorsClosed: LOD1 48 (13% of LOD0)
-  ok   Cabin_DoorsClosed: submeshes ['MogulPalette', 'MogulRoofSlate', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
+  ok   Cabin_DoorsClosed: LOD0 1342 <= 1400
+  ok   Cabin_DoorsClosed: LOD1 118 (9% of LOD0)
+  ok   Cabin_DoorsClosed LOD0: slots ['MogulDetail_metal', 'MogulDetail_plain', 'MogulDetailRoof', 'MogulDetail_fabric', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
+  ok   Cabin_DoorsClosed LOD1: slots ['MogulDetail_metal', 'MogulDetailRoof', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsClosed: 8 sitting points, [4, 4] per bench
+  ok   Cabin_DoorsClosed: body UV0 on the first cabin colour swatch only
   ok   Cabin_DoorsOpen: cabin 2.05 m wide (spec 1.9-2.2)
   ok   Cabin_DoorsOpen: passing cabins 4.22 m apart (>= 1.5)
   ok   Cabin_DoorsOpen: 2.30 m from the floor to the roof at the door (2.2-2.5)
-  ok   Cabin_DoorsOpen: LOD0 376 <= 700
-  ok   Cabin_DoorsOpen: LOD1 72 (19% of LOD0)
-  ok   Cabin_DoorsOpen: submeshes ['MogulPalette', 'MogulRoofSlate', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
+  ok   Cabin_DoorsOpen: LOD0 1342 <= 1400
+  ok   Cabin_DoorsOpen: LOD1 142 (11% of LOD0)
+  ok   Cabin_DoorsOpen LOD0: slots ['MogulDetail_metal', 'MogulDetail_plain', 'MogulDetailRoof', 'MogulDetail_fabric', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
+  ok   Cabin_DoorsOpen LOD1: slots ['MogulDetail_metal', 'MogulDetailRoof', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsOpen: 8 sitting points, [4, 4] per bench
+  ok   Cabin_DoorsOpen: body UV0 on the first cabin colour swatch only
   ok   doors open: 1.00 m clear opening (>= 0.9)
   ok   doors closed: the leaves fill the opening
 Ten (gauge 7.0 m, 10 seats)
@@ -54,50 +58,56 @@ Ten (gauge 7.0 m, 10 seats)
   ok   BaseStation: rail at y = +26 m on x = +3.500 / -3.500 (cable line +-3.50)
   ok   BaseStation: rail level at 5.05 m (cable 4.6 m + 0.45)
   ok   BaseStation: platform top 1.000 m, cabin floor 1.000 m (grip 4.6 - 3.6), difference 0.000 <= 0.05
-  ok   BaseStation: parts hall glazing, hall roof, rail, conveyor tyres, drive motor, machine room windows, operator cabin, platform, entrance sign, exit sign
+  ok   BaseStation: parts steps, ramps, roof, hall glazing, portal frame, plinth, rail, conveyor tyres, parking rail, platform, turnstiles, mezzanine, control room, drive motor, machine room, maze, operator cabin, lift sign
   ok   TopStation: rail at y = -26 m on x = +3.500 / -3.500 (cable line +-3.50)
   ok   TopStation: rail level at 5.05 m (cable 4.6 m + 0.45)
   ok   TopStation: platform top 1.000 m, cabin floor 1.000 m (grip 4.6 - 3.6), difference 0.000 <= 0.05
-  ok   TopStation: parts hall glazing, hall roof, rail, conveyor tyres, tensioning carriage, operator cabin, platform, exit sign
+  ok   TopStation: parts ramps, steps, roof, hall glazing, portal frame, plinth, rail, conveyor tyres, platform, turnstiles, tensioning carriage, mezzanine, maze, operator cabin, lift sign
   ok   MidStation: rail at y = -26 m on x = +3.500 / -3.500 (cable line +-3.50)
   ok   MidStation: rail at y = +26 m on x = +3.500 / -3.500 (cable line +-3.50)
   ok   MidStation: rail level at 5.05 m (cable 4.6 m + 0.45)
   ok   MidStation: platform top 1.000 m, cabin floor 1.000 m (grip 4.6 - 3.6), difference 0.000 <= 0.05
-  ok   MidStation: parts hall glazing, hall roof, rails, conveyor tyres, line sheaves, operator cabin, platforms
+  ok   MidStation: parts steps, ramps, roof, open sides, portal frame, plinth, line sheaves, rails, conveyor tyres, platform, turnstiles, control room, lift sign
   ok   MidStation: no bullwheel
   ok   BaseStation: 8 parking slots on the parking rail
-  ok   BaseStation: LOD0 2754 + wheel 396 = 3150 <= 14000
-  ok   BaseStation: LOD1 752 (27% of LOD0)
-  ok   TopStation: LOD0 2362 + wheel 396 = 2758 <= 14000
-  ok   TopStation: LOD1 680 (29% of LOD0)
-  ok   MidStation: LOD0 3748 <= 12000
-  ok   MidStation: LOD1 918 (24% of LOD0)
-  --   Bullwheel: LOD0 396
-  ok   Bullwheel: LOD1 104 (26% of LOD0)
-  ok   TowerHead_Support: sheaves at x = +-3.500 m, cable side of the rims at z = -0.020 m (cable point 0)
-  ok   TowerHead_Support: LOD0 388, LOD1 92 (24%)
-  ok   TowerHead_Compression: sheaves at x = +-3.500 m, cable side of the rims at z = +0.020 m (cable point 0)
-  ok   TowerHead_Compression: LOD0 388, LOD1 92 (24%)
-  ok   8 m tower (support): LOD0 608 <= 1600 (LOD1 152)
-  ok   8 m tower (compression): LOD0 608 <= 1600 (LOD1 152)
-  ok   40 m tower (support): LOD0 1568 <= 1600 (LOD1 408)
-  ok   40 m tower (compression): LOD0 1568 <= 1600 (LOD1 408)
+  ok   BaseStation: LOD0 19336 + wheel 1024 = 20360 <= 24000 (incl. snow and sign; body 14520)
+  ok   BaseStation: LOD1 2232 (11%)
+  ok   TopStation: LOD0 15704 + wheel 1024 = 16728 <= 24000 (incl. snow and sign; body 11592)
+  ok   TopStation: LOD1 1870 (11%)
+  ok   MidStation: LOD0 19606 <= 20000 (incl. snow and sign; body 14482)
+  ok   MidStation: LOD1 1982 (10%)
+  ok   Bullwheel: LOD0 1024, LOD1 104 (10%)
+  ok   TowerHead_Support: sheaves at x = +-3.500 m, cable side of the rims at z = +0.000 m (cable point 0)
+  ok   TowerHead_Support: LOD0 952, LOD1 100 (11%)
+  ok   TowerHead_Compression: sheaves at x = +-3.500 m, cable side of the rims at z = +0.000 m (cable point 0)
+  ok   TowerHead_Compression: LOD0 952, LOD1 100 (11%)
+  ok   8 m tower (support): LOD0 1226 <= 2400, LOD1 170 (14%); the same head mesh at every height
+  ok   8 m tower (compression): LOD0 1226 <= 2400, LOD1 170 (14%); the same head mesh at every height
+  ok   40 m tower (support): LOD0 2314 <= 2400, LOD1 490 (21%); the same head mesh at every height
+  ok   40 m tower (compression): LOD0 2314 <= 2400, LOD1 490 (21%); the same head mesh at every height
   ok   Cabin_DoorsClosed: cabin 2.40 m wide (spec 2.2-2.5)
   ok   Cabin_DoorsClosed: passing cabins 4.48 m apart (>= 1.5)
   ok   Cabin_DoorsClosed: 2.30 m from the floor to the roof at the door (2.2-2.5)
-  ok   Cabin_DoorsClosed: LOD0 376 <= 700
-  ok   Cabin_DoorsClosed: LOD1 48 (13% of LOD0)
-  ok   Cabin_DoorsClosed: submeshes ['MogulPalette', 'MogulRoofSlate', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
+  ok   Cabin_DoorsClosed: LOD0 1342 <= 1400
+  ok   Cabin_DoorsClosed: LOD1 118 (9% of LOD0)
+  ok   Cabin_DoorsClosed LOD0: slots ['MogulDetail_metal', 'MogulDetail_plain', 'MogulDetailRoof', 'MogulDetail_fabric', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
+  ok   Cabin_DoorsClosed LOD1: slots ['MogulDetail_metal', 'MogulDetailRoof', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsClosed: 10 sitting points, [5, 5] per bench
+  ok   Cabin_DoorsClosed: body UV0 on the first cabin colour swatch only
   ok   Cabin_DoorsOpen: cabin 2.40 m wide (spec 2.2-2.5)
   ok   Cabin_DoorsOpen: passing cabins 4.47 m apart (>= 1.5)
   ok   Cabin_DoorsOpen: 2.30 m from the floor to the roof at the door (2.2-2.5)
-  ok   Cabin_DoorsOpen: LOD0 376 <= 700
-  ok   Cabin_DoorsOpen: LOD1 72 (19% of LOD0)
-  ok   Cabin_DoorsOpen: submeshes ['MogulPalette', 'MogulRoofSlate', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
+  ok   Cabin_DoorsOpen: LOD0 1342 <= 1400
+  ok   Cabin_DoorsOpen: LOD1 142 (11% of LOD0)
+  ok   Cabin_DoorsOpen LOD0: slots ['MogulDetail_metal', 'MogulDetail_plain', 'MogulDetailRoof', 'MogulDetail_fabric', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
+  ok   Cabin_DoorsOpen LOD1: slots ['MogulDetail_metal', 'MogulDetailRoof', 'MogulCabinGlass', 'MogulCabinBody'] (body for the colour, windows, roof)
   ok   Cabin_DoorsOpen: 10 sitting points, [5, 5] per bench
+  ok   Cabin_DoorsOpen: body UV0 on the first cabin colour swatch only
   ok   doors open: 1.00 m clear opening (>= 0.9)
   ok   doors closed: the leaves fill the opening
-  ok   materials ['MogulCabinBody', 'MogulCabinGlass', 'MogulPalette', 'MogulRoofSlate'] (MogulCabinBody imports as MogulPalette)
+  ok   5,000 m Gondola 10 with a mid-station at full detail (estimate: every tower 20 m, every cabin LOD0): 56694 + 16 x 1634 + 166 x 1342 + 1200 = 306810 <= 340000
+  ok   materials MogulCabinBody, MogulCabinGlass, MogulDetailRoof, MogulDetail_concrete, MogulDetail_fabric, MogulDetail_glass, MogulDetail_ice, MogulDetail_louvre, MogulDetail_metal, MogulDetail_plain, MogulDetail_planks_h, MogulDetail_plaster, MogulDetail_snow
+  ok   Detail UV and AO colour on every mesh
+  ok   0 objects tagged for night lights (stations, towers and cabins stay dark, window seed 0)
 
 ALL OK
