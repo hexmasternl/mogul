@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -31,6 +32,31 @@ namespace Mogul.Simulation.Milestones
                 MilestoneLiftKind.Chairlift),
             new MilestoneDefinition(Stars4Id, "Earn 4 stars", MilestoneMetric.ResortValueStars, 4, new ReputationBoost(5), Stars3Id),
         };
+
+        /// <summary>
+        /// The milestones of a game on the map with <paramref name="profile"/> (game-play-map-selection 6.1): the chairlift
+        /// milestone asks for a top station 1,000 m above the valley floor, at most the summit band (2,200 m on the base map,
+        /// as in <see cref="All"/>), so it can be reached on the low range and is no easier on the glacier range. Its id stays <see cref="Chairlift2200Id"/>, which
+        /// saves store.
+        /// </summary>
+        public static IReadOnlyList<MilestoneDefinition> For(Mogul.Simulation.Terrain.MapProfile profile)
+        {
+            if (profile == null)
+            {
+                return All;
+            }
+
+            var target = (long)Math.Round(Math.Min(profile.ValleyFloor + ChairliftRise, profile.SummitBand));
+            return All.Select(m => m.Id != Chairlift2200Id || m.Target == target ? m
+                : new MilestoneDefinition(m.Id, ChairliftTitle(target), m.Metric, target, m.Reward, m.PrerequisiteId, m.LiftKind)).ToArray();
+        }
+
+        /// <summary>How far above the valley floor the chairlift milestone's top station stands (2,200 − 1,200 m on the base map).</summary>
+        public const float ChairliftRise = 1000f;
+
+        /// <summary>"Build a chairlift to 2,200 m".</summary>
+        public static string ChairliftTitle(long altitude) =>
+            "Build a chairlift to " + altitude.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " m";
 
         /// <summary>The milestone with <paramref name="id"/>, or null.</summary>
         public static MilestoneDefinition Find(string id) => All.FirstOrDefault(m => m.Id == id);

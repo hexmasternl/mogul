@@ -66,5 +66,31 @@ namespace Mogul.Tests.Milestones
             Assert.AreEqual(1, problems.Count);
             StringAssert.Contains("nope", problems[0]);
         }
+
+        [Test]
+        public void ForAMap_TheChairliftMilestoneAsks1000mAboveTheValley_AtMostTheSummitBand()
+        {
+            Assert.AreSame(MilestoneCatalogue.All, MilestoneCatalogue.For(null));
+            var onBase = MilestoneCatalogue.For(Mogul.Simulation.Terrain.MapProfile.Base);
+            CollectionAssert.AreEqual(MilestoneCatalogue.All, onBase, "1,200 + 1,000 m = 2,200 m on the base map: the same definitions");
+
+            var low = Mogul.Simulation.Terrain.MapProfile.Base.Clone();
+            low.ValleyFloor = 800f;
+            low.SummitBand = 1750f;
+            low.Summit = 1950f;
+            var list = MilestoneCatalogue.For(low);
+            var m = list.First(d => d.Id == MilestoneCatalogue.Chairlift2200Id);
+            Assert.AreEqual(1750, m.Target, "800 + 1,000 m is above the summit band: the band");
+            Assert.AreEqual("Build a chairlift to 1,750 m", m.Title);
+            Assert.AreEqual(MilestoneLiftKind.Chairlift, m.LiftKind);
+            Assert.AreEqual(MilestoneCatalogue.Lifts3Id, m.PrerequisiteId);
+            Assert.AreEqual(MilestoneCatalogue.All.Count, list.Count);
+            CollectionAssert.IsEmpty(MilestoneCatalogue.Check(list));
+
+            var high = Mogul.Simulation.Terrain.MapProfile.Base.Clone();
+            high.ValleyFloor = 1600f;
+            high.SummitBand = 3150f;
+            Assert.AreEqual(2600, MilestoneCatalogue.For(high).First(d => d.Id == MilestoneCatalogue.Chairlift2200Id).Target);
+        }
     }
 }

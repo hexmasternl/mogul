@@ -16,7 +16,7 @@ namespace Mogul.Simulation.Session
         /// </summary>
         private void InitMilestones()
         {
-            _milestones = new MilestoneSystem(MilestoneCatalogue.All, MilestoneContext.Of(this), () => Calendar.GameSeconds);
+            _milestones = new MilestoneSystem(MilestoneCatalogue.For(Profile), MilestoneContext.Of(this), () => Calendar.GameSeconds);
             TowLiftBuilt += _ => _milestones.Evaluate();
             GondolaLiftBuilt += _ => _milestones.Evaluate();
             CableCarBuilt += _ => _milestones.Evaluate();
