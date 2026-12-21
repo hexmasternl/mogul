@@ -1,6 +1,6 @@
 ## 1. Preparation
 
-- [ ] 1.1 Check that `game-art-detail-foundation` (shared `detail_kit.py`, finish step, AO bake, detail material variants, review set) and `game-art-detail-chair-lifts` (detailed tower parts and shared station parts) are applied; stop if not
+- [x] 1.1 Check that `game-art-detail-foundation` (shared `detail_kit.py`, finish step, AO bake, detail material variants, review set) and `game-art-detail-chair-lifts` (detailed tower parts and shared station parts) are applied; stop if not
 - [ ] 1.2 Run `DetachableLiftSandboxReview` with a 3,000 m covered Eight on the current models and record frame time, draw calls and triangles to `Builds/TestResults/` as the baseline
 
 ## 2. Detachable script on the shared kit
