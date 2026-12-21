@@ -39,5 +39,5 @@
 
 ## 6. Integration and docs
 
-- [ ] 6.1 Play one game of each mode (Career Hard, Sandbox, each scenario until it ends), save and continue each, and fix anything that ignores the setup.
+- [x] 6.1 Play one game of each mode (Career Hard, Sandbox, each scenario until it ends), save and continue each, and fix anything that ignores the setup.
 - [ ] 6.2 Update `docs/game-plan.md` §13 (modes, scenarios) and §16 (scenarios decided), `docs/financial.md` (difficulty multipliers, Sandbox money), `docs/milestones.md` (scenario goals) and `docs/engine.md` §7 (save setup section); verify the docs name the modes, the difficulty table and the two scenarios.
