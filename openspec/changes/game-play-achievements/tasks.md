@@ -28,5 +28,5 @@
 
 ## 5. Documentation and wrap-up
 
-- [ ] 5.1 Add `docs/achievements.md` (catalogue, metrics, eligibility, profile file, platform hook) and link it from game plan §13. Mention in `docs/milestones.md` how achievements differ from milestones.
+- [x] 5.1 Add `docs/achievements.md` (catalogue, metrics, eligibility, profile file, platform hook) and link it from game plan §13. Mention in `docs/milestones.md` how achievements differ from milestones.
 - [ ] 5.2 Run the compile check and the full test suites (`tools/unity/compile.ps1`, `tools/unity/test.ps1`), and play a development build: unlock `first-lift`, restart, and see it still unlocked in the panel.

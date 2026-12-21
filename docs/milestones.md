@@ -2,6 +2,8 @@
 
 Mogul is a sandbox with goals ([game-plan.md](game-plan.md) §13). Milestones give the player direction after the first lift and pay a reward when they are reached. Later, the area unlocks ([game-plan.md](game-plan.md) §11) can ask whether a milestone is completed.
 
+Milestones belong to one resort and are saved with it; [achievements](achievements.md) are different: they belong to the player across every game, live in a profile file instead of the save, pay no in-game reward and are turned off for sandbox games and debug cheats (see [achievements.md](achievements.md) §7).
+
 The code is in `Mogul.Simulation.Milestones` (`MilestoneCatalogue`, `MilestoneMetrics`, `MilestoneSystem`), wired into `GameSession.Milestones`. The UI is the Goals pill and the Milestones panel in `Mogul.UI.Hud` (`GoalsPillController`, `MilestonesPanel`).
 
 ## 1. Catalogue

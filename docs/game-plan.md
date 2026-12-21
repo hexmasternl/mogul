@@ -189,6 +189,7 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 
 - Mogul is mainly a **sandbox with goals**. There is no hard end.
 - Milestones and objectives guide the player: "Reach 1,000 daily skiers", "Connect to the neighbouring village", "Build a gondola to the summit". The milestones, their rewards and the Goals panel are described in [milestones.md](milestones.md).
+- **Achievements** are feats the player keeps across every game (first lift, a gondola, 10,000 visitors in a season, a profitable season, …), shown on the main menu and raised as a notification when unlocked. Sandbox games and debug cheats do not count. The catalogue, metrics, eligibility, profile file and platform hook are described in [achievements.md](achievements.md).
 - The long-term goal is to develop the **whole region** into one large, connected ski resort.
 
 ## 14. Camera & UI
