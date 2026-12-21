@@ -1,43 +1,77 @@
-Hotel_Regular_EndCapLeft_Ground_0            LOD0  266 /  600  LOD1  12 (5%) walls 4.50 m  ok
-Hotel_Regular_EndCapLeft_Guest_0             LOD0  278 /  350  LOD1  22 (8%) walls 3.20 m  ok
-Hotel_Regular_EndCapLeft_Roof_0              LOD0   13 /  250  LOD1   3 (23%)  ok
-Hotel_Regular_EndCapLeft_SnowCap_0           LOD0   21 /  200  LOD1   3 (14%)  ok
-Hotel_Regular_Section_Ground_0               LOD0  164 /  600  LOD1   8 (5%) walls 4.50 m  ok
-Hotel_Regular_Section_Guest_0                LOD0  228 /  300  LOD1  28 (12%) walls 3.20 m  ok
-Hotel_Regular_Section_Roof_0                 LOD0   16 /  250  LOD1   4 (25%)  ok
-Hotel_Regular_Section_SnowCap_0              LOD0   16 /  200  LOD1   4 (25%)  ok
-Hotel_Regular_EntranceStraight_Ground_0      LOD0  254 / 1200  LOD1  18 (7%) walls 4.50 m  ok
-Hotel_Regular_EntranceStraight_Guest_0       LOD0  246 /  350  LOD1  18 (7%) walls 3.20 m  ok
-Hotel_Regular_EntranceStraight_Roof_0        LOD0   16 /  250  LOD1   4 (25%)  ok
-Hotel_Regular_EntranceStraight_SnowCap_0     LOD0   16 /  200  LOD1   4 (25%)  ok
-Hotel_Regular_EntranceAngled_Ground_0        LOD0  294 / 1200  LOD1  18 (6%) walls 4.50 m  ok
-Hotel_Regular_EntranceAngled_Guest_0         LOD0  286 /  350  LOD1  18 (6%) walls 3.20 m  ok
-Hotel_Regular_EntranceAngled_Roof_0          LOD0   16 /  250  LOD1   4 (25%)  ok
-Hotel_Regular_EntranceAngled_SnowCap_0       LOD0   16 /  200  LOD1   4 (25%)  ok
-Hotel_Regular_EndCapRight_Ground_0           LOD0  266 /  600  LOD1  12 (5%) walls 4.50 m  ok
-Hotel_Regular_EndCapRight_Guest_0            LOD0  278 /  350  LOD1  22 (8%) walls 3.20 m  ok
-Hotel_Regular_EndCapRight_Roof_0             LOD0   13 /  250  LOD1   3 (23%)  ok
-Hotel_Regular_EndCapRight_SnowCap_0          LOD0   21 /  200  LOD1   3 (14%)  ok
-Hotel_Luxurious_EndCapLeft_Ground_0          LOD0  266 /  600  LOD1  12 (5%) walls 4.50 m  ok
-Hotel_Luxurious_EndCapLeft_Guest_0           LOD0  288 /  350  LOD1  22 (8%) walls 3.20 m  ok
-Hotel_Luxurious_EndCapLeft_Roof_0            LOD0   13 /  250  LOD1   3 (23%)  ok
-Hotel_Luxurious_EndCapLeft_SnowCap_0         LOD0   21 /  200  LOD1   3 (14%)  ok
-Hotel_Luxurious_Section_Ground_0             LOD0  164 /  600  LOD1   8 (5%) walls 4.50 m  ok
-Hotel_Luxurious_Section_Guest_0              LOD0  248 /  300  LOD1  28 (11%) walls 3.20 m  ok
-Hotel_Luxurious_Section_Roof_0               LOD0   16 /  250  LOD1   4 (25%)  ok
-Hotel_Luxurious_Section_SnowCap_0            LOD0   16 /  200  LOD1   4 (25%)  ok
-Hotel_Luxurious_EntranceStraight_Ground_0    LOD0  336 / 1200  LOD1  18 (5%) walls 4.50 m  ok
-Hotel_Luxurious_EntranceStraight_Guest_0     LOD0  256 /  350  LOD1  18 (7%) walls 3.20 m  ok
-Hotel_Luxurious_EntranceStraight_Roof_0      LOD0   16 /  250  LOD1   4 (25%)  ok
-Hotel_Luxurious_EntranceStraight_SnowCap_0   LOD0   16 /  200  LOD1   4 (25%)  ok
-Hotel_Luxurious_EntranceAngled_Ground_0      LOD0  376 / 1200  LOD1  18 (5%) walls 4.50 m  ok
-Hotel_Luxurious_EntranceAngled_Guest_0       LOD0  296 /  350  LOD1  18 (6%) walls 3.20 m  ok
-Hotel_Luxurious_EntranceAngled_Roof_0        LOD0   16 /  250  LOD1   4 (25%)  ok
-Hotel_Luxurious_EntranceAngled_SnowCap_0     LOD0   16 /  200  LOD1   4 (25%)  ok
-Hotel_Luxurious_EndCapRight_Ground_0         LOD0  266 /  600  LOD1  12 (5%) walls 4.50 m  ok
-Hotel_Luxurious_EndCapRight_Guest_0          LOD0  288 /  350  LOD1  22 (8%) walls 3.20 m  ok
-Hotel_Luxurious_EndCapRight_Roof_0           LOD0   13 /  250  LOD1   3 (23%)  ok
-Hotel_Luxurious_EndCapRight_SnowCap_0        LOD0   21 /  200  LOD1   3 (14%)  ok
-joint profiles compared: 10 module pairs x 2 variants x 4 pieces x 2 LODs
+Hotel_Regular_EndCapLeft_Ground_0            LOD0   754 /  1400  LOD1   12 (2%) walls 4.50 m  ok
+Hotel_Regular_EndCapLeft_Guest_0             LOD0   558 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Regular_EndCapLeft_GuestB_0            LOD0   606 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Regular_EndCapLeft_GuestC_0            LOD0   578 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Regular_EndCapLeft_Roof_0              LOD0   455 /   500  LOD1    3 (1%)  ok
+Hotel_Regular_EndCapLeft_SnowCap_0           LOD0   141 /   260  LOD1    9 (6%)  ok
+Hotel_Regular_EndCapLeft_SnowBank_0          LOD0   162 /   180  LOD1    6 (4%)  ok
+Hotel_Regular_Section_Ground_0               LOD0   468 /  1000  LOD1    8 (2%) walls 4.50 m  ok
+Hotel_Regular_Section_Guest_0                LOD0   356 /   470  LOD1   28 (8%) walls 3.20 m  ok
+Hotel_Regular_Section_GuestB_0               LOD0   452 /   470  LOD1   28 (6%) walls 3.20 m  ok
+Hotel_Regular_Section_GuestC_0               LOD0   396 /   470  LOD1   28 (7%) walls 3.20 m  ok
+Hotel_Regular_Section_Roof_0                 LOD0   232 /   400  LOD1    4 (2%)  ok
+Hotel_Regular_Section_SnowCap_0              LOD0    92 /   260  LOD1    8 (9%)  ok
+Hotel_Regular_Section_SnowBank_0             LOD0    96 /   100  LOD1    4 (4%)  ok
+Hotel_Regular_EntranceStraight_Ground_0      LOD0  2086 /  4000  LOD1  114 (5%) walls 4.50 m  ok
+Hotel_Regular_EntranceStraight_Guest_0       LOD0   498 /   820  LOD1   18 (4%) walls 3.20 m  ok
+Hotel_Regular_EntranceStraight_GuestB_0      LOD0   546 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Regular_EntranceStraight_GuestC_0      LOD0   518 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Regular_EntranceStraight_Roof_0        LOD0   328 /   450  LOD1    4 (1%)  ok
+Hotel_Regular_EntranceStraight_SnowCap_0     LOD0   116 /   260  LOD1    8 (7%)  ok
+Hotel_Regular_EntranceStraight_SnowBank_0    LOD0   108 /   160  LOD1    6 (6%)  ok
+Hotel_Regular_EntranceAngled_Ground_0        LOD0  2294 /  4000  LOD1  114 (5%) walls 4.50 m  ok
+Hotel_Regular_EntranceAngled_Guest_0         LOD0   626 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Regular_EntranceAngled_GuestB_0        LOD0   674 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Regular_EntranceAngled_GuestC_0        LOD0   646 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Regular_EntranceAngled_Roof_0          LOD0   424 /   450  LOD1    4 (1%)  ok
+Hotel_Regular_EntranceAngled_SnowCap_0       LOD0   148 /   260  LOD1    8 (5%)  ok
+Hotel_Regular_EntranceAngled_SnowBank_0      LOD0   132 /   160  LOD1    6 (5%)  ok
+Hotel_Regular_EndCapRight_Ground_0           LOD0   754 /  1400  LOD1   12 (2%) walls 4.50 m  ok
+Hotel_Regular_EndCapRight_Guest_0            LOD0   558 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Regular_EndCapRight_GuestB_0           LOD0   606 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Regular_EndCapRight_GuestC_0           LOD0   578 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Regular_EndCapRight_Roof_0             LOD0   455 /   500  LOD1    3 (1%)  ok
+Hotel_Regular_EndCapRight_SnowCap_0          LOD0   185 /   260  LOD1    9 (5%)  ok
+Hotel_Regular_EndCapRight_SnowBank_0         LOD0   162 /   180  LOD1    6 (4%)  ok
+Hotel_Luxurious_EndCapLeft_Ground_0          LOD0   672 /  1400  LOD1   12 (2%) walls 4.50 m  ok
+Hotel_Luxurious_EndCapLeft_Guest_0           LOD0   550 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Luxurious_EndCapLeft_GuestB_0          LOD0   598 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Luxurious_EndCapLeft_GuestC_0          LOD0   570 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Luxurious_EndCapLeft_Roof_0            LOD0   479 /   500  LOD1    3 (1%)  ok
+Hotel_Luxurious_EndCapLeft_SnowCap_0         LOD0   141 /   260  LOD1    9 (6%)  ok
+Hotel_Luxurious_EndCapLeft_SnowBank_0        LOD0   150 /   180  LOD1    6 (4%)  ok
+Hotel_Luxurious_Section_Ground_0             LOD0   468 /  1000  LOD1    8 (2%) walls 4.50 m  ok
+Hotel_Luxurious_Section_Guest_0              LOD0   356 /   470  LOD1   28 (8%) walls 3.20 m  ok
+Hotel_Luxurious_Section_GuestB_0             LOD0   452 /   470  LOD1   28 (6%) walls 3.20 m  ok
+Hotel_Luxurious_Section_GuestC_0             LOD0   396 /   470  LOD1   28 (7%) walls 3.20 m  ok
+Hotel_Luxurious_Section_Roof_0               LOD0   280 /   400  LOD1    4 (1%)  ok
+Hotel_Luxurious_Section_SnowCap_0            LOD0    92 /   260  LOD1    8 (9%)  ok
+Hotel_Luxurious_Section_SnowBank_0           LOD0    96 /   100  LOD1    4 (4%)  ok
+Hotel_Luxurious_EntranceStraight_Ground_0    LOD0  2178 /  4000  LOD1  114 (5%) walls 4.50 m  ok
+Hotel_Luxurious_EntranceStraight_Guest_0     LOD0   482 /   820  LOD1   18 (4%) walls 3.20 m  ok
+Hotel_Luxurious_EntranceStraight_GuestB_0    LOD0   530 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Luxurious_EntranceStraight_GuestC_0    LOD0   502 /   820  LOD1   18 (4%) walls 3.20 m  ok
+Hotel_Luxurious_EntranceStraight_Roof_0      LOD0   328 /   450  LOD1    4 (1%)  ok
+Hotel_Luxurious_EntranceStraight_SnowCap_0   LOD0   116 /   260  LOD1    8 (7%)  ok
+Hotel_Luxurious_EntranceStraight_SnowBank_0  LOD0   108 /   160  LOD1    6 (6%)  ok
+Hotel_Luxurious_EntranceAngled_Ground_0      LOD0  2386 /  4000  LOD1  114 (5%) walls 4.50 m  ok
+Hotel_Luxurious_EntranceAngled_Guest_0       LOD0   610 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Luxurious_EntranceAngled_GuestB_0      LOD0   658 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Luxurious_EntranceAngled_GuestC_0      LOD0   630 /   820  LOD1   18 (3%) walls 3.20 m  ok
+Hotel_Luxurious_EntranceAngled_Roof_0        LOD0   424 /   450  LOD1    4 (1%)  ok
+Hotel_Luxurious_EntranceAngled_SnowCap_0     LOD0   148 /   260  LOD1    8 (5%)  ok
+Hotel_Luxurious_EntranceAngled_SnowBank_0    LOD0   132 /   160  LOD1    6 (5%)  ok
+Hotel_Luxurious_EndCapRight_Ground_0         LOD0   672 /  1400  LOD1   12 (2%) walls 4.50 m  ok
+Hotel_Luxurious_EndCapRight_Guest_0          LOD0   550 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Luxurious_EndCapRight_GuestB_0         LOD0   598 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Luxurious_EndCapRight_GuestC_0         LOD0   570 /   620  LOD1   22 (4%) walls 3.20 m  ok
+Hotel_Luxurious_EndCapRight_Roof_0           LOD0   479 /   500  LOD1    3 (1%)  ok
+Hotel_Luxurious_EndCapRight_SnowCap_0        LOD0   185 /   260  LOD1    9 (5%)  ok
+Hotel_Luxurious_EndCapRight_SnowBank_0       LOD0   150 /   180  LOD1    6 (4%)  ok
+joint profiles compared: 280 (10 module pairs x 2 variants x every piece and LOD, Guest variants also against the plain Guest)
 stories: ground 4.5 m, guest 3.2 m; Large 20 stories = 65.3 m
+widest Large Regular Straight: LOD0 Heavy 171,924 (variant mix), 190,724 (worst variant) / 200,000; LOD1 Heavy 10,266 (6%)  ok
+widest Large Regular Angled: LOD0 Heavy 174,716 (variant mix), 193,516 (worst variant) / 200,000; LOD1 Heavy 10,266 (6%)  ok
+widest Large Luxurious Straight: LOD0 Heavy 172,036 (variant mix), 190,836 (worst variant) / 200,000; LOD1 Heavy 10,266 (6%)  ok
+widest Large Luxurious Angled: LOD0 Heavy 174,828 (variant mix), 193,628 (worst variant) / 200,000; LOD1 Heavy 10,266 (6%)  ok
 ALL OK
