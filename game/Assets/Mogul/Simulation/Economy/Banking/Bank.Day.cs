@@ -53,10 +53,14 @@ namespace Mogul.Simulation.Economy.Banking
             return any;
         }
 
+        /// <summary>Raised when a loan is paid off in full, by its last payment or an early repayment (game-play-achievements).</summary>
+        public event Action<Loan> LoanRepaid;
+
         /// <summary>Takes a loan off the list; repaying the administration loan ends administration.</summary>
         private void Close(Loan loan)
         {
             _loans.Remove(loan);
+            LoanRepaid?.Invoke(loan);
             if (loan.Kind == LoanKind.Administration && !InAdministration)
             {
                 OnAdministrationEnded();

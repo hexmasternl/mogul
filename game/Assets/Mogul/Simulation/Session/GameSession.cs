@@ -59,6 +59,7 @@ namespace Mogul.Simulation.Session
             Visitors.WaitForBus = (v, line, from, to) => Shuttle.Wait(v, line, from, to); // visitors queue at stops (game-play-parking-roads-shuttle)
             InitProgression();
             InitMilestones();
+            InitAchievements();
         }
 
         /// <summary>A session on a base map's height field and cover.</summary>
@@ -417,6 +418,7 @@ namespace Mogul.Simulation.Session
             StepDemolitions(); // slopes closing for demolition go once their last skier is off
             StepProgression(before, Calendar.GameSeconds);
             StepMilestones(before, Calendar.GameSeconds); // after the night's reputation update and the visitor day count
+            StepAchievements(before, Calendar.GameSeconds); // after the milestones (game-play-achievements design §4)
             CheckSummitIfLiftsChanged();
         }
 
