@@ -119,6 +119,12 @@ namespace Mogul.Simulation.Economy.ResortValue
             }
         }
 
+        /// <summary>
+        /// The last computed result without computing one; null before the first computation. For readers that run
+        /// mid-build or while paused (the achievement checks), where a computation would cache a result until the next step.
+        /// </summary>
+        public ResortValueResult LastResult => _result;
+
         public event Action Changed;
 
         /// <summary>The reputation D is estimated with (the previous night's).</summary>

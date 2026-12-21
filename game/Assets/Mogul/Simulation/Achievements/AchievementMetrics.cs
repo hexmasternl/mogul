@@ -94,7 +94,9 @@ namespace Mogul.Simulation.Achievements
             BlackSlopes = () => session.SlopeNetwork.Slopes.Count(s => s.Colour == Mogul.Simulation.Economy.ResortValue.PisteColour.Black),
             DailyVisitors = () => session.Visitors.DailyVisitors.LastDayCount,
             SeasonVisitors = () => SeasonVisitorsOf(session.Statistics),
-            ResortValueStars = () => session.ResortValue.Result.Stars,
+            // The last computed value, never a new computation: the build events evaluate mid-build (and while paused),
+            // and computing then would leave a stale result the resort value only replaces at the next step.
+            ResortValueStars = () => session.ResortValue.LastResult?.Stars ?? 0,
             Reputation = () => session.ResortValue.Reputation.Value,
             Balance = () => session.Ledger.BalanceTaler,
             LoansRepaid = () => session.AchievementCounters.LoansRepaid,
