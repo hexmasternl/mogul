@@ -44,7 +44,17 @@ Weather depends heavily on altitude. Numbers in this document use this reference
 | Upper mountain | 2,400 m | Above the treeline; high lift tops |
 | Summit | 2,800 m | Top of the base map; higher peaks and glaciers on later maps |
 
-Maps can have other altitudes; the service works for any height.
+Maps can have other altitudes; the service works for any height. Each map's profile gives the four weather heights the HUD and the snow report use (village, mid, top, summit):
+
+| Map | Village | Mid | Top | Summit | Climate preset |
+| --- | --- | --- | --- | --- | --- |
+| Mogul Valley (`base`) | 1,200 m | 1,800 m | 2,400 m | 2,800 m | neutral (0 °C, × 1.0) |
+| Pinewood Hills (`low-range`) | 800 m | 1,200 m | 1,700 m | 1,950 m | +1.5 °C, × 1.15 |
+| Glacier Crown (`glacier-range`) | 1,600 m | 2,400 m | 3,000 m | 3,400 m | −2 °C, × 1.1 |
+
+### Climate presets
+
+A map's **climate preset** (part of its `MapProfile`) shifts the climate table of §3 for that map: the temperature offset is added to every average high and low, and the precipitation factor multiplies the amount of precipitation (and so the fresh snow). The table itself stays defined at 1,200 m above sea level, and temperatures still lapse from there, so a village lower than 1,200 m is also warmer by about 0.6 °C per 100 m: Pinewood Hills' village at 800 m is about 2.4 °C + 1.5 °C warmer than Mogul Valley's, and sees more rain and less certain snow. Glacier Crown is 2 °C colder than the table and its village is 400 m higher, so snow is sure. The base map's preset is neutral, so its weather is exactly as before the presets.
 
 ## 3. Seasonal climate
 

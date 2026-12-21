@@ -38,6 +38,7 @@ The game is desktop-only at launch, but it is designed for touch from day one so
 - The terrain has varied slopes, ridges, valleys, forests, rocks and cliffs. Steepness decides what can be built where and how hard a piste is. Lift stations level slightly too steep ground themselves (up to 8 m of cut or fill, charged as Terrain work); the cable car top station keeps its rock plinth instead.
 - **Altitude matters**: higher areas have more reliable snow but cost more to build on and are harder to reach.
 - At the start, most of the world is **locked** (fogged or greyed out). The player unlocks areas as they progress.
+- **Several maps.** A new game starts on one of the shipped mountain ranges, picked on the New game screen. Each map has its own altitudes, climate and difficulty: **Mogul Valley** (`base`, valley 1,200 m, summit 2,800 m, alpine climate, Normal), **Pinewood Hills** (`low-range`, 800 to 1,950 m, mild and wet: +1.5 °C and 15 % more precipitation, Easy) and **Glacier Crown** (`glacier-range`, 1,600 to 3,400 m, cold: −2 °C and 10 % more precipitation, Hard). The save remembers its map. See [engine.md](engine.md) §7 (Terrain).
 
 ## 4. Core Gameplay Loop
 
@@ -216,8 +217,8 @@ The player can see income, expenses and trends in a simple finance panel. See [f
 
 - ~~Engine / technology choice~~ Decided: Unity 6.6. See [engine.md](engine.md).
 - ~~Art style~~ Decided: grounded realism with a soft edge, believable but performance-first: real shapes, materials and proportions with a tidy finish, never cartoon and never hyper-real. See the [design system](../design-system/mogul-design.md) and [look-and-feel.md](look-and-feel.md) (the detail standard and recipe for every 3D element).
-- ~~Terrain: hand-crafted mountains, procedurally generated, or based on real elevation data?~~ Decided: procedurally generated once, from a fixed seed, by an editor tool; the output is committed and every game starts on that map (valley 1,200 m, treeline 2,200 m, summit 2,800 m). See [slopes.md](slopes.md) §2 and [engine.md](engine.md) §7.
-- Fixed map or multiple maps/scenarios?
+- ~~Terrain: hand-crafted mountains, procedurally generated, or based on real elevation data?~~ Decided: procedurally generated once, from a fixed seed, by an editor tool; the output is committed and every map ships like that (the base map: valley 1,200 m, treeline 2,200 m, summit 2,800 m). See [slopes.md](slopes.md) §2 and [engine.md](engine.md) §7.
+- ~~Fixed map or multiple maps/scenarios?~~ Decided: multiple maps. A map catalogue ships three mountain ranges (Mogul Valley, Pinewood Hills, Glacier Crown) with their own altitude profile and climate preset, chosen on the New game screen (§3). Scenarios (goals and starting conditions) stay open with the new-game setup (#81).
 - ~~Save system~~ Decided: one compressed, versioned `<slug>.mgl` per resort in the player's data folder, with a `.bak` of the previous save; saved from Resort ▸ Save, on Home ▸ Main menu and quit, and every 5 minutes; Continue loads the newest. See [engine.md](engine.md) §7 (Saving) and §12 (Versioning).
 - Cloud saves (Steam Cloud or similar): still open. The single-file format with its header is ready for it.
 - Monetisation model (premium, demo, etc.).

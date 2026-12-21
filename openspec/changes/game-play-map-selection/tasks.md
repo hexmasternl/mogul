@@ -34,4 +34,4 @@
 ## 6. Integration and docs
 
 - [x] 6.1 Play a short game on each map (build a T-bar on the apron, draw a slope, save, Continue) and check that the treeline, summit lifts, piste colours and the weather pill's Valley / Top read that map's profile; note any system that still assumes base-map numbers and fix it.
-- [ ] 6.2 Update `docs/game-plan.md` §3 and §16 (multiple maps decided; scenarios stay with #81), `docs/engine.md` §7 (Terrain and Saving rows: map catalogue, per-map folders, the Generate map menu) and `docs/weather.md` (climate presets); verify the docs name the three maps and their profiles.
+- [x] 6.2 Update `docs/game-plan.md` §3 and §16 (multiple maps decided; scenarios stay with #81), `docs/engine.md` §7 (Terrain and Saving rows: map catalogue, per-map folders, the Generate map menu) and `docs/weather.md` (climate presets); verify the docs name the three maps and their profiles.

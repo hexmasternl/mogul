@@ -60,7 +60,7 @@ Save format 31 stores, per milestone id, the game time of completion and of the 
 | `lifts-3` | Build 3 lifts | Lifts ≥ 3 | `first-lift` | Tl 100,000 |
 | `stars-3` | Earn 3 stars | Resort value stars ≥ 3 | `first-slope` | Reputation +3 |
 | `visitors-1000` | Reach 1,000 daily visitors | Daily visitors ≥ 1,000 | `visitors-100` | Tl 250,000 |
-| `chairlift-2200` | Build a chairlift to 2,200 m | Highest top station (chairlift) ≥ 2,200 | `lifts-3` | Tl 250,000 |
+| `chairlift-2200` | Build a chairlift to 2,200 m (on the base map; on other maps 1,000 m above the valley, at most the summit band: 1,750 m on Pinewood Hills, 2,600 m on Glacier Crown) | Highest top station (chairlift) ≥ that altitude | `lifts-3` | Tl 250,000 |
 | `stars-4` | Earn 4 stars | Resort value stars ≥ 4 | `stars-3` | Reputation +5 |
 
 The amounts are starting values to tune after playtests.
